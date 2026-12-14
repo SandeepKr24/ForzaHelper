@@ -163,6 +163,11 @@
     --accent:#c74a16; --accentHi:#e8622a; --accentSoft:#8a3a12; --onAccent:#fffaf6;
     --warn:#8a6410; --ok:#276b3d; --ph1:#eceae6; --ph2:#e3e0db;
   }
+  /* One colour per game: the selector, group headers, row stripes and badges.
+     Each is tinted with color-mix where a background is needed. */
+  :root { --g-fh6:#ff7a41; --g-fh5:#3cc6cf; --g-fh4:#a98bff; }
+  [data-theme="light"] { --g-fh6:#c74a16; --g-fh5:#0c7f89; --g-fh4:#6a4cc4; }
+  .fh6-games { display:flex; flex:0 0 auto; gap:2px; padding:3px; border:1px solid var(--l3); border-radius:999px; background:var(--panel); box-shadow:0 8px 22px -10px var(--btnDrop), inset 0 1px 0 var(--btnHi); }
   /* Bungee Tint is a colour font: its own palette (a red fill, entry 0, and a
      pale highlight, entry 1) wins over `color`, so the hero title is recoloured
      here. Palettes cannot read var(), hence one per theme. */
@@ -271,6 +276,8 @@
     /* Montserrat Alternates runs wider than the monospace these were sized for. */
     header > div:last-child button { letter-spacing:0 !important; }
     header [role=group] button { padding-left:8px !important; padding-right:8px !important; }
+    /* The game selector takes a row of its own, centred. */
+    header .fh6-games { order:3; margin:0 auto !important; }
   }
   /* About page contact tiles: two across leaves room for a full address on one
      line (four across broke them mid-word); a phone stacks them. */
@@ -310,6 +317,12 @@
         <button class="fh6-flat" onClick="{{ item.go }}" style="{{ item.style }}" style-hover="color:var(--ink)">{{ item.label }}</button>
       </sc-for>
     </nav>
+    <!-- Game selector: any combination of FH6, FH5 and FH4; never none. -->
+    <div class="fh6-games" role="group" aria-label="Games to show" style="margin-left:auto">
+      <sc-for list="{{ gameOptions }}" as="g" hint-placeholder-count="3">
+        <button class="fh6-flat" onClick="{{ g.toggle }}" aria-pressed="{{ g.pressed }}" title="{{ g.title }}" style="{{ g.style }}"><span style="{{ g.dotStyle }}"></span>{{ g.label }}</button>
+      </sc-for>
+    </div>
     <div style="display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px 10px;margin-left:auto;flex:0 1 auto;min-width:0">
       <div class="fh6-seg" style="display:flex;flex:0 0 auto;border:1px solid var(--l3)" role="group" aria-label="Measurement units">
         <sc-for list="{{ unitOptions }}" as="u" hint-placeholder-count="2">
@@ -330,7 +343,7 @@
 
       <section id="fh6-hero" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:calc(100vh - 60px);padding:60px 0 72px;border-bottom:1px solid var(--l1)">
         <div style="max-width:900px;width:100%">
-          <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--dim);margin-bottom:22px;animation:fh6rise .55s cubic-bezier(.2,.7,.3,1) both">Forza Horizon 6 · Car intelligence</div>
+          <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--dim);margin-bottom:22px;animation:fh6rise .55s cubic-bezier(.2,.7,.3,1) both">Forza Horizon 6 · 5 · 4 · Car intelligence</div>
           <h1 class="fh6-title" style="margin:0;font-size:clamp(42px,6.6vw,92px);line-height:0.94;font-weight:400;letter-spacing:0;text-wrap:balance;animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .07s both">Every car, every stat,<br>one query away.</h1>
           <p style="margin:26px auto 0;max-width:56ch;color:var(--muted);font-size:17px;text-wrap:pretty;animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .16s both">Filter the roster on stock specifications, compare upto 4 cars side by side, or describe what you want in English and let the Car Finder work its magic.</p>
           <div class="fh6-joined" style="display:flex;gap:0;margin:38px auto 0;max-width:720px;border:1px solid var(--l3);background:var(--input);animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .25s both">
@@ -374,6 +387,9 @@
           </sc-if>
           <span style="{{ filterCaretStyle }}">▾</span>
         </button>
+        <sc-if value="{{ showGroupToggle }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ toggleGroup }}" aria-pressed="{{ groupPressed }}" title="On: each game's cars stay together, sorted within the game. Off: every game in one sorted list." style="{{ groupBtnStyle }}" style-hover="color:var(--ink);border-color:var(--l4)">{{ groupLabel }}</button>
+        </sc-if>
         <button onClick="{{ toggleColumns }}" style="padding:0 14px;background:transparent;border:1px solid var(--l3);color:var(--muted);font-size:13px;cursor:pointer" style-hover="color:var(--ink);border-color:var(--l4)">Columns</button>
         <button onClick="{{ resetFilters }}" style="padding:0 14px;background:transparent;border:1px solid var(--l3);color:var(--muted);font-size:13px;cursor:pointer" style-hover="color:var(--ink);border-color:var(--l4)">Reset</button>
       </section>
@@ -435,6 +451,9 @@
       <section style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;padding-bottom:10px">
         <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--dim)">{{ resultSummary }}</div>
         <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--faint2)">*Stock values only</div>
+        <sc-if value="{{ hasPiNote }}" hint-placeholder-val="{{ false }}">
+          <div style="flex-basis:100%;font-size:12px;color:var(--warn)">{{ piNote }}</div>
+        </sc-if>
       </section>
 
       <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
@@ -444,7 +463,7 @@
       <sc-if value="{{ hasResults }}" hint-placeholder-val="{{ false }}">
         <div style="border:1px solid var(--l2);background:var(--panel);overflow-x:auto">
           <table style="width:100%;min-width:900px;font-size:13px">
-            <caption style="text-align:left;padding:0;height:0;overflow:hidden;position:absolute;clip:rect(0 0 0 0)">Forza Horizon 6 cars, stock specifications</caption>
+            <caption style="text-align:left;padding:0;height:0;overflow:hidden;position:absolute;clip:rect(0 0 0 0)">Forza Horizon cars, stock specifications</caption>
             <thead>
               <tr style="background:var(--thead)">
                 <th scope="col" style="width:38px;padding:11px 12px;border-bottom:1px solid var(--l2)"><span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;color:var(--dim2)">CMP</span></th>
@@ -455,12 +474,20 @@
             </thead>
             <tbody>
               <sc-for list="{{ rows }}" as="row" hint-placeholder-count="8">
-                <tr onClick="{{ row.open }}" style="{{ row.style }}" style-hover="background:var(--hover)">
-                  <td style="{{ row.cellPad }}"><input type="checkbox" checked="{{ row.selected }}" onChange="{{ row.toggle }}" onClick="{{ row.stop }}" aria-label="Add to compare" style="cursor:pointer" /></td>
-                  <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="8">
-                    <td style="{{ cell.tdStyle }}"><span style="{{ cell.spanStyle }}">{{ cell.text }}</span></td>
-                  </sc-for>
-                </tr>
+                <!-- With several games selected and grouping on, each game's cars start with a header row. -->
+                <sc-if value="{{ row.isGroup }}" hint-placeholder-val="{{ false }}">
+                  <tr>
+                    <th scope="colgroup" colSpan="{{ row.span }}" style="{{ row.groupStyle }}"><span style="{{ row.dotStyle }}"></span>{{ row.label }}<span style="{{ row.countStyle }}">{{ row.count }}</span></th>
+                  </tr>
+                </sc-if>
+                <sc-if value="{{ row.isCar }}" hint-placeholder-val="{{ true }}">
+                  <tr onClick="{{ row.open }}" style="{{ row.style }}" style-hover="background:var(--hover)">
+                    <td style="{{ row.cellPad }}"><input type="checkbox" checked="{{ row.selected }}" onChange="{{ row.toggle }}" onClick="{{ row.stop }}" aria-label="Add to compare" style="cursor:pointer" /></td>
+                    <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="8">
+                      <td style="{{ cell.tdStyle }}"><span style="{{ cell.tagStyle }}">{{ cell.tag }}</span><span style="{{ cell.spanStyle }}">{{ cell.text }}</span></td>
+                    </sc-for>
+                  </tr>
+                </sc-if>
               </sc-for>
             </tbody>
           </table>
@@ -518,11 +545,20 @@
           </div>
           <div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+              <span style="{{ detailGameStyle }}" title="{{ detailGameName }}">{{ detailGame }}</span>
               <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--dim)">{{ detailYear }}</span>
               <span style="{{ detailClassStyle }}">{{ detailClassLabel }}</span>
               <span style="padding:3px 8px;background:var(--badge);border:1px solid var(--l3);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--soft)">{{ detailDrivetrain }}</span>
             </div>
             <h1 style="margin:10px 0 0;font-size:clamp(28px,3.6vw,46px);line-height:1.02;font-weight:700;letter-spacing:-0.02em">{{ detailName }}</h1>
+            <sc-if value="{{ hasAlsoIn }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px">
+                <span style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">Also in</span>
+                <sc-for list="{{ detailAlsoIn }}" as="o" hint-placeholder-count="2">
+                  <button class="fh6-flat" onClick="{{ o.open }}" title="{{ o.title }}" style="{{ o.style }}" style-hover="color:var(--ink)">{{ o.label }}</button>
+                </sc-for>
+              </div>
+            </sc-if>
             <div style="display:flex;flex-wrap:wrap;gap:28px;margin:26px 0 30px;padding:20px;border:1px solid var(--l2);background:var(--panel)">
               <sc-for list="{{ detailHeadline }}" as="h" hint-placeholder-count="3">
                 <div>
@@ -566,9 +602,15 @@
                 <th scope="col" style="text-align:left;padding:14px;border-bottom:1px solid var(--l2);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2);position:sticky;left:0;background:var(--thead)">Attribute</th>
                 <sc-for list="{{ compareCars }}" as="c" hint-placeholder-count="3">
                   <th scope="col" style="text-align:left;padding:14px;border-bottom:1px solid var(--l2);border-left:1px solid var(--l1);vertical-align:top">
+                    <span style="{{ c.tagStyle }}">{{ c.tag }}</span>
                     <div style="font-size:14px;font-weight:600;line-height:1.2">{{ c.name }}</div>
                     <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--dim);margin-top:4px">{{ c.sub }}</div>
-                    <button onClick="{{ c.remove }}" style="margin-top:8px;padding:3px 7px;background:transparent;border:1px solid var(--l3);color:var(--dim);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;cursor:pointer" style-hover="color:var(--ink);border-color:var(--accent)">Remove</button>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+                      <button onClick="{{ c.remove }}" style="padding:3px 7px;background:transparent;border:1px solid var(--l3);color:var(--dim);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;cursor:pointer" style-hover="color:var(--ink);border-color:var(--accent)">Remove</button>
+                      <sc-for list="{{ c.others }}" as="o" hint-placeholder-count="0">
+                        <button onClick="{{ o.add }}" title="{{ o.title }}" style="{{ o.style }}" style-hover="color:var(--ink)">{{ o.label }}</button>
+                      </sc-for>
+                    </div>
                   </th>
                 </sc-for>
               </tr>
@@ -625,6 +667,9 @@
                         <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;color:var(--text)">{{ f.value }}</span>
                       </div>
                     </sc-for>
+                    <sc-for list="{{ msg.notes }}" as="n" hint-placeholder-count="0">
+                      <div style="margin-top:8px;font-size:12px;color:var(--accentSoft)">{{ n.text }}</div>
+                    </sc-for>
                   </div>
                   <div>
                     <button onClick="{{ msg.editFilters }}" style="padding:6px 10px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:12px;cursor:pointer" style-hover="border-color:var(--accent)">Explorer</button>
@@ -661,7 +706,7 @@
                           <sc-for list="{{ msg.matches }}" as="row" hint-placeholder-count="3">
                             <tr onClick="{{ row.open }}" style="cursor:pointer;border-top:1px solid var(--l1)" style-hover="background:var(--hover)">
                               <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="8">
-                                <td style="{{ cell.tdStyle }}"><span style="{{ cell.spanStyle }}">{{ cell.text }}</span></td>
+                                <td style="{{ cell.tdStyle }}"><span style="{{ cell.tagStyle }}">{{ cell.tag }}</span><span style="{{ cell.spanStyle }}">{{ cell.text }}</span></td>
                               </sc-for>
                             </tr>
                           </sc-for>
@@ -781,6 +826,31 @@ const num = (n) => n == null ? null : Number(n).toLocaleString("en-US");
 const UNK = "Unknown / Not verified";
 const nn = (v) => v === "" || v == null ? null : Number(String(v).replace(/[^0-9.]/g, ""));
 
+// The games the data covers, in display order. Mirrors the backend's games.py.
+const GAMES = [
+  {id: "fh6", label: "FH6", name: "Forza Horizon 6", color: "var(--g-fh6)", scale: "fh6"},
+  {id: "fh5", label: "FH5", name: "Forza Horizon 5", color: "var(--g-fh5)", scale: "fh4-fh5"},
+  {id: "fh4", label: "FH4", name: "Forza Horizon 4", color: "var(--g-fh4)", scale: "fh4-fh5"}
+];
+const GAME_IDS = GAMES.map(g => g.id);
+const DEFAULT_GAMES = ["fh6"];
+const gameOf = (id) => GAMES.find(g => g.id === id) || {id: id, label: String(id || "?").toUpperCase(), name: String(id || ""), color: "var(--dim)", scale: id};
+// Known ids, deduplicated, in display order. Never empty: the selector always
+// keeps at least one game, so an unusable value falls back to the default.
+const normGames = (list) => {
+  const want = new Set((list || []).map(x => String(x).trim().toLowerCase()));
+  const out = GAME_IDS.filter(g => want.has(g));
+  return out.length ? out : DEFAULT_GAMES.slice();
+};
+const sameGames = (a, b) => (a || []).join() === (b || []).join();
+const gameList = (ids) => {
+  const l = (ids || []).map(id => gameOf(id).label);
+  return l.length <= 1 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
+};
+const tint = (color, pct) => "color-mix(in srgb, " + color + " " + pct + "%, transparent)";
+const gameTagStyle = (id) => "display:inline-block;margin-right:8px;padding:1px 7px;border:1px solid " + gameOf(id).color +
+  ";border-radius:999px;font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:9px;font-weight:600;letter-spacing:0.08em;vertical-align:1px;color:" + gameOf(id).color;
+
 // Which single constraint is binding, taken from the backend's relaxation
 // suggestions (it only proposes changes it has verified would match).
 const diagnosisOf = (d) => {
@@ -791,7 +861,8 @@ const diagnosisOf = (d) => {
 
 // Backend CarResult -> the shape this UI renders.
 const mapRow = (r) => ({
-  id: r.id, make: r.make, model: r.model, year: r.year, price: r.price_cr,
+  id: r.id, game: r.game, gameLabel: r.game_label || gameOf(r.game).label, alsoIn: r.also_in || [],
+  make: r.make, model: r.model, year: r.year, price: r.price_cr,
   pi: r.pi, cls: r.pi_class, type: r.car_type, country: r.country, rarity: r.rarity,
   hp: r.horsepower,
   tq_i: r.torque_lbft, tq_m: r.torque_nm,
@@ -828,9 +899,10 @@ class Component extends DCLogic {
     columns: DEFAULT_COLS.slice(), columnsOpen: false, sortKey: "pi", sortDir: -1, page: 0,
     rows: [], total: 0, status: "loading", statusNote: "Searching", errorMsg: "", sql: "", diagnosis: undefined, relaxed: [], warnings: [],
     sqlOpen: false, copied: false, theme: "dark",
-    facets: {make:[], model:[], type:[], country:[], rarity:[], dt:[]},
+    facets: {make:[], model:[], type:[], country:[], rarity:[], dt:[], cls:[]},
     bounds: {pi: [100, 999]}, filtersOpen: false, qDraft: "", units: "imperial",
     suggestions: [], suggestOpen: false, suggestIndex: -1,
+    games: DEFAULT_GAMES.slice(), groupByGame: true, gameCounts: {}, gameTotals: {}, cacheTick: 0,
     f: Object.assign({}, EMPTY_F)
   };
 
@@ -856,6 +928,20 @@ class Component extends DCLogic {
     if (theme !== this.state.theme) this.setState({theme});
     this.applyBodyTheme(theme);
     try { const un = localStorage.getItem("fh6-units"); if (un === "metric" || un === "imperial") this.setState({units: un}); } catch (e) {}
+    // The game selection: a shared link's own, else the one remembered from
+    // the last visit. A link without a games parameter was made on the
+    // default selection, so it opens on that rather than the reader's own.
+    try {
+      const p = new URLSearchParams(location.search);
+      let games = DEFAULT_GAMES.slice(), group = true;
+      if (p.get("games")) games = normGames(p.get("games").split(","));
+      else if (!p.toString()) {
+        const saved = localStorage.getItem("fh6-games");
+        if (saved) games = normGames(saved.split(","));
+      }
+      if (p.get("group") === "0" || (!p.toString() && localStorage.getItem("fh6-group") === "0")) group = false;
+      this.setState({games, groupByGame: group});
+    } catch (e) {}
     try {
       const p = new URLSearchParams(location.search);
       const f = Object.assign({}, this.state.f); let touched = false;
@@ -1046,7 +1132,7 @@ class Component extends DCLogic {
     }
     this._sgTimer = setTimeout(() => {
       const token = this._sgToken = (this._sgToken || 0) + 1;
-      this.api("/api/cars/suggest?q=" + encodeURIComponent(q) + "&limit=2").then(res => {
+      this.api("/api/cars/suggest?q=" + encodeURIComponent(q) + "&limit=2&" + this.gamesQs()).then(res => {
         if (token !== this._sgToken) return;
         const list = res.ok && res.data ? res.data.suggestions || [] : [];
         // Nothing to suggest when the text already is the only match.
@@ -1085,11 +1171,13 @@ class Component extends DCLogic {
 
   loadKey() {
     const s = this.state, p = this.props;
-    return JSON.stringify([s.f, s.sortKey, s.sortDir, s.page, s.units, this.cfg("apiBaseUrl")]);
+    return JSON.stringify([s.f, s.sortKey, s.sortDir, s.page, s.units, s.games, s.groupByGame, this.cfg("apiBaseUrl")]);
   }
 
   componentDidUpdate() {
     if (this.loadKey() !== this._loadKey) this.load();
+    // Dropdowns and slider bounds describe the selected games only.
+    if (this.state.games.join() !== this._facetGames) this.loadFacets();
   }
 
   // ---- database access ----------------------------------------------------
@@ -1166,8 +1254,12 @@ class Component extends DCLogic {
     rng("wtMin", "wtMax", "weight_lb_min", "weight_lb_max", metric ? (v) => v * LB_PER_KG : null);
     rng("tqMin", "tqMax", "torque_lbft_min", "torque_lbft_max", metric ? (v) => v * LBFT_PER_NM : null);
     if (f.q) out.query = f.q;
+    out.games = this.state.games.slice();
     return out;
   }
+
+  // "games=fh6&games=fh5", for GET endpoints.
+  gamesQs() { return this.state.games.map(g => "games=" + encodeURIComponent(g)).join("&"); }
 
   // backend CarFilters -> UI filter state, so chat-derived filters render as
   // chips and can be edited in the explorer.
@@ -1225,7 +1317,7 @@ class Component extends DCLogic {
     const m = {car: "full_name", year: "year", type: "car_type", cls: "pi_class", pi: "pi",
       country: "country", price: "price_cr", rarity: "rarity", hp: "horsepower",
       dt: "drivetrain", source: "full_name", tq: u.tq.field, wt: u.wt.field, pw: "hp_per_tonne"};
-    return {field: m[key] || "pi", direction: dir === 1 ? "asc" : "desc"};
+    return {field: m[key] || "pi", direction: dir === 1 ? "asc" : "desc", group_by_game: !!this.state.groupByGame};
   }
 
   searchBody(f, o) {
@@ -1249,7 +1341,7 @@ class Component extends DCLogic {
       const mapped = (d.results || []).map(mapRow);
       mapped.forEach(c => { this.cache[c.id] = c; });
       this.setState({rows: mapped, total: d.total || 0, status: "ok", diagnosis: diagnosisOf(d),
-                     relaxed: d.relaxed_results || [], warnings: d.warnings || []});
+                     relaxed: d.relaxed_results || [], warnings: d.warnings || [], gameTotals: d.game_totals || {}});
     });
   }
 
@@ -1257,9 +1349,13 @@ class Component extends DCLogic {
   // them from the data, so nothing here hard-codes a value list.
   loadFacets() {
     if (!this.configured()) return;
-    this.api("/api/filters").then(res => {
-      if (!res.ok) return;
+    const games = this.state.games.join();
+    this._facetGames = games;
+    this.api("/api/filters?" + this.gamesQs()).then(res => {
+      if (!res.ok || games !== this.state.games.join()) return;
       const d = res.data || {}, c = d.categorical || {}, r = d.ranges || {};
+      const counts = {};
+      (d.games || []).forEach(g => { counts[g.id] = g.count; });
       const metric = this.metric();
       const band = (k) => {
         const v = r[k];
@@ -1275,10 +1371,11 @@ class Component extends DCLogic {
       this.setState(prev => ({
         facets: Object.assign({}, prev.facets, {
           make: c.make || [], type: c.car_type || [], country: c.country || [],
-          rarity: c.rarity || [], dt: c.drivetrain || [],
+          rarity: c.rarity || [], dt: c.drivetrain || [], cls: c.pi_class || [],
           model: prev.f.make ? prev.facets.model : (c.model || [])
         }),
-        bounds: b
+        bounds: b,
+        gameCounts: counts
       }));
     });
     // No second call on load: the metadata above already carries every model.
@@ -1290,7 +1387,7 @@ class Component extends DCLogic {
     // Without a make there is nothing to narrow -- the full list is already in
     // the facets, so this would just repeat the request above.
     if (!make) return;
-    const qs = "?make=" + encodeURIComponent(make);
+    const qs = "?make=" + encodeURIComponent(make) + "&" + this.gamesQs();
     this.api("/api/filters" + qs).then(res => {
       const c = res.ok ? ((res.data || {}).categorical || {}) : {};
       this.setState(prev => ({facets: Object.assign({}, prev.facets, {model: c.model || []})}));
@@ -1302,10 +1399,17 @@ class Component extends DCLogic {
 
 
   // ---- navigation ---------------------------------------------------------
-  syncUrl(f, view) {
+  // `over` carries a games or group value just set, which this.state may not
+  // show yet.
+  syncUrl(f, view, over) {
     try {
+      const o = over || {};
+      const games = o.games || this.state.games;
+      const group = o.group === undefined ? this.state.groupByGame : o.group;
       const p = new URLSearchParams();
       Object.keys(f).forEach(k => { if (f[k]) p.set(k, f[k]); });
+      if (!sameGames(games, DEFAULT_GAMES)) p.set("games", games.join(","));
+      if (!group) p.set("group", "0");
       if (view) p.set("view", view);
       history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : ""));
     } catch (e) {}
@@ -1320,6 +1424,43 @@ class Component extends DCLogic {
     this.syncUrl(f, this.state.view);
   }
 
+  // ---- game selection ------------------------------------------------------
+  setGames(list) {
+    const games = normGames(list);
+    if (sameGames(games, this.state.games)) return;
+    this.setState({games, page: 0, suggestions: [], suggestOpen: false});
+    try { localStorage.setItem("fh6-games", games.join(",")); } catch (e) {}
+    this.syncUrl(this.state.f, this.state.view, {games});
+  }
+
+  // At least one game stays selected: turning off the last one does nothing.
+  toggleGame(id) {
+    const cur = this.state.games;
+    if (cur.includes(id)) { if (cur.length > 1) this.setGames(cur.filter(g => g !== id)); }
+    else this.setGames(cur.concat([id]));
+  }
+
+  setGroup(on) {
+    this.setState({groupByGame: on, page: 0});
+    try { localStorage.setItem("fh6-group", on ? "1" : "0"); } catch (e) {}
+    this.syncUrl(this.state.f, this.state.view, {group: on});
+  }
+
+  // The Car Finder may switch the selection: a message naming a game searches
+  // that game, and the selector follows so the explorer agrees.
+  followGames(filters) {
+    const named = filters && filters.games;
+    if (named && named.length) this.setGames(named);
+  }
+
+  // Conversation state for the backend, carrying the current selection.
+  chatConversation() {
+    const conv = this.conversation || {};
+    return Object.assign({}, conv, {
+      active_filters: Object.assign({}, conv.active_filters || {}, {games: this.state.games.slice()})
+    });
+  }
+
   heroSearch = (text) => {
     const q = String(text || "").trim();
     if (q) {
@@ -1328,9 +1469,10 @@ class Component extends DCLogic {
       // now, so it never shows stale results as though they were the answer.
       this.setState({status: "loading", statusNote: "Interpreting your request",
                      rows: [], total: 0, diagnosis: undefined, relaxed: []});
-      this.api("/api/chat", {method: "POST", body: {message: q, limit: 1}}).then(res => {
+      this.api("/api/chat", {method: "POST", body: {message: q, limit: 1, conversation: {active_filters: {games: this.state.games.slice()}}}}).then(res => {
         if (res.ok && res.data) {
           this.conversation = res.data.conversation || null;
+          this.followGames(res.data.filters);
         }
         // Clearing the cached key forces a reload even when the resolved
         // filters happen to equal the current ones -- otherwise the busy state
@@ -1357,7 +1499,31 @@ class Component extends DCLogic {
     this.setState({view, detailId: view === "detail" ? this.state.detailId : null},
       () => { if (this._onScroll) this._onScroll(); });
   };
-  openCar = (id) => this.setState({view: "detail", detailId: id});
+  openCar = (id) => {
+    this.setState({view: "detail", detailId: id});
+    this.ensureCar(id).then(c => {
+      // An old id resolves to its FH6 car under the new id.
+      if (c && c.id !== id && this.state.detailId === id) this.setState({detailId: c.id});
+    });
+  };
+
+  // A car's full row, from the cache or the API. Rows reached through "Also
+  // in" links were never part of a result set, so they are fetched.
+  ensureCar(id) {
+    if (this.cache[id]) return Promise.resolve(this.cache[id]);
+    return this.api("/api/cars/" + encodeURIComponent(id)).then(res => {
+      if (!res.ok || !res.data) return null;
+      const c = mapRow(res.data);
+      this.cache[c.id] = c;
+      this.cache[id] = c;
+      this.setState(prev => ({cacheTick: (prev.cacheTick || 0) + 1}));
+      return c;
+    });
+  }
+
+  addCompareVersion(id) {
+    this.ensureCar(id).then(c => { if (c && !this.state.compare.includes(c.id)) this.toggleCompare(c.id); });
+  }
   toggleCompare = (id) => {
     const c = this.state.compare.includes(id) ? this.state.compare.filter(x => x !== id) : this.state.compare.concat([id]).slice(-4);
     this.setState({compare: c});
@@ -1375,14 +1541,14 @@ class Component extends DCLogic {
       chatDraft: "",
       messages: this.state.messages.concat([
         {kind: "user", text},
-        {kind: "result", id, parsed: {f: Object.assign({}, EMPTY_F), notes: []}, status: "running", rows: []}
+        {kind: "result", id, parsed: {f: Object.assign({}, EMPTY_F), games: this.state.games.slice(), notes: []}, status: "running", rows: []}
       ])
     });
     this.askChat(id, text);
   };
 
   askChat(id, text) {
-    const body = {message: text, conversation: this.conversation || undefined, limit: 10};
+    const body = {message: text, conversation: this.chatConversation(), limit: 10};
     this.patchMsg(id, {status: "running", errorMsg: "", request: JSON.stringify(body, null, 2)});
     this.api("/api/chat", {method: "POST", body}).then(res => {
       if (!res.ok) {
@@ -1391,6 +1557,7 @@ class Component extends DCLogic {
       }
       const d = res.data || {};
       this.conversation = d.conversation || null;
+      this.followGames(d.filters);
       const mapped = (d.results || []).map(mapRow);
       mapped.forEach(c => { this.cache[c.id] = c; });
       const notes = (d.interpretations || [])
@@ -1399,7 +1566,7 @@ class Component extends DCLogic {
       this.patchMsg(id, {
         status: "ok",
         rows: mapped,
-        parsed: {f: this.fromApiFilters(d.filters), notes},
+        parsed: {f: this.fromApiFilters(d.filters), games: normGames((d.filters || {}).games || this.state.games), notes},
         summary: d.message || "",
         diagnosis: diagnosisOf(d),
         relaxed: d.relaxed_results || []
@@ -1445,7 +1612,9 @@ class Component extends DCLogic {
   wtOf(c) { return this.metric() ? c.wt_m : c.wt_i; }
   pw(c) { return this.metric() ? c.pw_m : c.pw_i; }
 
-  cellFor(c, key, pad) {
+  // opts.tag: show the game as a small pill before the car's name, where
+  // nothing else on screen says which game a row belongs to.
+  cellFor(c, key, pad, opts) {
     const tdBase = "padding:" + pad + ";border-top:1px solid var(--l1);white-space:nowrap;";
     const mono = "font-family:" + MONO + ";font-size:12px;color:var(--text)";
     const dim = "font-family:" + MONO + ";font-size:11px;color:var(--faint);font-style:italic";
@@ -1470,20 +1639,40 @@ class Component extends DCLogic {
       default: text = null; span = dim;
     }
     if (text == null) { text = UNK; span = dim; }
-    return {tdStyle: tdBase + "text-align:" + align, spanStyle: span, text};
+    const tagged = key === "car" && opts && opts.tag;
+    return {tdStyle: tdBase + "text-align:" + align, spanStyle: span, text,
+            tag: tagged ? gameOf(c.game).label : "", tagStyle: tagged ? gameTagStyle(c.game) : "display:none"};
   }
 
-  rowFor(c, cols, pad, i) {
+  // opts.stripe: a left edge in the game's colour, when several games show.
+  rowFor(c, cols, pad, i, opts) {
     const sel = this.state.compare.includes(c.id);
     const delay = Math.min(i || 0, 12) * 0.022;
+    const o = opts || {};
     return {
-      cells: cols.map(k => this.cellFor(c, k, pad)),
+      isGroup: false, isCar: true,
+      cells: cols.map(k => this.cellFor(c, k, pad, o)),
       open: () => this.openCar(c.id),
       toggle: () => this.toggleCompare(c.id),
       stop: (e) => e.stopPropagation(),
       selected: sel,
       style: "cursor:pointer;animation:fh6row .34s ease " + delay.toFixed(3) + "s both;" + (sel ? "background:rgba(232,98,42,0.07);" : ""),
-      cellPad: "padding:" + pad + ";border-top:1px solid var(--l1);text-align:center"
+      cellPad: "padding:" + pad + ";border-top:1px solid var(--l1);text-align:center" +
+        (o.stripe ? ";box-shadow:inset 3px 0 0 " + gameOf(c.game).color : "")
+    };
+  }
+
+  // The header row that opens each game's group in the explorer table.
+  groupRow(game, span) {
+    const g = gameOf(game), n = this.state.gameTotals[game];
+    return {
+      isGroup: true, isCar: false, span: span,
+      label: g.name,
+      count: n == null ? "" : num(n) + (n === 1 ? " car" : " cars"),
+      groupStyle: "text-align:left;padding:10px 14px;border-top:1px solid var(--l2);background:" + tint(g.color, 10) +
+        ";box-shadow:inset 3px 0 0 " + g.color + ";font-family:" + MONO + ";font-size:11px;letter-spacing:0.14em;text-transform:uppercase;font-weight:600;color:var(--ink)",
+      dotStyle: "display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:10px;vertical-align:1px;background:" + g.color,
+      countStyle: "margin-left:12px;font-weight:400;letter-spacing:0.04em;text-transform:none;color:var(--dim)"
     };
   }
 
@@ -1503,6 +1692,17 @@ class Component extends DCLogic {
       : c.key === "price" ? "Value (Cr)" : c.key === "hp" ? "Power (hp)" : c.label;
     const cols = COLS.filter(c => s.columns.includes(c.key));
     const rows = s.rows;
+    // Several games: grouped, each game's cars open with a header row; mixed,
+    // each car carries a game pill. Both get a stripe in the game's colour.
+    const multi = s.games.length > 1;
+    const grouped = multi && s.groupByGame;
+    const colKeys = cols.map(x => x.key);
+    const tableRows = [];
+    rows.forEach((c, i) => {
+      if (grouped && (i === 0 || rows[i - 1].game !== c.game)) tableRows.push(this.groupRow(c.game, cols.length + 1));
+      tableRows.push(this.rowFor(c, colKeys, pad, i, {stripe: multi, tag: multi && !grouped}));
+    });
+    const piNote = (s.warnings || []).find(w => /PI is not comparable/.test(w)) || "";
     const pages = Math.max(1, Math.ceil(s.total / PAGE));
     const page = Math.min(s.page, pages - 1);
     const connected = this.configured();
@@ -1569,10 +1769,14 @@ class Component extends DCLogic {
     const specStyle = (v) => v == null || v === "" ? "font-family:" + MONO + ";font-size:11px;color:var(--faint);font-style:italic" : "font-family:" + MONO + ";font-size:13px;color:var(--ink)";
 
     const compareCars = s.compare.map(id => this.cache[id]).filter(Boolean);
+    const cmpScales = new Set(compareCars.map(c => gameOf(c.game).scale));
     const cmpAttrs = [
+      {label:"Game", get: c => gameOf(c.game).name, kind:"plain"},
       {label:"Year", get: c => c.year, kind:"plain", noGroup:true},
       {label:"Value (Cr)", get: c => c.price, kind:"low"},
-      {label:"PI", get: c => c.pi, kind:"plain"},
+      // FH6 moved every class band down by 100 PI, so PI across scales is
+      // not a like-for-like comparison.
+      {label: cmpScales.size > 1 ? "PI (scale differs: FH6 vs FH5/FH4)" : "PI", get: c => c.pi, kind:"plain"},
       {label:"Class", get: c => c.cls, kind:"plain"},
       {label:"Power (hp)", get: c => c.hp, kind:"high"},
       {label:"Torque (" + uCfg.tq.unit + ")", get: c => this.tqOf(c), kind:"high"},
@@ -1612,12 +1816,16 @@ class Component extends DCLogic {
     const messages = s.messages.map(m => {
       if (m.kind === "user") return {isUser: true, isResult: false, text: m.text, wrapStyle: "animation:fh6in .3s ease both"};
       const pf = m.parsed.f, matched = m.rows || [];
+      const mGames = m.parsed.games || s.games;
       const ms = msgStatus[m.status] || msgStatus.running;
-      const filters = this.activeChips(pf).map(c => ({label: c.name, value: c.value}));
+      const filters = [{label: "Games", value: gameList(mGames)}]
+        .concat(this.activeChips(pf).map(c => ({label: c.name, value: c.value})));
       const mDiag = m.diagnosis;
       return {
         isUser: false, isResult: true, wrapStyle: "animation:fh6in .3s ease both",
-        filters, notes: m.parsed.notes.map(t => ({text: t})),
+        // What the backend interpreted, and why a selection changed. Counts of
+        // rows lacking a figure are left out: they read as noise here.
+        filters, notes: m.parsed.notes.filter(t => !/were excluded/.test(t)).map(t => ({text: t})),
         // The request payload is no longer shown: the resolved filters and the
         // rows are what the reader needs, and the raw JSON carried conversation
         // state that only added noise.
@@ -1632,7 +1840,7 @@ class Component extends DCLogic {
         // differently from an over-tight budget.
         emptyTitle: m.summary || "No cars matched those constraints",
         matchCount: num(matched.length) + (matched.length === 1 ? " row" : " rows"),
-        matches: matched.map(c => ({cells: chatCols.map(k => this.cellFor(c, k, "11px 12px")), open: () => this.openCar(c.id)})),
+        matches: matched.map(c => ({cells: chatCols.map(k => this.cellFor(c, k, "11px 12px", {tag: mGames.length > 1})), open: () => this.openCar(c.id)})),
         reasons: matched.map(c => {
           const bits = [];
           if (pf.hpMin || pf.hpMax) bits.push(specVal(c.hp, "hp") + " stock");
@@ -1645,10 +1853,10 @@ class Component extends DCLogic {
         bottleneck: mDiag === undefined ? "Checking which constraint is binding" + String.fromCharCode(8230) : mDiag ? mDiag.label : "No single constraint explains the empty result.",
         relax: this.relaxations(m, (nf) => {
           const id = "m" + (++this.msgId);
-          this.setState(prev => ({messages: prev.messages.concat([{kind: "result", id, parsed: {f: nf, notes: ["Relaxed on request. The backend re-ran the search with one constraint changed."]}, status: "running", rows: []}])}));
+          this.setState(prev => ({messages: prev.messages.concat([{kind: "result", id, parsed: {f: nf, games: prev.games.slice(), notes: ["Relaxed on request. The backend re-ran the search with one constraint changed."]}, status: "running", rows: []}])}));
           this.rerunMsg(id, nf);
         }),
-        editFilters: () => { this.setF(pf); this.setState({view: "explorer"}); }
+        editFilters: () => { this.setGames(mGames); this.setF(pf); this.setState({view: "explorer"}); }
       };
     });
 
@@ -1656,6 +1864,26 @@ class Component extends DCLogic {
       // Compare and Car Finder are omitted here: both have a dedicated button on
       // the right of the header, and Compare's also carries the selection count.
       navItems: [["explorer","Cars"],["about","About / Data"]].map(([v, label]) => ({label, style: navStyle(v), go: () => v === "explorer" ? this.goCars() : this.go(v)})),
+      gameOptions: GAMES.map(g => {
+        const on = s.games.includes(g.id), last = on && s.games.length === 1;
+        const n = s.gameCounts[g.id];
+        return {
+          label: g.label, pressed: String(on),
+          title: g.name + (n ? " · " + num(n) + " cars" : "") + (last ? " · at least one game stays selected" : ""),
+          toggle: () => this.toggleGame(g.id),
+          style: "display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1px solid " + (on ? g.color : "transparent") +
+            ";background:" + (on ? tint(g.color, 16) : "transparent") + ";color:" + (on ? "var(--ink)" : "var(--dim)") +
+            ";font-family:" + MONO + ";font-size:11px;font-weight:600;letter-spacing:0.08em;cursor:" + (last ? "default" : "pointer"),
+          dotStyle: "width:8px;height:8px;border-radius:50%;flex:0 0 auto;box-sizing:border-box;" + (on ? "background:" + g.color : "border:1.5px solid " + g.color)
+        };
+      }),
+      showGroupToggle: multi,
+      groupPressed: String(!!s.groupByGame),
+      groupLabel: "Group by game: " + (s.groupByGame ? "On" : "Off"),
+      toggleGroup: () => this.setGroup(!s.groupByGame),
+      groupBtnStyle: "padding:0 14px;background:" + (s.groupByGame ? "rgba(232,98,42,0.12)" : "transparent") + ";border:1px solid " +
+        (s.groupByGame ? "rgba(232,98,42,0.45)" : "var(--l3)") + ";color:" + (s.groupByGame ? "var(--accentSoft)" : "var(--muted)") + ";font-size:13px;cursor:pointer;white-space:nowrap",
+      hasPiNote: !!piNote, piNote,
       compareCount: String(s.compare.length),
       goCompare: () => this.go("compare"), goChat: () => this.go("chat"), goExplorer: () => this.go("explorer"),
       theme: s.theme,
@@ -1667,7 +1895,7 @@ class Component extends DCLogic {
       onSearchInput: (e) => this.setState({searchText: e.target.value}),
       onSearchKey: (e) => { if (e.key === "Enter") this.heroSearch(s.searchText); },
       runSearch: () => this.heroSearch(s.searchText),
-      examples: ["cheap AWD cars", "Japanese cars under 100k", "cars from the 90s with 300+ hp", "AWD cars around 500 hp", "lightweight RWD cars", "under 80k with forced induction"]
+      examples: ["cheap AWD cars", "Japanese cars under 100k", "cars from the 90s with 300+ hp", "AWD cars around 500 hp", "lightweight RWD cars", "FH5 and FH4 Italian cars"]
         .map(q => ({label: q, go: () => { this.setState({searchText: q}); this.heroSearch(q); }})),
 
       tableQuery: s.qDraft,
@@ -1727,7 +1955,7 @@ class Component extends DCLogic {
       selectFilters: [
         mkSelect("make", "Make", s.facets.make),
         mkSelect("model", "Model", s.facets.model || []),
-        mkSelect("cls", "Class", ["D","C","B","A","S1","S2","R","X"]),
+        mkSelect("cls", "Class", (s.facets.cls && s.facets.cls.length) ? s.facets.cls : ["D","C","B","A","S1","S2","R","X"]),
         mkSelect("type", "Type", s.facets.type),
         mkSelect("country", "Country", s.facets.country),
         mkSelect("dt", "Drivetrain", (s.facets.dt && s.facets.dt.length) ? s.facets.dt : ["AWD","RWD","FWD"]),
@@ -1759,7 +1987,7 @@ class Component extends DCLogic {
       activeChips: chips, chipsVisible: chips.length > 0,
 
       resultSummary: s.status === "ok"
-        ? num(s.total) + (s.total === 1 ? " car matches" : " cars match") + (chips.length ? " " + chips.length + " constraint" + (chips.length === 1 ? "" : "s") : " the current view")
+        ? num(s.total) + (s.total === 1 ? " car matches" : " cars match") + (chips.length ? " " + chips.length + " constraint" + (chips.length === 1 ? "" : "s") : " the current view") + " in " + gameList(s.games)
         : s.status === "loading" ? (s.statusNote || "Loading") + String.fromCharCode(8230) : "No result set",
       statusLabel: st.label,
       statusDetail: st.detail,
@@ -1794,7 +2022,7 @@ class Component extends DCLogic {
         style: this.thStyle(c.align, s.sortKey === c.key),
         onSort: () => this.setState({sortKey: c.key, sortDir: s.sortKey === c.key ? -s.sortDir : (c.align === "left" ? 1 : -1), page: 0})
       })),
-      rows: rows.map((c, i) => this.rowFor(c, cols.map(x => x.key), pad, i)),
+      rows: tableRows,
       pageLabel: s.total ? "Rows " + (page * PAGE + 1) + "–" + Math.min(s.total, page * PAGE + rows.length) + " of " + num(s.total) + " · page " + (page + 1) + "/" + pages + " · LIMIT " + PAGE + " OFFSET " + (page * PAGE) : "",
       prevPage: () => this.setState({page: Math.max(0, page - 1)}),
       nextPage: () => this.setState({page: Math.min(pages - 1, page + 1)}),
@@ -1802,6 +2030,18 @@ class Component extends DCLogic {
       nextStyle: "padding:9px 14px;background:transparent;border:1px solid var(--l3);color:" + (page >= pages - 1 ? "var(--disabled)" : "var(--text)") + ";font-size:12px;cursor:" + (page >= pages - 1 ? "default" : "pointer"),
 
       detailName: ((car.make || "") + " " + (car.model || "")).trim() || "—",
+      detailGame: car.game ? gameOf(car.game).label : "—",
+      detailGameName: car.game ? gameOf(car.game).name : "",
+      detailGameStyle: "padding:3px 9px;border-radius:999px;border:1px solid " + gameOf(car.game).color + ";background:" + tint(gameOf(car.game).color, 14) +
+        ";font-family:" + MONO + ";font-size:11px;font-weight:600;letter-spacing:0.08em;color:var(--ink)",
+      hasAlsoIn: !!(car.alsoIn && car.alsoIn.length),
+      detailAlsoIn: (car.alsoIn || []).map(o => ({
+        label: o.game_label || gameOf(o.game).label,
+        title: "This car in " + gameOf(o.game).name,
+        open: () => this.openCar(o.id),
+        style: "padding:4px 11px;border-radius:999px;border:1px solid " + gameOf(o.game).color + ";background:transparent;color:var(--soft);font-family:" + MONO +
+          ";font-size:11px;font-weight:600;letter-spacing:0.08em;cursor:pointer"
+      })),
       detailYear: car.year == null ? UNK : String(car.year),
       detailDrivetrain: (car.dt || "—") + " · stock",
       detailClassLabel: (car.cls || "—") + " " + (car.pi == null ? "" : car.pi),
@@ -1834,7 +2074,20 @@ class Component extends DCLogic {
       detailToggleCompare: () => this.toggleCompare(car.id),
       detailCompareLabel: s.compare.includes(car.id) ? "Remove from compare" : "Add to compare",
 
-      compareCars: compareCars.map(c => ({name: ((c.make || "") + " " + (c.model || "")).trim(), sub: (c.year == null ? "—" : c.year) + " · " + (c.cls || "—") + " " + (c.pi == null ? "" : c.pi), remove: () => this.toggleCompare(c.id)})),
+      compareCars: compareCars.map(c => ({
+        name: ((c.make || "") + " " + (c.model || "")).trim(),
+        sub: (c.year == null ? "—" : c.year) + " · " + (c.cls || "—") + " " + (c.pi == null ? "" : c.pi),
+        tag: gameOf(c.game).label,
+        tagStyle: gameTagStyle(c.game) + ";margin:0 0 6px",
+        remove: () => this.toggleCompare(c.id),
+        // The same car from another game, one click away.
+        others: (c.alsoIn || []).filter(o => !s.compare.includes(o.id)).map(o => ({
+          label: "+ " + (o.game_label || gameOf(o.game).label),
+          title: "Add the " + gameOf(o.game).name + " version to compare",
+          add: () => this.addCompareVersion(o.id),
+          style: "padding:3px 7px;background:transparent;border:1px solid " + gameOf(o.game).color + ";color:var(--dim);font-family:" + MONO + ";font-size:10px;cursor:pointer"
+        }))
+      })),
       compareRows, hasCompare: compareCars.length > 0, noCompare: compareCars.length === 0,
 
       messages, chatDraft: s.chatDraft,

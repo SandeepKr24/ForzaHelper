@@ -1,13 +1,14 @@
 # ForzaHelper
 
-Car search and comparison for Forza Horizon 6. Browse and filter a roster of 635 cars (I am updating the carlist regularly) on their stock specifications, compare up to four side by side, or describe what you want in plain English and let the Car Finder pick the suggestions for you.
+Car search and comparison for Forza Horizon 6, 5 and 4. Browse and filter 2,347 cars (692 in FH6, 902 in FH5, 753 in FH4; I am updating the carlist regularly) on their stock specifications, compare up to four side by side, or describe what you want in plain English and let the Car Finder pick the suggestions for you.
 
 ## Features
 
-* **Explorer.** Filter by make, model, class, PI, drivetrain, country, year, price, power, torque and weight. Every column is sortable, and the view can be shared as a URL.
-* **Car Finder.** Type a request such as "AWD cars around 500 hp under 100k" and it is turned into structured filters. Follow-up messages refine the current search instead of starting over.
-* **Compare.** Put up to four cars side by side. Differences are marked.
-* **Car detail.** The full specification for a single car. Access by clicking the row.
+* **Game selector.** Pick FH6, FH5 and FH4 in any combination from the header. With several selected, each game's cars stay together (FH6, then FH5, then FH4), opening with a header row and marked by a stripe in the game's colour. Turn off "Group by game" to sort every game into one list instead. The choice is kept in the share URL and remembered for the next visit.
+* **Explorer.** Filter by make, model, class, PI, drivetrain, country, year, price, power, torque and weight. Every column is sortable, and the view can be shared as a URL. Dropdowns only offer values the selected games have.
+* **Car Finder.** Type a request such as "AWD cars around 500 hp under 100k" and it is turned into structured filters. Follow-up messages refine the current search instead of starting over. It searches the selected games; naming a game ("FH5 Japanese cars") switches the selector to it.
+* **Compare.** Put up to four cars side by side, from any game. Differences are marked. A car that is in other games offers its other versions with one click.
+* **Car detail.** The full specification for a single car. Access by clicking the row. Lists the other games the same car is in.
 * **Units.** Switch between imperial(Freedom) and metric(Normal) without another request to the server. A joke, I do not intend to insult anyone.
 * **Light and dark themes**, and a layout that works on phones (android and ios both).
 
@@ -27,7 +28,9 @@ A few rules the search follows:
 * **"Around 450 hp" is a range, not an exact match.** It expands to plus or minus 10%, and the range used is always reported back.
 * **Vague words get no invented numbers.** "Cheap" or "fast" applies no filter. The response asks what you meant instead.
 * **Missing data is excluded, and says so.** A car with no torque figure never matches a torque filter, and the response states how many cars were dropped for that reason.
-* **Nothing is silently ignored.** A request the data cannot satisfy, such as a country with no cars, returns no results along with the reason, rather than a list that looks right but is not.
+* **Nothing is silently ignored.** A request the data cannot satisfy, such as a country with no cars, returns no results along with the reason, rather than a list that looks right but is not. If another game does have it, the reason says which.
+* **PI is compared within a game.** FH6 moved every class band down by 100 PI, so a PI filter, or a PI sort across mixed games, comes with a note saying so.
+* **The game selection is never guessed.** Which games the Car Finder searches comes from the selector, or from games the message names, matched by a fixed pattern. The model cannot change it.
 * **No silent relaxation.** An empty search returns alternatives, each changing exactly one constraint, with a threshold the database has confirmed will produce results.
 * **Accent-insensitive search.** "Huracan" finds "Huracán".
 
@@ -71,28 +74,35 @@ When deploying, set these in the hosting provider. `.env` is not deployed.
 
 ### Database
 
-Run the SQL files in [`db/`](db/) once, in order:
+The car data comes from the three workbooks in [`carlist/`](carlist/). `python tools/build_games_sql.py` turns them into SQL; run the files in the Supabase SQL editor:
 
 | File | Purpose |
 | --- | --- |
-| `01_fix_encoding.sql` | Repairs 28 rows whose accented characters were corrupted on import |
-| `02_cars_api_view.sql` | Creates the `cars_api` view: clean column names, numeric prices, stable ids |
-| `03_optional_unaccent_ids.sql` | Optional, nicer ids for cars with accented names |
+| `05_games_schema.sql` | Run first. Creates the `games` and `car_entries` tables and the `car_entries_api` view |
+| `06_load_fh6_part1.sql` ... `part4` | Loads the FH6 cars |
+| `07_load_fh5_part1.sql` ... `part6` | Loads the FH5 cars |
+| `08_load_fh4_part1.sql` ... `part5` | Loads the FH4 cars |
 
-The app only reads from `cars_api`. The underlying table is never written to.
+Each load is split into parts under 200 KB, because the Supabase SQL editor rejects larger queries. The parts can run in any order, and every file is safe to run again. After a workbook changes, rerun the script and then that game's parts. See [`db/DB_CHANGES.md`](db/DB_CHANGES.md) for what the loader does with the data.
+
+`car_entries` holds one row per car per game. The fields the app uses are columns; every other field in the workbook row is kept in its `extra` JSONB column under the original header. `car_key` is shared by the same car across games.
+
+The app only reads from `car_entries_api`. Files `01` to `04` built the earlier FH6-only `cars` table and `cars_api` view, which the app no longer uses.
 
 ## API
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Liveness and database reachability |
-| GET | `/api/metadata` | Car count, data source and tolerance policy |
-| GET | `/api/filters` | Available filter values and numeric bounds, read from the data |
+| GET | `/api/metadata` | Car counts per game, data sources and tolerance policy |
+| GET | `/api/filters` | Available filter values and numeric bounds for the selected games, read from the data |
 | GET | `/api/cars` | Paginated browsing with query-parameter filters |
-| GET | `/api/cars/{id}` | A single car |
+| GET | `/api/cars/{id}` | A single car, with the other games it is in |
 | POST | `/api/cars/search` | Structured search |
 | POST | `/api/compare` | Side-by-side comparison |
 | POST | `/api/chat` | Conversational search for the Car Finder |
+
+Games are chosen with `games` (`?games=fh6&games=fh5` on GET endpoints, `"filters": {"games": ["fh6", "fh5"]}` in request bodies). Leaving it out means every game. Car ids start with the game, as in `fh6-audi-rs-6-2003`; an id without a game prefix, from before the multi-game data, finds the FH6 car.
 
 Errors always have the same shape and never expose internals:
 
@@ -124,12 +134,15 @@ src/forzahelper/
   config.py             settings
   db.py                 connection pool
   models.py             request and response models
+  games.py              the games, and recognising game names in messages
   search.py             query builder
   interpret.py          tolerance rules and no-result alternatives
   chat/
     extraction.py       model and rule-based extractors
     orchestrator.py     one conversational turn
+carlist/                the source workbooks, one per game
 db/                     SQL to run against the database
+tools/build_games_sql.py  builds the db/05 to db/08 files from carlist/
 ui/                     the frontend
 tests/
 ```
@@ -137,7 +150,7 @@ tests/
 ## Notes on the data
 
 * Stock values only. Upgrades and tunes are not reflected.
-* PI class bands are read from the data rather than hard-coded, since they differ from earlier Forza games.
+* PI class bands are read from the data rather than hard-coded. FH6's bands are 100 PI lower than FH5's and FH4's (class A is 601-700 in FH6, 701-800 before) and FH6 adds class R, so the same car has a lower PI in FH6.
 * The year 2554 on the M12S Warthog is correct. It is the Halo car.
 
 ## Credits

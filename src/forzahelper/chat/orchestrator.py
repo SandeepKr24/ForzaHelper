@@ -13,6 +13,7 @@ need to parse the prose to know what matched (doc section 6).
 from __future__ import annotations
 
 from ..config import Settings, get_settings
+from ..games import GAME_IDS, games_named, labels
 from ..interpret import apply_tolerance, find_relaxations
 from ..models import (
     CarFilters,
@@ -42,7 +43,7 @@ _VAGUE_TERMS = {
 
 def _clarification_for(message: str, filters: CarFilters) -> str | None:
     """Ask about vague wording, but only when it left the search unconstrained."""
-    if filters.active():
+    if filters.constraints():
         return None
     text = message.lower()
     hits = [need for term, need in _VAGUE_TERMS.items() if term in text]
@@ -83,7 +84,7 @@ def _summarise(
             "them did not help either."
         )
 
-    if not filters.active():
+    if not filters.constraints():
         body = f"Showing {shown} of {total} cars."
     else:
         body = f"I found {total} car{'s' if total != 1 else ''} matching your "
@@ -110,8 +111,24 @@ def chat(
     # 2. Re-validate: the extractor's output is untrusted input either way.
     filters = CarFilters.model_validate(raw_filters.model_dump())
 
+    # 2b. Which games to search is decided here, not by the extractor: the
+    #     games the message names, and otherwise the selection already in
+    #     place. A model can therefore never switch the selector on a guess.
+    previous = state.active_filters.games
+    named = games_named(request.message)
+    filters = filters.model_copy(update={"games": named or previous})
+    switched: list[str] = []
+    if named and named != list(previous or GAME_IDS):
+        switched.append(
+            f"Searching {labels(named)} only, because your message named "
+            f"{'it' if len(named) == 1 else 'them'}."
+            if len(named) < len(GAME_IDS)
+            else "Searching every game, because your message asked for all of them."
+        )
+
     # 3. Turn fuzzy targets into explicit ranges, and say so.
     filters, interpretations = apply_tolerance(filters, settings)
+    interpretations = switched + interpretations
 
     # 4. Deterministic search.
     search_request = SearchRequest(
@@ -125,7 +142,9 @@ def chat(
         relaxed = find_relaxations(filters, state.sort)
 
     clarification = _clarification_for(request.message, filters)
-    unknown_reasons = describe_unknown(unknown_filter_values(filters, settings))
+    unknown_reasons = describe_unknown(
+        unknown_filter_values(filters, settings), filters.games
+    )
 
     return ChatResponse(
         message=_summarise(
@@ -135,6 +154,7 @@ def chat(
         interpretations=interpretations + unknown_reasons,
         count=response.count,
         total=response.total,
+        game_totals=response.game_totals,
         results=response.results,
         relaxed_results=relaxed,
         clarification=clarification,

@@ -209,23 +209,50 @@ def test_health(client):
     assert body["database"] == "up"
 
 
+TOTAL_CARS = 692 + 902 + 753  # FH6 + FH5 + FH4
+
+
 def test_metadata_car_count_comes_from_the_database(client):
-    assert client.get("/api/metadata").json()["car_count"] == 635
+    body = client.get("/api/metadata").json()
+    assert body["car_count"] == TOTAL_CARS
+    assert {g["id"]: g["count"] for g in body["games"]} == {
+        "fh6": 692, "fh5": 902, "fh4": 753,
+    }
 
 
 def test_filters_metadata_is_read_from_data_not_hardcoded(client):
     body = client.get("/api/filters").json()
     assert body["categorical"]["drivetrain"] == ["AWD", "FWD", "RWD"]
-    # This dataset's PI bands differ from retail Forza's; they must be derived.
-    bands = {b["pi_class"]: (b["pi_min"], b["pi_max"]) for b in body["pi_class_bands"]}
-    assert bands["A"] == (601, 700)
-    assert "R" in bands
+    # PI bands are derived per game: FH6 moved every class down by 100 PI.
+    bands = {
+        (b["game"], b["pi_class"]): (b["pi_min"], b["pi_max"])
+        for b in body["pi_class_bands"]
+    }
+    assert bands[("fh6", "A")] == (601, 700)
+    assert 701 <= bands[("fh5", "A")][0] <= bands[("fh5", "A")][1] <= 800
+    assert ("fh6", "R") in bands
+    assert body["categorical"]["pi_class"][:4] == ["D", "C", "B", "A"]
+
+
+def test_filters_metadata_is_scoped_to_the_selected_games(client):
+    every = client.get("/api/filters").json()
+    fh6 = client.get("/api/filters", params={"games": ["fh6"]}).json()
+    assert fh6["selected_games"] == ["fh6"]
+    assert set(fh6["categorical"]["make"]) < set(every["categorical"]["make"])
+    # The selector's counts are for every game, whatever is selected.
+    assert fh6["games"] == every["games"]
 
 
 def test_list_cars_pagination(client):
     body = client.get("/api/cars", params={"limit": 5}).json()
     assert len(body["results"]) == 5
-    assert body["pagination"] == {"page": 1, "limit": 5, "total": 635}
+    assert body["pagination"] == {"page": 1, "limit": 5, "total": TOTAL_CARS}
+
+
+def test_list_cars_by_game(client):
+    body = client.get("/api/cars", params={"limit": 5, "games": ["fh5"]}).json()
+    assert body["pagination"]["total"] == 902
+    assert {car["game"] for car in body["results"]} == {"fh5"}
 
 
 def test_car_detail_and_404(client):
@@ -311,7 +338,7 @@ def test_search_returns_the_total_without_a_second_query():
 def test_paging_past_the_end_still_reports_the_total():
     response = search_cars(SearchRequest(filters=CarFilters(), limit=10, offset=5000))
     assert response.count == 0
-    assert response.total == 635
+    assert response.total == TOTAL_CARS
 
 
 def test_count_many_matches_individual_counts():
@@ -360,10 +387,10 @@ def test_filter_metadata_is_one_query():
         module.fetch_one = original
 
     assert calls["n"] == 1
-    assert len(metadata["categorical"]["make"]) == 89
+    assert len(metadata["categorical"]["make"]) == 161
     assert metadata["categorical"]["drivetrain"] == ["AWD", "FWD", "RWD"]
-    assert metadata["ranges"]["price_cr"]["max"] == 70_000_000
-    assert metadata["null_counts"]["drivetrain"] == 5
+    assert metadata["ranges"]["price_cr"]["max"] == 143_000_000
+    assert metadata["null_counts"]["drivetrain"] == 10
 
 
 # ------------------------------------------------- values absent from the data
@@ -376,9 +403,24 @@ def test_unknown_values_are_detected():
     from forzahelper.search import unknown_filter_values
 
     unknown = unknown_filter_values(
-        CarFilters(country=["India", "Japan"], make=["Tesla"], drivetrain=["AWD"])
+        CarFilters(
+            games=["fh6"],
+            country=["India", "Japan"],
+            make=["Tesla"],
+            drivetrain=["AWD"],
+        )
     )
     assert unknown == {"country": ["India"], "make": ["Tesla"]}
+
+
+def test_unknown_values_are_judged_against_the_selected_games():
+    from forzahelper.search import describe_unknown, unknown_filter_values
+
+    # FH4 has one Indian car; FH6 has none.
+    assert unknown_filter_values(CarFilters(country=["India"])) == {}
+    fh6 = CarFilters(games=["fh6"], country=["India"])
+    reasons = describe_unknown(unknown_filter_values(fh6), fh6.games)
+    assert reasons == ["FH6 contains no cars from India. FH4 does."]
 
 
 def test_known_values_are_not_flagged():
@@ -399,7 +441,9 @@ def test_unknown_values_are_matched_accent_insensitively():
 
 def test_search_warns_about_values_the_data_lacks():
     response = search_cars(
-        SearchRequest(filters=CarFilters(country=["India"], price_cr_min=10000))
+        SearchRequest(
+            filters=CarFilters(games=["fh6"], country=["India"], price_cr_min=10000)
+        )
     )
     assert response.total == 0
     assert any("no cars from India" in w for w in response.warnings)
@@ -414,7 +458,13 @@ def test_chat_says_no_eligible_cars_for_an_absent_value():
         def extract(self, message, current):
             return CarFilters(country=["India"], price_cr_min=10000)
 
-    response = chat(ChatRequest(message="Indian cars above 10k credits"), _Stub())
+    response = chat(
+        ChatRequest(
+            message="Indian cars above 10k credits",
+            conversation={"active_filters": {"games": ["fh6"]}},
+        ),
+        _Stub(),
+    )
 
     assert response.total == 0
     assert response.message.startswith("No eligible cars found.")
@@ -434,3 +484,116 @@ def test_a_satisfiable_request_is_unaffected():
     assert response.total > 0
     assert "No eligible cars" not in response.message
     assert not any("contains no" in note for note in response.interpretations)
+
+
+# ------------------------------------------------------------- several games
+
+
+def test_grouped_results_keep_each_games_cars_together():
+    response = search_cars(
+        SearchRequest(
+            filters=CarFilters(games=["fh4", "fh6", "fh5"], make=["Audi"]),
+            sort=Sort(field="horsepower", direction="desc"),
+            limit=200,
+        )
+    )
+    games = [car.game for car in response.results]
+    # FH6, then FH5, then FH4, whatever order they were asked in.
+    assert games == sorted(games, key=["fh6", "fh5", "fh4"].index)
+    for game in ("fh6", "fh5", "fh4"):
+        hp = [c.horsepower for c in response.results if c.game == game and c.horsepower]
+        assert hp == sorted(hp, reverse=True)
+    assert set(response.game_totals) == {"fh6", "fh5", "fh4"}
+
+
+def test_ungrouped_results_mix_games_in_one_sort():
+    response = search_cars(
+        SearchRequest(
+            filters=CarFilters(games=["fh6", "fh5"], make=["Audi"]),
+            sort=Sort(field="horsepower", direction="desc", group_by_game=False),
+            limit=200,
+        )
+    )
+    hp = [c.horsepower for c in response.results if c.horsepower]
+    assert hp == sorted(hp, reverse=True)
+    assert len({c.game for c in response.results[:20]}) == 2
+
+
+def test_pi_filter_across_pi_scales_warns():
+    mixed = search_cars(
+        SearchRequest(filters=CarFilters(games=["fh6", "fh5"], pi_min=700), limit=1)
+    )
+    same_scale = search_cars(
+        SearchRequest(filters=CarFilters(games=["fh5", "fh4"], pi_min=700), limit=1)
+    )
+    assert any("PI is not comparable across FH6 and FH5" in w for w in mixed.warnings)
+    assert not any("PI is not comparable" in w for w in same_scale.warnings)
+
+
+def test_pi_sort_warns_only_when_games_are_mixed_into_one_list():
+    def warned(group):
+        response = search_cars(
+            SearchRequest(
+                filters=CarFilters(games=["fh6", "fh5"]),
+                sort=Sort(field="pi", direction="desc", group_by_game=group),
+                limit=1,
+            )
+        )
+        return any("PI is not comparable" in w for w in response.warnings)
+
+    assert not warned(True)
+    assert warned(False)
+
+
+def test_car_detail_lists_the_same_car_in_other_games(client):
+    body = client.get("/api/cars/fh6-audi-rs-6-2003").json()
+    assert body["game"] == "fh6"
+    assert [o["id"] for o in body["also_in"]] == [
+        "fh5-audi-rs-6-2003",
+        "fh4-audi-rs-6-2003",
+    ]
+
+
+def test_old_unprefixed_ids_resolve_to_the_fh6_car(client):
+    body = client.get("/api/cars/audi-rs-6-2003").json()
+    assert body["id"] == "fh6-audi-rs-6-2003"
+
+
+def test_compare_works_across_games(client):
+    body = client.post(
+        "/api/compare",
+        json={"car_ids": ["fh6-audi-rs-6-2003", "fh4-audi-rs-6-2003"]},
+    ).json()
+    assert [c["game"] for c in body["results"]] == ["fh6", "fh4"]
+
+
+def test_suggestions_come_from_the_selected_games_only(client):
+    fh6 = client.get("/api/cars/suggest", params={"q": "audi rs", "games": ["fh6"], "limit": 5}).json()
+    assert fh6["suggestions"]
+    assert {s["game"] for s in fh6["suggestions"]} == {"fh6"}
+
+
+def test_chat_switches_to_the_games_a_message_names(client):
+    body = client.post(
+        "/api/chat",
+        json={
+            "message": "FH5 AWD cars under 100k",
+            "conversation": {"active_filters": {"games": ["fh6"]}},
+        },
+    ).json()
+    assert body["filters"]["games"] == ["fh5"]
+    assert body["conversation"]["active_filters"]["games"] == ["fh5"]
+    assert {car["game"] for car in body["results"]} == {"fh5"}
+    assert any("FH5" in note for note in body["interpretations"])
+
+
+def test_chat_keeps_the_selection_when_no_game_is_named(client):
+    body = client.post(
+        "/api/chat",
+        json={
+            "message": "AWD cars under 100k",
+            "conversation": {"active_filters": {"games": ["fh6", "fh4"]}},
+        },
+    ).json()
+    assert body["filters"]["games"] == ["fh6", "fh4"]
+    assert {car["game"] for car in body["results"]} <= {"fh6", "fh4"}

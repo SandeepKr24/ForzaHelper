@@ -63,7 +63,7 @@ def test_include_unknown_keeps_null_rows():
 
 def test_relevance_sort_ranks_by_horsepower_distance_then_budget():
     order = build_order_by(
-        Sort(field="relevance"),
+        Sort(field="relevance", group_by_game=False),
         CarFilters(horsepower_target=450, price_cr_max=90000),
     )
     assert order.startswith("abs(horsepower - %(horsepower_target)s) ASC")
@@ -194,3 +194,38 @@ def test_prefixed_variables_win_over_bare_ones(monkeypatch, tmp_path):
     monkeypatch.setenv("FH_DB_HOST", "prefixed.example.com")
 
     assert config.Settings().db_host == "prefixed.example.com"
+
+
+# ------------------------------------------------------------------- games
+
+
+def test_games_filter_is_a_bound_parameter_in_display_order():
+    filters = CarFilters(games=["FH4", "fh6", "fh4"])
+    assert filters.games == ["fh6", "fh4"]
+    clauses, params = build_where(filters)
+    assert "game = ANY(%(games)s)" in clauses
+    assert params["games"] == ["fh6", "fh4"]
+
+
+def test_include_unknown_never_loosens_the_game_filter():
+    clauses, _ = build_where(CarFilters(games=["fh5"], include_unknown=True))
+    assert clauses == ["game = ANY(%(games)s)"]
+
+
+def test_unknown_game_is_rejected():
+    with pytest.raises(ValueError):
+        CarFilters(games=["fh3"])
+    with pytest.raises(ValueError):
+        CarFilters(games=[])
+
+
+def test_grouping_puts_the_game_first_in_every_sort():
+    for sort in (Sort(field="relevance"), Sort(field="horsepower", direction="desc")):
+        assert build_order_by(sort, CarFilters()).startswith("game_order ASC, ")
+    ungrouped = build_order_by(Sort(field="pi", group_by_game=False), CarFilters())
+    assert ungrouped == "pi ASC NULLS LAST, id ASC"
+
+
+def test_the_game_selection_is_not_a_constraint():
+    assert CarFilters(games=["fh6"]).constraints() == {}
+    assert CarFilters(games=["fh6"]).active() == {"games": ["fh6"]}

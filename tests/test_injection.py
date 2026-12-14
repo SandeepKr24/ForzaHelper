@@ -76,4 +76,4 @@ def test_payloads_execute_harmlessly_and_match_nothing(payload):
 def test_table_still_intact_after_injection_attempts():
     """The obvious follow-up: nothing was dropped or emptied."""
     response = search_cars(SearchRequest(filters=CarFilters(), limit=1))
-    assert response.total == 635
+    assert response.total == 692 + 902 + 753

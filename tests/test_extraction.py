@@ -229,3 +229,32 @@ def test_malformed_model_output_falls_back_instead_of_raising(payload):
     assert isinstance(result, CarFilters)
     assert result.price_cr_max == 90000
     assert result.drivetrain == ["AWD"]
+
+
+# ------------------------------------------------------------- games named
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("FH5 AWD cars under 100k", ["fh5"]),
+        ("compare fh4 and Forza Horizon 6 supras", ["fh6", "fh4"]),
+        ("cars in horizon 5", ["fh5"]),
+        ("FH 4 Japanese cars", ["fh4"]),
+        ("fh5/fh6 hypercars", ["fh6", "fh5"]),
+        ("AWD cars across all games", ["fh6", "fh5", "fh4"]),
+        ("all three games please", ["fh6", "fh5", "fh4"]),
+        ("AWD cars around 500 hp", None),
+        ("a 1995 car with 450 hp", None),
+        ("S1 class cars", None),
+    ],
+)
+def test_games_named(message, expected):
+    from forzahelper.games import games_named
+
+    assert games_named(message) == expected
+
+
+def test_reset_keeps_the_game_selection():
+    current = CarFilters(games=["fh5"], drivetrain=["AWD"])
+    assert RuleBasedExtractor().extract("start over", current) == CarFilters(games=["fh5"])

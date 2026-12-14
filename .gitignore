@@ -105,3 +105,6 @@ desktop.ini
 *.tmp
 tmp/
 scratch/
+
+brag-output/
+.claude/

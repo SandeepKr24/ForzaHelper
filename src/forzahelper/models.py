@@ -11,7 +11,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from .games import GameId, ordered
 
 SortField = Literal[
     "relevance",
@@ -42,6 +44,9 @@ class Sort(BaseModel):
 
     field: SortField = "relevance"
     direction: SortDirection = "asc"
+    # With several games selected: keep each game's cars together, in the
+    # order FH6, FH5, FH4, sorting within each game. Off mixes them.
+    group_by_game: bool = True
 
 
 class CarFilters(BaseModel):
@@ -52,6 +57,11 @@ class CarFilters(BaseModel):
     """
 
     model_config = ConfigDict(extra="forbid")
+
+    # Which games to search. None means every game. Matched exactly, never
+    # relaxed: the game selector is the user's choice, not a constraint to
+    # loosen when nothing matches.
+    games: list[GameId] | None = Field(default=None, min_length=1)
 
     year_min: int | None = Field(default=None, ge=1900, le=3000)
     year_max: int | None = Field(default=None, ge=1900, le=3000)
@@ -98,6 +108,20 @@ class CarFilters(BaseModel):
         ("hp_per_tonne", "hp_per_tonne_min", "hp_per_tonne_max"),
     )
 
+    @field_validator("games", mode="before")
+    @classmethod
+    def _lowercase_games(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            value = [value]
+        if isinstance(value, list):
+            return [v.strip().lower() if isinstance(v, str) else v for v in value]
+        return value
+
+    @field_validator("games")
+    @classmethod
+    def _order_games(cls, value: list[str] | None) -> list[str] | None:
+        return ordered(value) if value else value
+
     @model_validator(mode="after")
     def _check_ranges(self) -> "CarFilters":
         for label, lo_name, hi_name in self._RANGES:
@@ -114,6 +138,14 @@ class CarFilters(BaseModel):
             if v is not None and not (k == "include_unknown" and v is False)
         }
 
+    def constraints(self) -> dict[str, Any]:
+        """Active constraints other than the game selection.
+
+        The selection is always set by the UI, so it says nothing about whether
+        the user narrowed the search.
+        """
+        return {k: v for k, v in self.active().items() if k != "games"}
+
 
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -124,12 +156,25 @@ class SearchRequest(BaseModel):
     offset: Annotated[int, Field(ge=0, le=10_000)] = 0
 
 
+class OtherGame(BaseModel):
+    """The same car's row in another game."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    game: str
+    game_label: str
+
+
 class CarResult(BaseModel):
     """One car row. Mirrors the CarResult shape in doc section 9."""
 
     model_config = ConfigDict(extra="ignore")
 
     id: str
+    game: str
+    game_label: str
+    car_key: str | None = None
     make: str
     model: str
     full_name: str
@@ -149,6 +194,7 @@ class CarResult(BaseModel):
     drivetrain: str | None = None
     hp_per_tonne: float | None = None
     price_per_hp: float | None = None
+    also_in: list[OtherGame] = Field(default_factory=list)
 
 
 class RelaxedResultSet(BaseModel):
@@ -181,6 +227,8 @@ class SearchResponse(BaseModel):
     interpretations: list[str] = Field(default_factory=list)
     count: int
     total: int
+    # Matches per game, for the games on this page of results.
+    game_totals: dict[str, int] = Field(default_factory=dict)
     results: list[CarResult]
     relaxed_results: list[RelaxedResultSet] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
@@ -218,6 +266,7 @@ class ChatResponse(BaseModel):
     interpretations: list[str] = Field(default_factory=list)
     count: int
     total: int
+    game_totals: dict[str, int] = Field(default_factory=dict)
     results: list[CarResult]
     relaxed_results: list[RelaxedResultSet] = Field(default_factory=list)
     clarification: str | None = None

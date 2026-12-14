@@ -22,7 +22,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from .config import Settings, get_settings
-from .db import close_pool, fetch_one, get_pool, healthcheck
+from .db import close_pool, fetch_all, get_pool, healthcheck
+from .games import GAMES, GameId
 from .models import (
     CarFilters,
     CarResult,
@@ -59,7 +60,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="ForzaHelper API",
     version="0.1.0",
-    summary="Forza Horizon 6 car search and recommendation backend.",
+    summary="Forza Horizon 6, 5 and 4 car search and recommendation backend.",
     lifespan=lifespan,
 )
 
@@ -107,6 +108,8 @@ async def _unhandled_handler(request: Request, exc: Exception) -> JSONResponse:
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+# ?games=fh6&games=fh5. Omitted means every game.
+GamesQuery = Annotated[list[GameId] | None, Query()]
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
@@ -120,16 +123,24 @@ def health() -> dict[str, Any]:
 
 @app.get("/api/metadata")
 def metadata(settings: SettingsDep) -> dict[str, Any]:
-    row = fetch_one(f"SELECT count(*) AS n FROM {settings.cars_relation}")
+    rows = fetch_all(
+        f"SELECT game, count(*) AS n FROM {settings.cars_relation} GROUP BY game"
+    )
+    counts = {r["game"]: int(r["n"]) for r in rows}
     return {
-        "car_count": int(row["n"]) if row else 0,
+        "car_count": sum(counts.values()),
+        "games": [
+            {"id": g.id, "label": g.label, "name": g.name, "count": counts.get(g.id, 0)}
+            for g in GAMES
+        ],
         "relation": settings.cars_relation,
         "sources": [
             {
-                "name": "Forza Horizon 6 Car List (spreadsheet)",
+                "name": f"{g.name} car list (community spreadsheet)",
                 "type": "community",
-                "note": "Imported into public.cars; see db/DB_CHANGES.md.",
+                "note": "Imported into public.car_entries; see db/DB_CHANGES.md.",
             }
+            for g in GAMES
         ],
         "tolerance_policy": {
             "around_pct": settings.default_tolerance_pct,
@@ -143,16 +154,18 @@ def metadata(settings: SettingsDep) -> dict[str, Any]:
 def filters(
     settings: SettingsDep,
     make: Annotated[str | None, Query(max_length=80)] = None,
+    games: GamesQuery = None,
 ) -> dict[str, Any]:
     """Distinct values and numeric bounds, read from the database.
 
-    Pass `make` to narrow the `model` list to one manufacturer, which is what
-    the explorer's Model dropdown needs when a Make is chosen.
+    Values cover the selected `games` (all of them when omitted). Pass `make`
+    to narrow the `model` list to one manufacturer, which is what the
+    explorer's Model dropdown needs when a Make is chosen.
     """
-    metadata = dict(filter_metadata(settings))
+    metadata = dict(filter_metadata(settings, games))
     if make:
         categorical = dict(metadata["categorical"])
-        categorical["model"] = models_for_make(make, settings)
+        categorical["model"] = models_for_make(make, settings, games)
         metadata["categorical"] = categorical
         metadata["scoped_to_make"] = make
     return metadata
@@ -162,6 +175,7 @@ def list_cars(
     settings: SettingsDep,
     page: Annotated[int, Query(ge=1, le=1000)] = 1,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    games: GamesQuery = None,
     make: Annotated[list[str] | None, Query()] = None,
     country: Annotated[list[str] | None, Query()] = None,
     car_type: Annotated[list[str] | None, Query()] = None,
@@ -178,10 +192,12 @@ def list_cars(
     q: Annotated[str | None, Query(max_length=120)] = None,
     sort: str = "relevance",
     direction: str = "asc",
+    group_by_game: bool = True,
 ) -> dict[str, Any]:
     """Paginated browse endpoint for the car explorer."""
     try:
         car_filters = CarFilters(
+            games=games,
             make=make,
             country=country,
             car_type=car_type,
@@ -197,7 +213,7 @@ def list_cars(
             horsepower_max=horsepower_max,
             query=q,
         )
-        sort_spec = Sort(field=sort, direction=direction)
+        sort_spec = Sort(field=sort, direction=direction, group_by_game=group_by_game)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -211,6 +227,7 @@ def list_cars(
     return {
         "results": [car.model_dump() for car in response.results],
         "pagination": {"page": page, "limit": limit, "total": response.total},
+        "game_totals": response.game_totals,
         "warnings": response.warnings,
     }
 
@@ -220,12 +237,14 @@ def suggest(
     q: Annotated[str, Query(min_length=1, max_length=80)],
     settings: SettingsDep,
     limit: Annotated[int, Query(ge=1, le=5)] = 2,
+    games: GamesQuery = None,
 ) -> dict[str, Any]:
     """Typo-tolerant car name suggestions for the table search.
 
+    Only names from the selected `games` (all when omitted) are suggested.
     Declared before /api/cars/{car_id} so "suggest" is not read as a car id.
     """
-    return {"query": q, "suggestions": suggest_cars(q, limit, settings)}
+    return {"query": q, "suggestions": suggest_cars(q, limit, settings, games)}
 
 
 @app.get("/api/cars/{car_id}", response_model=CarResult)
@@ -264,6 +283,7 @@ def compare(request: CompareRequest, settings: SettingsDep) -> dict[str, Any]:
         "results": [car.model_dump() for car in cars],
         "missing_ids": missing,
         "fields": [
+            "game",
             "price_cr",
             "pi",
             "pi_class",

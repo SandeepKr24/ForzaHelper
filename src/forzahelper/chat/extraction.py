@@ -99,7 +99,8 @@ class RuleBasedExtractor:
     def extract(self, message: str, current: CarFilters) -> CarFilters:
         text = message.lower()
         if self._RESET_PATTERN.search(text):
-            current = CarFilters()
+            # Starting over clears the constraints, not the game selection.
+            current = CarFilters(games=current.games)
 
         update: dict[str, object] = {}
 
@@ -194,7 +195,7 @@ class RuleBasedExtractor:
 
 
 _SYSTEM_PROMPT = """\
-You convert a Forza Horizon 6 car request into structured search filters.
+You convert a Forza Horizon car request into structured search filters.
 
 You are given the filters already active in this conversation. Return the
 COMPLETE updated filter set: keep constraints the user has not changed, apply
@@ -202,6 +203,9 @@ the ones they just asked for, and drop only what they explicitly removed.
 
 Rules:
 - Only use the fields in the schema. Never write SQL.
+- Copy `games` unchanged from the active filters. The app decides which games
+  to search; a game named in the message (FH4, FH5, FH6) is handled for you and
+  is not a make, model or any other filter value.
 - Use null for anything the user did not constrain. Never invent a value.
 - "around N hp" / "about N hp" -> set horsepower_target to N and leave
   horsepower_min and horsepower_max null. A tolerance is applied downstream.

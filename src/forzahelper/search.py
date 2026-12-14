@@ -20,6 +20,7 @@ from typing import Any
 
 from .config import Settings, get_settings
 from .db import fetch_all, fetch_one
+from .games import GAME_IDS, GAMES, labels, mixes_pi_scales, ordered
 from .models import (
     CarFilters,
     CarResult,
@@ -31,6 +32,10 @@ from .models import (
 
 SELECT_COLUMNS = (
     "id",
+    "game",
+    "game_label",
+    "car_key",
+    "also_in",
     "make",
     "model",
     "full_name",
@@ -136,6 +141,11 @@ def build_where(filters: CarFilters) -> tuple[list[str], dict[str, Any]]:
     def add(column: str, condition: str) -> None:
         clauses.append(f"({column} IS NULL OR {condition})" if unknown_ok else condition)
 
+    # The game is never unknown and never loosened by include_unknown.
+    if filters.games:
+        params["games"] = list(filters.games)
+        clauses.append("game = ANY(%(games)s)")
+
     for field, (column, op) in _RANGE_FILTERS.items():
         value = getattr(filters, field)
         if value is not None:
@@ -180,7 +190,12 @@ def build_order_by(sort: Sort, filters: CarFilters) -> str:
     "relevance" implements the ranking in doc section 14: distance from the
     requested horsepower first, then closeness to the budget ceiling without
     exceeding it, then PI.
+
+    With group_by_game the game's display order comes first, so each game's
+    cars stay together (FH6, then FH5, then FH4) and the sort applies within
+    each game.
     """
+    group = "game_order ASC, " if sort.group_by_game else ""
     if sort.field == "relevance":
         terms: list[str] = []
         if filters.horsepower_target is not None:
@@ -189,11 +204,11 @@ def build_order_by(sort: Sort, filters: CarFilters) -> str:
             terms.append("(%(price_cr_max)s - price_cr) ASC NULLS LAST")
         terms.append("pi DESC NULLS LAST")
         terms.append("id ASC")
-        return ", ".join(terms)
+        return group + ", ".join(terms)
 
     column = _SORT_COLUMNS[sort.field]
     direction = "ASC" if sort.direction == "asc" else "DESC"
-    return f"{column} {direction} NULLS LAST, id ASC"
+    return f"{group}{column} {direction} NULLS LAST, id ASC"
 
 
 def _relevance_params(filters: CarFilters) -> dict[str, Any]:
@@ -221,7 +236,8 @@ def build_search_sql(
 
     columns = ", ".join(SELECT_COLUMNS)
     rows_sql = (
-        f"SELECT {columns}, count(*) OVER () AS _total FROM {relation} {where}"
+        f"SELECT {columns}, count(*) OVER () AS _total,"
+        f" count(*) OVER (PARTITION BY game) AS _game_total FROM {relation} {where}"
         f" ORDER BY {build_order_by(request.sort, request.filters)}"
         f" LIMIT %(limit)s OFFSET %(offset)s"
     )
@@ -245,8 +261,16 @@ def search_cars(
     duration_ms = (time.perf_counter() - started) * 1000
 
     results = [CarResult.model_validate(row) for row in rows]
+    game_totals: dict[str, int] = {}
+    for row in rows:
+        game_totals.setdefault(row["game"], int(row["_game_total"]))
     warnings: list[str] = []
-    warnings.extend(describe_unknown(unknown_filter_values(request.filters, settings)))
+    warnings.extend(
+        describe_unknown(
+            unknown_filter_values(request.filters, settings), request.filters.games
+        )
+    )
+    warnings.extend(pi_scale_warning(request.filters, request.sort))
     if not request.filters.include_unknown:
         warnings.extend(_null_warnings(request.filters))
 
@@ -254,6 +278,7 @@ def search_cars(
         filters_applied=request.filters.active(),
         count=len(results),
         total=total,
+        game_totals=game_totals,
         results=results,
         warnings=warnings,
         query_metadata=QueryMetadata(
@@ -279,28 +304,53 @@ _NULLABLE_COLUMNS = (
     "hp_per_tonne",
 )
 
-_null_counts_cache: dict[str, int] | None = None
+_null_counts_cache: dict[tuple[str, ...], dict[str, int]] = {}
 
 
-def null_counts(settings: Settings | None = None) -> dict[str, int]:
-    """How many rows have no value for each nullable column. Cached per process."""
-    global _null_counts_cache
-    if _null_counts_cache is None:
+def _games_key(games: list[str] | None) -> tuple[str, ...]:
+    """Cache key for a game selection; every game when none is given."""
+    return tuple(ordered(games)) if games else GAME_IDS
+
+
+def _games_where(games: list[str] | None, params: dict[str, Any]) -> str:
+    """'game = ANY(...)' for a partial selection, '' for every game."""
+    key = _games_key(games)
+    if key == GAME_IDS:
+        return ""
+    params["games"] = list(key)
+    return "game = ANY(%(games)s)"
+
+
+def null_counts(
+    settings: Settings | None = None, games: list[str] | None = None
+) -> dict[str, int]:
+    """How many rows have no value for each nullable column, among `games`.
+
+    Cached per process and game selection.
+    """
+    key = _games_key(games)
+    if key not in _null_counts_cache:
         settings = settings or get_settings()
+        params: dict[str, Any] = {}
+        cond = _games_where(games, params)
         selects = ", ".join(
             f"count(*) FILTER (WHERE {col} IS NULL) AS {col}"
             for col in _NULLABLE_COLUMNS
         )
-        row = fetch_one(f"SELECT {selects} FROM {settings.cars_relation}") or {}
-        _null_counts_cache = {k: int(v) for k, v in row.items() if v}
-    return _null_counts_cache
+        row = fetch_one(
+            f"SELECT {selects} FROM {settings.cars_relation}"
+            + (f" WHERE {cond}" if cond else ""),
+            params,
+        ) or {}
+        _null_counts_cache[key] = {k: int(v) for k, v in row.items() if v}
+    return _null_counts_cache[key]
 
 
 def reset_caches() -> None:
     """Drop cached dataset facts. Call after the underlying data changes."""
-    global _null_counts_cache, _filter_metadata_cache, _suggest_names_cache
-    _null_counts_cache = None
-    _filter_metadata_cache = None
+    global _suggest_names_cache
+    _null_counts_cache.clear()
+    _filter_metadata_cache.clear()
     _suggest_names_cache = None
 
 
@@ -314,7 +364,7 @@ def _null_warnings(filters: CarFilters) -> list[str]:
             touched.add(column)
 
     try:
-        counts = null_counts()
+        counts = null_counts(games=filters.games)
     except Exception:
         return []
 
@@ -326,21 +376,56 @@ def _null_warnings(filters: CarFilters) -> list[str]:
     ]
 
 
-_filter_metadata_cache: dict[str, Any] | None = None
+PI_SCALE_WARNING = (
+    "PI is not comparable across {games}: FH6 moved every class band down by "
+    "100 PI, so the same car has a lower PI there than in FH5 or FH4. Each "
+    "game's own PI is used."
+)
 
 
-def filter_metadata(settings: Settings | None = None) -> dict[str, Any]:
+def pi_scale_warning(filters: CarFilters, sort: Sort | None = None) -> list[str]:
+    """A note when PI is compared across games with different PI scales.
+
+    A PI filter applies one number to every game, so it always counts. A PI
+    sort only does when games are mixed into one list: grouped by game, PI is
+    only ever compared within a game.
+    """
+    games = filters.games or list(GAME_IDS)
+    uses_pi = (
+        filters.pi_min is not None
+        or filters.pi_max is not None
+        or (sort is not None and sort.field == "pi" and not sort.group_by_game)
+    )
+    if uses_pi and mixes_pi_scales(games):
+        return [PI_SCALE_WARNING.format(games=labels(games))]
+    return []
+
+
+# Display order for PI classes; anything unexpected sorts after these.
+_CLASS_ORDER = ["D", "C", "B", "A", "S1", "S2", "R", "X"]
+
+_filter_metadata_cache: dict[tuple[str, ...], dict[str, Any]] = {}
+
+
+def filter_metadata(
+    settings: Settings | None = None, games: list[str] | None = None
+) -> dict[str, Any]:
     """Distinct categorical values and numeric bounds, for GET /api/filters.
 
     Values are read from the database, so nothing here hard-codes a PI class or
-    drivetrain list (doc section 5).
+    drivetrain list (doc section 5). They cover the selected `games` only, so a
+    dropdown never offers a make the selection does not have.
     """
-    global _filter_metadata_cache
-    if _filter_metadata_cache is not None:
-        return _filter_metadata_cache
+    key = _games_key(games)
+    if key in _filter_metadata_cache:
+        return _filter_metadata_cache[key]
 
     settings = settings or get_settings()
     relation = settings.cars_relation
+    params: dict[str, Any] = {}
+    cond = _games_where(games, params)
+    and_cond = f" AND {cond}" if cond else ""
+    where_cond = f" WHERE {cond}" if cond else ""
 
     facet_columns = (
         "drivetrain",
@@ -363,14 +448,14 @@ def filter_metadata(settings: Settings | None = None) -> dict[str, Any]:
 
     facet_selects = [
         f"(SELECT coalesce(json_agg(v ORDER BY v), '[]'::json) FROM"
-        f" (SELECT DISTINCT {c} AS v FROM {relation} WHERE {c} IS NOT NULL) s)"
+        f" (SELECT DISTINCT {c} AS v FROM {relation} WHERE {c} IS NOT NULL{and_cond}) s)"
         f" AS facet_{c}"
         for c in facet_columns
     ]
     facet_selects.append(
         f"(SELECT coalesce(json_agg(v ORDER BY v), '[]'::json) FROM"
         f" (SELECT DISTINCT unnest(acquisition_methods) AS v FROM {relation}"
-        f"  WHERE acquisition_methods IS NOT NULL) s) AS facet_acquisition_methods"
+        f"  WHERE acquisition_methods IS NOT NULL{and_cond}) s) AS facet_acquisition_methods"
     )
     range_selects = [
         f"min({c}) AS {c}_min, max({c}) AS {c}_max" for c in numeric_columns
@@ -378,23 +463,39 @@ def filter_metadata(settings: Settings | None = None) -> dict[str, Any]:
     null_selects = [
         f"count(*) FILTER (WHERE {c} IS NULL) AS null_{c}" for c in _NULLABLE_COLUMNS
     ]
+    # Bands are per game: the same class covers different PI in FH6.
     bands_select = (
-        f"(SELECT coalesce(json_agg(b ORDER BY b.pi_min), '[]'::json) FROM"
-        f" (SELECT pi_class, min(pi) AS pi_min, max(pi) AS pi_max, count(*) AS count"
-        f"  FROM {relation} WHERE pi_class IS NOT NULL GROUP BY pi_class) b)"
+        f"(SELECT coalesce(json_agg(b ORDER BY b.game_order, b.pi_min), '[]'::json) FROM"
+        f" (SELECT game, min(game_order) AS game_order, pi_class, min(pi) AS pi_min,"
+        f"  max(pi) AS pi_max, count(*) AS count"
+        f"  FROM {relation} WHERE pi_class IS NOT NULL{and_cond}"
+        f"  GROUP BY game, pi_class) b)"
         f" AS pi_class_bands"
+    )
+    # Car counts for every game, whatever is selected: the selector shows them.
+    games_select = (
+        f"(SELECT coalesce(json_object_agg(game, n), '{{}}'::json) FROM"
+        f" (SELECT game, count(*) AS n FROM {relation} GROUP BY game) g)"
+        f" AS game_counts"
     )
 
     row = fetch_one(
         "SELECT "
-        + ", ".join([*facet_selects, bands_select, *range_selects, *null_selects])
-        + f" FROM {relation}"
+        + ", ".join(
+            [*facet_selects, bands_select, games_select, *range_selects, *null_selects]
+        )
+        + f" FROM {relation}{where_cond}",
+        params,
     ) or {}
 
     categorical = {
         c: row.get(f"facet_{c}") or []
         for c in (*facet_columns, "acquisition_methods")
     }
+    categorical["pi_class"] = sorted(
+        categorical["pi_class"],
+        key=lambda c: (_CLASS_ORDER.index(c) if c in _CLASS_ORDER else len(_CLASS_ORDER), c),
+    )
     ranges = {
         c: {
             "min": _as_number(row.get(f"{c}_min")),
@@ -408,17 +509,28 @@ def filter_metadata(settings: Settings | None = None) -> dict[str, Any]:
         if row.get(f"null_{c}")
     }
 
-    global _null_counts_cache
-    _null_counts_cache = counts
+    _null_counts_cache[key] = counts
 
-    _filter_metadata_cache = {
+    game_counts = row.get("game_counts") or {}
+    _filter_metadata_cache[key] = {
+        "games": [
+            {
+                "id": g.id,
+                "label": g.label,
+                "name": g.name,
+                "pi_scale": g.pi_scale,
+                "count": int(game_counts.get(g.id, 0)),
+            }
+            for g in GAMES
+        ],
+        "selected_games": list(key),
         "categorical": categorical,
         "ranges": ranges,
         "pi_class_bands": row.get("pi_class_bands") or [],
         "sortable_fields": ["relevance", *sorted(_SORT_COLUMNS)],
         "null_counts": counts,
     }
-    return _filter_metadata_cache
+    return _filter_metadata_cache[key]
 
 _VALIDATED_FIELDS: dict[str, tuple[str, str]] = {
     "country": ("country", "cars from {value}"),
@@ -443,7 +555,7 @@ def unknown_filter_values(
     depend on the model obeying (doc section 23 rule 10).
     """
     try:
-        vocabulary = filter_metadata(settings)["categorical"]
+        vocabulary = filter_metadata(settings, filters.games)["categorical"]
     except Exception:
         return {}
 
@@ -457,35 +569,66 @@ def unknown_filter_values(
     return unknown
 
 
-def describe_unknown(unknown: dict[str, list[str]]) -> list[str]:
-    """Readable reasons, one per value the data does not contain."""
+def describe_unknown(
+    unknown: dict[str, list[str]], games: list[str] | None = None
+) -> list[str]:
+    """Readable reasons, one per value the selected games do not contain.
+
+    With only some games selected, a value another game does have says so,
+    since the fix is then to select that game rather than to change the value.
+    """
+    if not unknown:
+        return []
+    selected = _games_key(games)
+    subject = "The data" if selected == GAME_IDS else labels(selected)
+    elsewhere: dict[str, list[str]] = {}
+    if selected != GAME_IDS:
+        for g in GAME_IDS:
+            if g in selected:
+                continue
+            try:
+                vocab = filter_metadata(None, [g])["categorical"]
+            except Exception:
+                continue
+            for field, values in unknown.items():
+                known = {fold(str(v)).strip().lower() for v in vocab.get(_VALIDATED_FIELDS[field][0], [])}
+                for value in values:
+                    if fold(str(value)).strip().lower() in known:
+                        elsewhere.setdefault(value, []).append(g)
     out = []
     for field, values in unknown.items():
         phrase = _VALIDATED_FIELDS[field][1]
         for value in values:
-            out.append("The data contains no " + phrase.format(value=value) + ".")
+            text = f"{subject} contains no " + phrase.format(value=value) + "."
+            if value in elsewhere:
+                text += f" {labels(elsewhere[value])} does."
+            out.append(text)
     return out
 
 
 def models_for_make(
-    make: str | None = None, settings: Settings | None = None
+    make: str | None = None,
+    settings: Settings | None = None,
+    games: list[str] | None = None,
 ) -> list[str]:
-    """Model names, optionally narrowed to one manufacturer.
+    """Model names in the selected games, optionally narrowed to one make.
 
     Backs the Model dropdown, which is repopulated when the Make changes.
     """
     settings = settings or get_settings()
+    params: dict[str, Any] = {}
+    conds = ["model IS NOT NULL"]
+    cond = _games_where(games, params)
+    if cond:
+        conds.append(cond)
     if make:
-        rows = fetch_all(
-            f"SELECT DISTINCT model AS value FROM {settings.cars_relation}"
-            f" WHERE model IS NOT NULL AND lower(make) = %(make)s ORDER BY value",
-            {"make": make.strip().lower()},
-        )
-    else:
-        rows = fetch_all(
-            f"SELECT DISTINCT model AS value FROM {settings.cars_relation}"
-            f" WHERE model IS NOT NULL ORDER BY value"
-        )
+        params["make"] = make.strip().lower()
+        conds.append("lower(make) = %(make)s")
+    rows = fetch_all(
+        f"SELECT DISTINCT model AS value FROM {settings.cars_relation}"
+        f" WHERE {' AND '.join(conds)} ORDER BY value",
+        params,
+    )
     return [r["value"] for r in rows]
 
 
@@ -666,24 +809,40 @@ def rank_suggestions(
     return out
 
 
-def suggest_cars(query: str, limit: int = 2, settings: Settings | None = None) -> list[dict[str, Any]]:
-    """Car names close to what was typed, for the table search's suggestions."""
+def suggest_cars(
+    query: str,
+    limit: int = 2,
+    settings: Settings | None = None,
+    games: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Car names close to what was typed, from the selected games only."""
     global _suggest_names_cache
     settings = settings or get_settings()
     if _suggest_names_cache is None:
         _suggest_names_cache = fetch_all(
-            f"SELECT id, make, model, year, car_type FROM {settings.cars_relation}"
-            f" WHERE make IS NOT NULL AND model IS NOT NULL"
+            f"SELECT id, game, make, model, year, car_type FROM {settings.cars_relation}"
+            f" WHERE make IS NOT NULL AND model IS NOT NULL ORDER BY game_order, id"
         )
-    return rank_suggestions(query, _suggest_names_cache, limit)
+    wanted = set(_games_key(games))
+    candidates = [c for c in _suggest_names_cache if c["game"] in wanted]
+    return rank_suggestions(query, candidates, limit)
 
 
 def get_car(car_id: str, settings: Settings | None = None) -> CarResult | None:
+    """One car by id.
+
+    Ids from before the multi-game data had no game prefix and were all FH6
+    cars, so an unprefixed id is looked up as the FH6 car of that name.
+    """
     settings = settings or get_settings()
     columns = ", ".join(SELECT_COLUMNS)
+    ids = [car_id]
+    if not any(car_id.startswith(g + "-") for g in GAME_IDS):
+        ids.append("fh6-" + car_id)
     row = fetch_one(
-        f"SELECT {columns} FROM {settings.cars_relation} WHERE id = %(id)s",
-        {"id": car_id},
+        f"SELECT {columns} FROM {settings.cars_relation} WHERE id = ANY(%(ids)s)"
+        f" ORDER BY id = %(id)s DESC LIMIT 1",
+        {"ids": ids, "id": car_id},
     )
     return CarResult.model_validate(row) if row else None
 
