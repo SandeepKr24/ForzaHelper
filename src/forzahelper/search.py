@@ -377,8 +377,8 @@ def _null_warnings(filters: CarFilters) -> list[str]:
 
 
 PI_SCALE_WARNING = (
-    "PI is not comparable across {games}: FH6 moved every class band down by "
-    "100 PI, so the same car has a lower PI there than in FH5 or FH4. Each "
+    "PI class is not comparable across {games}: FH6 moved every class band down by "
+    "100 PI, so the same car has a lower class there than in FH5 or FH4. Each "
     "game's own PI is used."
 )
 

@@ -1712,7 +1712,7 @@ class Component extends DCLogic {
       if (grouped && (i === 0 || rows[i - 1].game !== c.game)) tableRows.push(this.groupRow(c.game, cols.length + 1));
       tableRows.push(this.rowFor(c, colKeys, pad, i, {stripe: multi, tag: multi && !grouped}));
     });
-    const piNote = (s.warnings || []).find(w => /PI is not comparable/.test(w)) || "";
+    const piNote = (s.warnings || []).find(w => /PI class is not comparable/.test(w)) || "";
     const pages = Math.max(1, Math.ceil(s.total / PAGE));
     const page = Math.min(s.page, pages - 1);
     const connected = this.configured();
