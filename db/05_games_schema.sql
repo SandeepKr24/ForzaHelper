@@ -95,7 +95,8 @@ SELECT
     round(e.price_cr::numeric / NULLIF(e.horsepower, 0), 2)
                                                    AS price_per_hp,
     (SELECT coalesce(jsonb_agg(jsonb_build_object(
-                'id', o.id, 'game', o.game_id, 'game_label', og.short_name)
+                'id', o.id, 'game', o.game_id, 'game_label', og.short_name,
+                'year', o.year, 'full_name', o.make || ' ' || o.model)
               ORDER BY og.sort_order), '[]'::jsonb)
        FROM public.car_entries o
        JOIN public.games og ON og.id = o.game_id

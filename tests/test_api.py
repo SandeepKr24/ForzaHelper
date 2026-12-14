@@ -554,6 +554,15 @@ def test_car_detail_lists_the_same_car_in_other_games(client):
     ]
 
 
+def test_also_in_says_how_the_other_game_lists_the_car(client):
+    # FH6 lists the Zonda R as 2009; FH5 and FH4 list the same car as 2010.
+    body = client.get("/api/cars/fh6-pagani-zonda-r-2009").json()
+    assert [(o["id"], o["year"], o["full_name"]) for o in body["also_in"]] == [
+        ("fh5-pagani-zonda-r-2010", 2010, "Pagani Zonda R"),
+        ("fh4-pagani-zonda-r-2010", 2010, "Pagani Zonda R"),
+    ]
+
+
 def test_old_unprefixed_ids_resolve_to_the_fh6_car(client):
     body = client.get("/api/cars/audi-rs-6-2003").json()
     assert body["id"] == "fh6-audi-rs-6-2003"

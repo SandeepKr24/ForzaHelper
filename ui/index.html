@@ -859,6 +859,16 @@ const diagnosisOf = (d) => {
   return rr.slice().sort((a, b) => b.count - a.count).map(r => ({label: r.description, n: r.count}))[0];
 };
 
+// How another game lists this car, when that differs from this car's year or
+// name (FH6 lists the Zonda R as 2009, FH5 and FH4 as 2010). Null when it is
+// the same, or when the backend did not send the other listing.
+const otherListing = (car, o) => {
+  if (!o || o.full_name == null) return null;
+  const here = (car.year == null ? "" : car.year + " ") + ((car.make || "") + " " + (car.model || "")).trim();
+  const there = (o.year == null ? "" : o.year + " ") + o.full_name;
+  return here === there ? null : there;
+};
+
 // Backend CarResult -> the shape this UI renders.
 const mapRow = (r) => ({
   id: r.id, game: r.game, gameLabel: r.game_label || gameOf(r.game).label, alsoIn: r.also_in || [],
@@ -2036,8 +2046,8 @@ class Component extends DCLogic {
         ";font-family:" + MONO + ";font-size:11px;font-weight:600;letter-spacing:0.08em;color:var(--ink)",
       hasAlsoIn: !!(car.alsoIn && car.alsoIn.length),
       detailAlsoIn: (car.alsoIn || []).map(o => ({
-        label: o.game_label || gameOf(o.game).label,
-        title: "This car in " + gameOf(o.game).name,
+        label: (o.game_label || gameOf(o.game).label) + (otherListing(car, o) ? " · listed as " + otherListing(car, o) : ""),
+        title: "This car in " + gameOf(o.game).name + (otherListing(car, o) ? ", where it is listed as the " + otherListing(car, o) : ""),
         open: () => this.openCar(o.id),
         style: "padding:4px 11px;border-radius:999px;border:1px solid " + gameOf(o.game).color + ";background:transparent;color:var(--soft);font-family:" + MONO +
           ";font-size:11px;font-weight:600;letter-spacing:0.08em;cursor:pointer"
@@ -2083,7 +2093,7 @@ class Component extends DCLogic {
         // The same car from another game, one click away.
         others: (c.alsoIn || []).filter(o => !s.compare.includes(o.id)).map(o => ({
           label: "+ " + (o.game_label || gameOf(o.game).label),
-          title: "Add the " + gameOf(o.game).name + " version to compare",
+          title: "Add the " + gameOf(o.game).name + " version to compare" + (otherListing(c, o) ? " (listed there as the " + otherListing(c, o) + ")" : ""),
           add: () => this.addCompareVersion(o.id),
           style: "padding:3px 7px;background:transparent;border:1px solid " + gameOf(o.game).color + ";color:var(--dim);font-family:" + MONO + ";font-size:10px;cursor:pointer"
         }))

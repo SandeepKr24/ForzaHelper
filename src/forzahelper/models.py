@@ -164,6 +164,9 @@ class OtherGame(BaseModel):
     id: str
     game: str
     game_label: str
+    # A game can list the same car under another year or name.
+    year: int | None = None
+    full_name: str | None = None
 
 
 class CarResult(BaseModel):
