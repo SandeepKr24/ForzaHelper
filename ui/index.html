@@ -2371,10 +2371,10 @@ class Component extends DCLogic {
       ],
 
       trustLevels: [
-        {badge: "VERIFIED IN-GAME", text: "Read from the game and checked by an editor (myself, of course). Highest confidence.", color: "var(--ok)"},
-        {badge: "OFFICIAL ROSTER", text: "Present on the official car list for its game. Roster membership is authoritative; individual figures may still be pending. FH4 is no longer on sale and has no official list online, so its roster comes from ManteoMax's spreadsheet.", color: "var(--ok)"},
-        {badge: "COMMUNITY-SOURCED", text: "The car data for all three games comes from ManteoMax's Forza Spreadsheets, transcribed from the games and cross-checked where possible.", color: "var(--warn)"},
-        {badge: "INFERRED / DERIVED", text: "Calculated from other columns, such as power-to-weight. Always labelled ·derived and never presented as an in-game value. (You can switch units in-game, obviously. I use Metric, and didn't really want to do the whole thing again, so I used formulas in Excel to convert units.)", color: "var(--soft)"}
+        {badge: "SOURCE", text: "Every car and figure comes from ManteoMax's Forza Spreadsheets, transcribed from the games by the community. ForzaHelper doesn't independently verify each figure: if something looks off, check it in-game.", color: "var(--ok)"},
+        {badge: "CLEANED UP", text: "Obvious slips in the sheets are fixed on load. For example, a stat typed as \"4..5\" is read as 4.5, and inconsistent spelling is evened out. Anything that can't be read sensibly is left empty and shown as unknown, never guessed.", color: "var(--warn)"},
+        {badge: "LINKED ACROSS GAMES", text: "The same car is matched across FH6, FH5 and FH4 by its name, or by its in-game ID when it was renamed between games. That's what the \"Also in\" links on a car's page are built from.", color: "var(--soft)"},
+        {badge: "INFERRED / DERIVED", text: "Calculated from other columns: power-to-weight, and the metric units, which are converted from the imperial figures in the sheets. Always labelled ·derived and never presented as an in-game value.", color: "var(--soft)"}
       ].map(t => ({badge: t.badge, text: t.text, badgeStyle: "display:inline-block;padding:3px 8px;border:1px solid " + t.color + ";font-family:" + MONO + ";font-size:10px;letter-spacing:0.1em;color:" + t.color}))
     };
   }
