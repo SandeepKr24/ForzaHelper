@@ -76,6 +76,78 @@ _DRIVETRAIN_SYNONYMS = {
 
 _MULTIPLIERS = {"k": 1_000, "m": 1_000_000}
 
+# A number followed by one of these is a quantity, not a price: "under 500 hp"
+# must not also read as "under 500 CR".
+_UNIT_AHEAD = r"(?!\s*(?:hp|horsepower|bhp|kg|kgs|kilos?|kilograms?|lbs?|pounds?|lb-ft|nm)\b)"
+
+_NUMBER = r"(\d[\d,]*(?:\.\d+)?)"
+_TO = r"\s*(?:-|–|to|and)\s*"
+_RANGE = rf"(?:between\s*)?{_NUMBER}{_TO}{_NUMBER}\s*"
+# Prices take a k or m suffix on either end: "50k-100k", "1.5m to 2m".
+_PRICE_RANGE = rf"(?:between\s*)?{_NUMBER}\s*([km])?{_TO}{_NUMBER}\s*([km])?\s*"
+_KG_PER_LB = 0.45359237
+_NM_PER_LBFT = 1.35582
+
+_HP_UNIT = r"(?:hp|horsepower|bhp)\b"
+_TORQUE_UNIT = r"(lb[- ]?ft|ft[- ]?lbs?|lbs?[- ]?ft|nm|newton[- ]?met(?:er|re)s?)\b"
+# "lb" in "lb-ft" is torque, not weight.
+_WEIGHT_UNIT = r"(kg|kgs|kilos?|kilograms?|lbs?|pounds?)\b(?![- ]?ft)"
+
+
+def explicit_ranges(message: str) -> dict[str, int | None]:
+    """Explicit numeric ranges, read exactly:
+
+        power   "450-550 hp"
+        weight  "1080-1320 kg", "between 2400 and 2900 lb"
+        torque  "400-490 lb-ft", "540-660 Nm"
+        PI      "PI 700-800", "700 to 800 PI"
+        price   "50k-100k CR", "between 50,000 and 100,000 credits"
+
+    Weight is stored in pounds and torque in lb-ft, so kilograms and newton
+    metres are converted here, widened to whole units so a range never
+    shrinks. The model extractor applies this too: a unit conversion is
+    arithmetic, not something to leave to a model.
+    """
+    text = message.lower()
+    update: dict[str, int | None] = {}
+
+    def num(s: str) -> float:
+        return float(s.replace(",", ""))
+
+    def bounds(m, scale: float = 1.0) -> tuple[int, int]:
+        low, high = sorted((num(m.group(1)) * scale, num(m.group(2)) * scale))
+        return int(low), -int(-high // 1)
+
+    m = re.search(_RANGE + _HP_UNIT, text)
+    if m:
+        low, high = bounds(m)
+        update.update(horsepower_min=low, horsepower_max=high, horsepower_target=None)
+
+    m = re.search(_RANGE + _WEIGHT_UNIT, text)
+    if m:
+        low, high = bounds(m, 1 / _KG_PER_LB if m.group(3).startswith("k") else 1.0)
+        update.update(weight_lb_min=low, weight_lb_max=high)
+
+    m = re.search(_RANGE + _TORQUE_UNIT, text)
+    if m:
+        metric = m.group(3).startswith(("nm", "newton"))
+        low, high = bounds(m, 1 / _NM_PER_LBFT if metric else 1.0)
+        update.update(torque_lbft_min=low, torque_lbft_max=high)
+
+    m = re.search(rf"\bpi\s*(?:of\s*|from\s*)?{_RANGE}", text) or re.search(_RANGE + r"pi\b", text)
+    if m:
+        low, high = bounds(m)
+        if high <= 999:
+            update.update(pi_min=low, pi_max=high)
+
+    m = re.search(_PRICE_RANGE + r"(cr|credits?)?\b" + _UNIT_AHEAD, text)
+    # Without "CR", only a k or m suffix says the numbers are money.
+    if m and (m.group(5) or m.group(2) or m.group(4)):
+        low = _parse_amount(m.group(1), m.group(2) or m.group(4))
+        high = _parse_amount(m.group(3), m.group(4) or m.group(2))
+        update.update(price_cr_min=min(low, high), price_cr_max=max(low, high))
+    return update
+
 
 def _parse_amount(number: str, suffix: str | None) -> int:
     value = float(number.replace(",", ""))
@@ -106,7 +178,7 @@ class RuleBasedExtractor:
 
         m = re.search(
             r"(?:under|below|less than|cheaper than|max(?:imum)?|up to|within)\s*"
-            r"(?:cr\s*)?\$?([\d,.]+)\s*([km])?\b",
+            r"(?:cr\s*)?\$?([\d,.]+)\s*([km])?\b" + _UNIT_AHEAD,
             text,
         )
         if m:
@@ -162,7 +234,7 @@ class RuleBasedExtractor:
         m = re.search(r"\b(?:before|older than|up to|until)\s*(\d{4})\b", text)
         if m:
             update["year_max"] = int(m.group(1))
-        m = re.search(r"\bbetween\s*(\d{4})\s*(?:and|-|to)\s*(\d{4})\b", text)
+        m = re.search(r"\bbetween\s*(\d{4})\s*(?:and|-|to)\s*(\d{4})\b" + _UNIT_AHEAD, text)
         if m:
             update["year_min"] = int(m.group(1))
             update["year_max"] = int(m.group(2))
@@ -191,6 +263,8 @@ class RuleBasedExtractor:
         if classes:
             update["pi_class"] = sorted({c.upper() for c in classes})
 
+        # Explicit ranges are read last and win over the looser hp patterns.
+        update.update(explicit_ranges(message))
         return current.model_copy(update=update)
 
 
@@ -211,6 +285,11 @@ Rules:
   horsepower_min and horsepower_max null. A tolerance is applied downstream.
   Only set horsepower_min/max when the user gives an explicit bound or range.
 - Prices are in in-game credits (CR). "90k" means 90000.
+- Weight filters are in pounds (weight_lb_min/max). Convert kilograms to
+  pounds (1 kg = 2.20462 lb).
+- Torque filters are in lb-ft (torque_lbft_min/max). Convert newton metres
+  to lb-ft (1 lb-ft = 1.35582 Nm).
+- "450-550 hp" is an explicit range: horsepower_min 450, horsepower_max 550.
 - Map nationalities to the country values listed below (e.g. "Japanese" ->
   "Japan"), and drivetrain words to the drivetrain values ("all wheel drive"
   -> "AWD").
@@ -307,9 +386,12 @@ class LangChainExtractor:
                 self._model = self._build_model()
                 result = self._model.invoke(prompt)
 
-            return CarFilters.model_validate(
+            filters = CarFilters.model_validate(
                 result if isinstance(result, dict) else result.model_dump()
             )
+            # Explicit ranges are parsed exactly, whatever the model made of them.
+            ranges = explicit_ranges(message)
+            return filters.model_copy(update=ranges) if ranges else filters
         except Exception:
             logger.warning(
                 "LLM constraint extraction failed; using rule-based fallback",

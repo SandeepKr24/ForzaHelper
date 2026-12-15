@@ -258,3 +258,94 @@ def test_games_named(message, expected):
 def test_reset_keeps_the_game_selection():
     current = CarFilters(games=["fh5"], drivetrain=["AWD"])
     assert RuleBasedExtractor().extract("start over", current) == CarFilters(games=["fh5"])
+
+
+# ------------------------------------------------- explicit ranges and units
+
+
+def test_find_similar_request_is_read_exactly(extractor):
+    """The request the detail page's "Find similar" button writes."""
+    filters = extractor.extract("RWD, 1080-1320 kg, 450-550 hp", CarFilters())
+    assert filters.drivetrain == ["RWD"]
+    assert (filters.horsepower_min, filters.horsepower_max) == (450, 550)
+    assert filters.horsepower_target is None
+    # Stored in pounds, widened so the range never shrinks.
+    assert (filters.weight_lb_min, filters.weight_lb_max) == (2380, 2911)
+
+
+@pytest.mark.parametrize(
+    "message, lo, hi",
+    [
+        ("2381-2910 lb", 2381, 2910),
+        ("between 2400 and 2900 lbs", 2400, 2900),
+        ("1000 to 1200 kg", 2204, 2646),
+    ],
+)
+def test_weight_ranges(extractor, message, lo, hi):
+    filters = extractor.extract(message, CarFilters())
+    assert (filters.weight_lb_min, filters.weight_lb_max) == (lo, hi)
+
+
+@pytest.mark.parametrize(
+    "message, lo, hi",
+    [
+        ("400-490 lb-ft", 400, 490),
+        ("400 to 490 ft-lb", 400, 490),
+        ("540-660 Nm", 398, 487),
+    ],
+)
+def test_torque_ranges(extractor, message, lo, hi):
+    filters = extractor.extract(message, CarFilters())
+    assert (filters.torque_lbft_min, filters.torque_lbft_max) == (lo, hi)
+    # "lb" in "lb-ft" is not a weight.
+    assert filters.weight_lb_min is None
+
+
+def test_find_similar_with_torque_in_metric(extractor):
+    filters = extractor.extract("RWD, 1080-1320 kg, 450-550 hp, 540-660 Nm", CarFilters())
+    assert (filters.weight_lb_min, filters.weight_lb_max) == (2380, 2911)
+    assert (filters.horsepower_min, filters.horsepower_max) == (450, 550)
+    assert (filters.torque_lbft_min, filters.torque_lbft_max) == (398, 487)
+
+
+@pytest.mark.parametrize("message", ["PI 700-800", "pi between 700 and 800", "700 to 800 PI"])
+def test_pi_ranges(extractor, message):
+    filters = extractor.extract(message, CarFilters())
+    assert (filters.pi_min, filters.pi_max) == (700, 800)
+
+
+@pytest.mark.parametrize(
+    "message, lo, hi",
+    [
+        ("50k-100k CR", 50_000, 100_000),
+        ("between 50,000 and 100,000 credits", 50_000, 100_000),
+        ("1.5m to 2m", 1_500_000, 2_000_000),
+    ],
+)
+def test_price_ranges(extractor, message, lo, hi):
+    filters = extractor.extract(message, CarFilters())
+    assert (filters.price_cr_min, filters.price_cr_max) == (lo, hi)
+
+
+def test_plain_number_ranges_are_not_prices(extractor):
+    filters = extractor.extract("1080-1320 kg, 450-550 hp", CarFilters())
+    assert filters.price_cr_min is None and filters.price_cr_max is None
+
+
+def test_quantities_are_not_read_as_prices_or_years(extractor):
+    assert extractor.extract("under 500 hp", CarFilters()).price_cr_max is None
+    filters = extractor.extract("between 1000 and 1200 kg", CarFilters())
+    assert filters.year_min is None and filters.year_max is None
+
+
+def test_model_path_applies_explicit_ranges_itself(monkeypatch):
+    """A model that leaves kilograms unconverted is corrected, not trusted."""
+    extractor = LangChainExtractor(Settings(llm_model="fake"))
+    monkeypatch.setattr(extractor, "_vocabulary", lambda: "")
+    extractor._model = _BrokenModel(
+        {"drivetrain": ["RWD"], "weight_lb_min": 1080, "weight_lb_max": 1320, "horsepower_target": 500}
+    )
+    filters = extractor.extract("RWD, 1080-1320 kg, 450-550 hp", CarFilters())
+    assert filters.drivetrain == ["RWD"]
+    assert (filters.weight_lb_min, filters.weight_lb_max) == (2380, 2911)
+    assert (filters.horsepower_min, filters.horsepower_max, filters.horsepower_target) == (450, 550, None)

@@ -647,7 +647,7 @@
             </sc-if>
             <div style="display:flex;gap:10px;margin-top:28px">
               <button onClick="{{ detailToggleCompare }}" style="padding:11px 16px;background:var(--accent);border:0;color:var(--onAccent);font-size:13px;font-weight:600;cursor:pointer" style-hover="background:var(--accentHi)">{{ detailCompareLabel }}</button>
-              <button onClick="{{ goChat }}" style="padding:11px 16px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:13px;cursor:pointer" style-hover="border-color:var(--l4)">Find similar with Car Finder</button>
+              <button onClick="{{ detailFindSimilar }}" title="{{ detailSimilarText }}" style="padding:11px 16px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:13px;cursor:pointer" style-hover="border-color:var(--l4)">Find similar with Car Finder</button>
             </div>
           </div>
           <div style="border:1px solid var(--l2);background:var(--panel);padding:16px">
@@ -1692,6 +1692,31 @@ class Component extends DCLogic {
     return props;
   }
 
+  // "Find similar": the car's drivetrain, and its weight, power and torque
+  // within 10%, written as a request the Car Finder reads exactly. Weight uses the
+  // units on screen.
+  similarText(car) {
+    const parts = [];
+    if (car.dt && car.dt !== "—") parts.push(car.dt);
+    const metric = this.metric();
+    const wt = metric ? car.wt_m : car.wt_i;
+    const range = (v, step) => Math.round(v * 0.9 / step) * step + "-" + Math.round(v * 1.1 / step) * step;
+    if (wt != null) parts.push(range(wt, 10) + (metric ? " kg" : " lb"));
+    if (car.hp != null) parts.push(range(car.hp, 5) + " hp");
+    const tq = metric ? car.tq_m : car.tq_i;
+    if (tq != null) parts.push(range(tq, 5) + (metric ? " Nm" : " lb-ft"));
+    return parts.join(", ");
+  }
+
+  // Opens the Car Finder with that request typed in, ready to send or edit.
+  // It starts a new conversation, so an earlier search does not narrow it.
+  findSimilar = (car) => {
+    const text = this.similarText(car);
+    this.conversation = null;
+    this.setState({chatDraft: text});
+    this.go("chat");
+  };
+
   openCar = (id) => {
     this.setState({view: "detail", detailId: id, upgradeView: null});
     this.ensureCar(id).then(c => {
@@ -2265,6 +2290,8 @@ class Component extends DCLogic {
         {label: "Row key", value: car.id ? String(car.id) : UNK, color: "var(--dim)"}
       ].map(p => ({label: p.label, value: p.value, style: "font-family:" + MONO + ";font-size:12px;color:" + p.color})),
       detailToggleCompare: () => this.toggleCompare(car.id),
+      detailFindSimilar: () => this.findSimilar(car),
+      detailSimilarText: car.id ? "Opens the Car Finder with: " + this.similarText(car) : "",
       detailCompareLabel: s.compare.includes(car.id) ? "Remove from compare" : "Add to compare",
       ...this.upgradeProps(car, s.upgradeView, metric),
       detailStats: STATS.filter(st => !(st.notIn || []).includes(car.game)).map(st => {
