@@ -2218,7 +2218,7 @@ class Component extends DCLogic {
       ],
       units: s.units,
       isMetric: metric,
-      unitOptions: [["imperial", "Freedom"], ["metric", "Normal"]].map(([v, label]) => ({
+      unitOptions: [["imperial", "Freedom"], ["metric", "Metric"]].map(([v, label]) => ({
         label, onClick: () => this.setUnits(v),
         style: "padding:6px 10px;background:" + (s.units === v ? "var(--accent)" : "transparent") + ";border:0;color:" +
           (s.units === v ? "var(--onAccent)" : "var(--dim)") + ";font-family:" + MONO + ";font-size:10px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer"
