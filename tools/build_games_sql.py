@@ -127,7 +127,9 @@ CORE = [
     "id", "game_id", "car_key", "mm_vin", "year", "make", "model", "nickname",
     "country", "car_type", "price_cr", "rarity", "acquisition_methods",
     "pi", "pi_class", "horsepower", "torque_lbft", "weight_lb", "drivetrain",
-    "engine_swaps", "aspiration_swaps", "body_kits", "aero_options", "extra",
+    "engine_swaps", "aspiration_swaps", "body_kits", "aero_options",
+    "stat_speed", "stat_handling", "stat_acceleration", "stat_launch", "stat_braking",
+    "stat_offroad", "extra",
 ]
 
 
@@ -265,6 +267,37 @@ def aspiration_swaps(raw, where: str, notes: list[str]):
         else:
             notes.append(f"{where}: aspiration swap {token!r} not understood; dropped")
     return [a for a in ASPIRATION_ORDER if a in found]
+
+
+# ------------------------------------------------------------------ stats
+#
+# The in-game stat bars, in the game's order, under the sheet's one-letter
+# headers. FH4 has no Offroad stat.
+STAT_HEADERS = {
+    "stat_speed": "S", "stat_handling": "H", "stat_acceleration": "A",
+    "stat_launch": "L", "stat_braking": "B", "stat_offroad": "O",
+}
+
+
+def stat_value(raw, where: str, notes: list[str]):
+    """A stat bar, 1 to 10. Typed-in slips such as "4..5" or "5.2." are read
+    as the number they were meant to be."""
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        value = float(raw)
+    else:
+        text = re.sub(r"\.+", ".", str(raw).strip()).strip(".")
+        try:
+            value = float(text)
+        except ValueError:
+            notes.append(f"{where}: stat {raw!r} not a number; left empty")
+            return None
+        notes.append(f"{where}: stat {raw!r} read as {value}")
+    if not 0 <= value <= 10:
+        notes.append(f"{where}: stat {value} outside 0-10; left empty")
+        return None
+    return round(value, 1)
 
 
 # FH6's workbook names its engines on two tabs: Engines, one row per car per
@@ -536,6 +569,8 @@ def read_game(game: str, notes: list[str]) -> list[dict]:
 
     flag = index_of(src["flag"])
     idx = {field: index_of(h) for field, h in src["headers"].items()}
+    # A game without a stat (FH4 has no Offroad) simply leaves it NULL.
+    idx.update({field: names.index(h) for field, h in STAT_HEADERS.items() if h in names})
     idx.update(src["positions"])
     core_columns = set(idx.values()) | {flag}
 
@@ -622,6 +657,7 @@ def read_game(game: str, notes: list[str]) -> list[dict]:
             "aspiration_swaps": aspiration_swaps(get("aspiration_swaps"), where, notes),
             "body_kits": body_kits,
             "aero_options": aero_options,
+            **{field: stat_value(get(field), where, notes) for field in STAT_HEADERS},
             "extra": extra,
             "_name_key": slug(f"{year} {make} {model}"),
         }
@@ -772,6 +808,12 @@ CREATE TABLE IF NOT EXISTS public.car_entries (
     aspiration_swaps     text[],
     body_kits            text[],
     aero_options         text[],
+    stat_speed           real,
+    stat_handling        real,
+    stat_acceleration    real,
+    stat_launch          real,
+    stat_braking         real,
+    stat_offroad         real,
     extra                jsonb NOT NULL DEFAULT '{{}}'::jsonb,
     UNIQUE (game_id, make, model, year)
 );
@@ -782,7 +824,13 @@ ALTER TABLE public.car_entries
     ADD COLUMN IF NOT EXISTS engine_swaps     jsonb,
     ADD COLUMN IF NOT EXISTS aspiration_swaps text[],
     ADD COLUMN IF NOT EXISTS body_kits        text[],
-    ADD COLUMN IF NOT EXISTS aero_options     text[];
+    ADD COLUMN IF NOT EXISTS aero_options     text[],
+    ADD COLUMN IF NOT EXISTS stat_speed        real,
+    ADD COLUMN IF NOT EXISTS stat_handling     real,
+    ADD COLUMN IF NOT EXISTS stat_acceleration real,
+    ADD COLUMN IF NOT EXISTS stat_launch       real,
+    ADD COLUMN IF NOT EXISTS stat_braking      real,
+    ADD COLUMN IF NOT EXISTS stat_offroad      real;
 
 -- engine_swaps was text[] in the first version of these columns. The view
 -- depends on it, so it is dropped here and created again below. On a column
@@ -803,6 +851,8 @@ COMMENT ON COLUMN public.car_entries.body_kits IS
     'Body kits (Conversions > Body Kits), presets and widebodies. NULL: not recorded; empty: none.';
 COMMENT ON COLUMN public.car_entries.aero_options IS
     'Aero and Appearance parts. NULL: not recorded; empty: none.';
+COMMENT ON COLUMN public.car_entries.stat_speed IS
+    'In-game stat bars, 1 to 10, stock: stat_speed, stat_handling, stat_acceleration, stat_launch, stat_braking, stat_offroad (FH5 and FH6 only).';
 
 CREATE INDEX IF NOT EXISTS car_entries_game_id_idx ON public.car_entries (game_id);
 CREATE INDEX IF NOT EXISTS car_entries_car_key_idx ON public.car_entries (car_key);
@@ -855,7 +905,14 @@ SELECT
     e.engine_swaps,
     e.aspiration_swaps,
     e.body_kits,
-    e.aero_options
+    e.aero_options,
+    -- In-game stat bars.
+    e.stat_speed,
+    e.stat_handling,
+    e.stat_acceleration,
+    e.stat_launch,
+    e.stat_braking,
+    e.stat_offroad
 FROM public.car_entries e
 JOIN public.games g ON g.id = e.game_id;
 

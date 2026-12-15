@@ -227,6 +227,13 @@ class CarResult(BaseModel):
     aspiration_swaps: list[str] | None = None
     body_kits: list[str] | None = None
     aero_options: list[str] | None = None
+    # In-game stat bars, 1 to 10, stock. FH4 has no offroad stat.
+    stat_speed: float | None = None
+    stat_handling: float | None = None
+    stat_acceleration: float | None = None
+    stat_launch: float | None = None
+    stat_braking: float | None = None
+    stat_offroad: float | None = None
 
 
 class RelaxedResultSet(BaseModel):

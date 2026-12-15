@@ -59,6 +59,12 @@ SELECT_COLUMNS = (
     "aspiration_swaps",
     "body_kits",
     "aero_options",
+    "stat_speed",
+    "stat_handling",
+    "stat_acceleration",
+    "stat_launch",
+    "stat_braking",
+    "stat_offroad",
 )
 
 _RANGE_FILTERS: dict[str, tuple[str, str]] = {

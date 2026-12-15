@@ -263,6 +263,11 @@
   /* The car detail view is two columns on a wide screen. Below that, the left
      column's 280px minimum leaves the right one too narrow to hold anything, so
      the two stack instead. */
+  /* A third column on the right holds the in-game stats; below 1100px it
+     moves under the left column. */
+  @media (max-width: 1100px) {
+    .fh6-detail-cols { grid-template-columns: minmax(280px,1fr) minmax(0,1.5fr) !important; }
+  }
   @media (max-width: 760px) {
     .fh6-detail-cols { grid-template-columns: minmax(0, 1fr) !important; gap: 24px !important; }
   }
@@ -533,7 +538,7 @@
     <main class="fh6-page" style="max-width:1360px;margin:0 auto;padding:32px 20px 90px">
       <button class="fh6-flat" onClick="{{ goExplorer }}" style="padding:0;background:transparent;border:0;color:var(--dim);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer" style-hover="color:var(--accent)">← Back to explorer</button>
       <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:34px;margin-top:22px">
-        <div class="fh6-detail-cols" style="display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.5fr);gap:34px;align-items:start">
+        <div class="fh6-detail-cols" style="display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.6fr) minmax(210px,0.7fr);gap:34px;align-items:start">
           <div>
             <div style="aspect-ratio:16/10;border:1px solid var(--l2);background:repeating-linear-gradient(115deg,var(--ph1) 0 12px,var(--ph2) 12px 24px);display:flex;align-items:flex-end;padding:14px">
               <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--faint)">car render — 16:10, lazy-loaded</span>
@@ -644,6 +649,21 @@
               <button onClick="{{ detailToggleCompare }}" style="padding:11px 16px;background:var(--accent);border:0;color:var(--onAccent);font-size:13px;font-weight:600;cursor:pointer" style-hover="background:var(--accentHi)">{{ detailCompareLabel }}</button>
               <button onClick="{{ goChat }}" style="padding:11px 16px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:13px;cursor:pointer" style-hover="border-color:var(--l4)">Find similar with Car Finder</button>
             </div>
+          </div>
+          <div style="border:1px solid var(--l2);background:var(--panel);padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px">
+              <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Performance</span>
+              <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;color:var(--faint)">stock · out of 10</span>
+            </div>
+            <sc-for list="{{ detailStats }}" as="st" hint-placeholder-count="6">
+              <div style="padding:9px 0;border-top:1px solid var(--l1)">
+                <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline">
+                  <span style="color:var(--dim);font-size:13px">{{ st.label }}</span>
+                  <span style="{{ st.valueStyle }}">{{ st.value }}</span>
+                </div>
+                <div style="margin-top:6px;height:4px;background:var(--l2)"><div style="{{ st.barStyle }}"></div></div>
+              </div>
+            </sc-for>
           </div>
         </div>
       </div>
@@ -945,8 +965,17 @@ const mapRow = (r) => ({
   engineSwaps: r.engine_swaps == null ? null : r.engine_swaps,
   aspirationSwaps: r.aspiration_swaps == null ? null : r.aspiration_swaps,
   bodyKits: r.body_kits == null ? null : r.body_kits,
-  aeroOptions: r.aero_options == null ? null : r.aero_options
+  aeroOptions: r.aero_options == null ? null : r.aero_options,
+  stats: {speed: r.stat_speed, handling: r.stat_handling, acceleration: r.stat_acceleration,
+    launch: r.stat_launch, braking: r.stat_braking, offroad: r.stat_offroad}
 });
+
+// The in-game stat bars, in the game's order. FH4 has no Offroad stat.
+const STATS = [
+  {key: "speed", label: "Speed"}, {key: "handling", label: "Handling"},
+  {key: "acceleration", label: "Acceleration"}, {key: "launch", label: "Launch"},
+  {key: "braking", label: "Braking"}, {key: "offroad", label: "Offroad", notIn: ["fh4"]}
+];
 
 // The upgrade views on the car detail page. Names match the game's menus.
 const UPGRADES = [
@@ -2238,6 +2267,16 @@ class Component extends DCLogic {
       detailToggleCompare: () => this.toggleCompare(car.id),
       detailCompareLabel: s.compare.includes(car.id) ? "Remove from compare" : "Add to compare",
       ...this.upgradeProps(car, s.upgradeView, metric),
+      detailStats: STATS.filter(st => !(st.notIn || []).includes(car.game)).map(st => {
+        const v = car.stats ? car.stats[st.key] : null;
+        const known = v != null;
+        return {
+          label: st.label,
+          value: known ? Number(v).toFixed(1) : "—",
+          valueStyle: "font-family:" + MONO + ";font-size:13px;color:" + (known ? "var(--ink)" : "var(--faint)"),
+          barStyle: "height:100%;width:" + (known ? Math.max(0, Math.min(10, v)) * 10 : 0) + "%;background:var(--accent)"
+        };
+      }),
 
       compareCars: compareCars.map(c => ({
         name: ((c.make || "") + " " + (c.model || "")).trim(),

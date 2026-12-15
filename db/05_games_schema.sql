@@ -49,6 +49,12 @@ CREATE TABLE IF NOT EXISTS public.car_entries (
     aspiration_swaps     text[],
     body_kits            text[],
     aero_options         text[],
+    stat_speed           real,
+    stat_handling        real,
+    stat_acceleration    real,
+    stat_launch          real,
+    stat_braking         real,
+    stat_offroad         real,
     extra                jsonb NOT NULL DEFAULT '{}'::jsonb,
     UNIQUE (game_id, make, model, year)
 );
@@ -59,7 +65,13 @@ ALTER TABLE public.car_entries
     ADD COLUMN IF NOT EXISTS engine_swaps     jsonb,
     ADD COLUMN IF NOT EXISTS aspiration_swaps text[],
     ADD COLUMN IF NOT EXISTS body_kits        text[],
-    ADD COLUMN IF NOT EXISTS aero_options     text[];
+    ADD COLUMN IF NOT EXISTS aero_options     text[],
+    ADD COLUMN IF NOT EXISTS stat_speed        real,
+    ADD COLUMN IF NOT EXISTS stat_handling     real,
+    ADD COLUMN IF NOT EXISTS stat_acceleration real,
+    ADD COLUMN IF NOT EXISTS stat_launch       real,
+    ADD COLUMN IF NOT EXISTS stat_braking      real,
+    ADD COLUMN IF NOT EXISTS stat_offroad      real;
 
 -- engine_swaps was text[] in the first version of these columns. The view
 -- depends on it, so it is dropped here and created again below. On a column
@@ -80,6 +92,8 @@ COMMENT ON COLUMN public.car_entries.body_kits IS
     'Body kits (Conversions > Body Kits), presets and widebodies. NULL: not recorded; empty: none.';
 COMMENT ON COLUMN public.car_entries.aero_options IS
     'Aero and Appearance parts. NULL: not recorded; empty: none.';
+COMMENT ON COLUMN public.car_entries.stat_speed IS
+    'In-game stat bars, 1 to 10, stock: stat_speed, stat_handling, stat_acceleration, stat_launch, stat_braking, stat_offroad (FH5 and FH6 only).';
 
 CREATE INDEX IF NOT EXISTS car_entries_game_id_idx ON public.car_entries (game_id);
 CREATE INDEX IF NOT EXISTS car_entries_car_key_idx ON public.car_entries (car_key);
@@ -132,7 +146,14 @@ SELECT
     e.engine_swaps,
     e.aspiration_swaps,
     e.body_kits,
-    e.aero_options
+    e.aero_options,
+    -- In-game stat bars.
+    e.stat_speed,
+    e.stat_handling,
+    e.stat_acceleration,
+    e.stat_launch,
+    e.stat_braking,
+    e.stat_offroad
 FROM public.car_entries e
 JOIN public.games g ON g.id = e.game_id;
 

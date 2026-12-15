@@ -123,3 +123,22 @@ def test_aero_wording_is_normalised():
     assert aero == ["Safety lights", "Aftermarket"]
     kits, _ = b.aero_and_kits("Preset (Rocket Bunny", "t", notes)
     assert kits == ["Preset (Rocket Bunny)"]
+
+
+def test_stat_values_read_typos_as_the_intended_number():
+    notes: list[str] = []
+    assert b.stat_value(7.6, "t", notes) == 7.6
+    assert b.stat_value(10, "t", notes) == 10.0
+    assert b.stat_value("4..5", "t", notes) == 4.5
+    assert b.stat_value("5.2.", "t", notes) == 5.2
+    assert b.stat_value(".5.5", "t", notes) == 5.5
+    assert b.stat_value(None, "t", notes) is None
+    assert b.stat_value("n/a", "t", notes) is None
+    assert b.stat_value(42, "t", notes) is None
+
+
+def test_stat_columns_use_the_game_order_and_the_sheet_letters():
+    assert list(b.STAT_HEADERS) == [
+        "stat_speed", "stat_handling", "stat_acceleration", "stat_launch", "stat_braking", "stat_offroad",
+    ]
+    assert list(b.STAT_HEADERS.values()) == ["S", "H", "A", "L", "B", "O"]
