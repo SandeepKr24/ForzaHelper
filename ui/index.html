@@ -719,6 +719,9 @@
 
   <sc-if value="{{ isChat }}" hint-placeholder-val="{{ false }}">
     <main class="fh6-page" style="max-width:1180px;margin:0 auto;padding:40px 20px 120px">
+      <sc-if value="{{ hasSimilarBack }}" hint-placeholder-val="{{ false }}">
+        <button class="fh6-flat" onClick="{{ backToSimilar }}" style="display:block;margin:0 0 22px;padding:0;background:transparent;border:0;color:var(--dim);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer" style-hover="color:var(--accent)">{{ similarBackLabel }}</button>
+      </sc-if>
       <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between">
         <div>
           <h1 style="margin:0;font-size:clamp(26px,3vw,38px);font-weight:700;letter-spacing:-0.02em">Car Finder</h1>
@@ -1011,7 +1014,7 @@ const EMPTY_CAR = {id:"",make:"",model:"—",year:null,price:null,pi:null,cls:"�
 
 class Component extends DCLogic {
   state = {
-    view: "explorer", detailId: null, upgradeView: null, atTable: false, compare: [], searchText: "", chatDraft: "", messages: [],
+    view: "explorer", detailId: null, upgradeView: null, similarFrom: null, atTable: false, compare: [], searchText: "", chatDraft: "", messages: [],
     columns: DEFAULT_COLS.slice(), columnsOpen: false, sortKey: "pi", sortDir: -1, page: 0,
     rows: [], total: 0, status: "loading", statusNote: "Searching", errorMsg: "", sql: "", diagnosis: undefined, relaxed: [], warnings: [],
     sqlOpen: false, copied: false, theme: "dark",
@@ -1234,7 +1237,7 @@ class Component extends DCLogic {
   goCars = () => {
     const already = this.state.view === "explorer";
     this._carsClickAt = Date.now();
-    this.setState({view: "explorer", detailId: null, atTable: true}, () => this.jumpToTable(already ? "smooth" : "auto"));
+    this.setState({view: "explorer", detailId: null, atTable: true, similarFrom: null}, () => this.jumpToTable(already ? "smooth" : "auto"));
   };
 
   // Suggestions for the table search, for anyone unsure of the spelling: a
@@ -1614,7 +1617,7 @@ class Component extends DCLogic {
   go = (view) => {
     // A glide started on the previous page must not carry over to the next.
     if (this.stopGlide) this.stopGlide();
-    this.setState({view, detailId: view === "detail" ? this.state.detailId : null},
+    this.setState({view, detailId: view === "detail" ? this.state.detailId : null, similarFrom: null},
       () => { if (this._onScroll) this._onScroll(); });
   };
   // The upgrade buttons on the detail page and the list the open one shows.
@@ -1713,12 +1716,13 @@ class Component extends DCLogic {
   findSimilar = (car) => {
     const text = this.similarText(car);
     this.conversation = null;
-    this.setState({chatDraft: text});
     this.go("chat");
+    // Set after go(), which clears it: the Car Finder offers a way back to this car.
+    this.setState({chatDraft: text, similarFrom: {id: car.id, name: ((car.make || "") + " " + (car.model || "")).trim()}});
   };
 
   openCar = (id) => {
-    this.setState({view: "detail", detailId: id, upgradeView: null});
+    this.setState({view: "detail", detailId: id, upgradeView: null, similarFrom: null});
     this.ensureCar(id).then(c => {
       // An old id resolves to its FH6 car under the new id.
       if (c && c.id !== id && this.state.detailId === id) this.setState({detailId: c.id});
@@ -2074,7 +2078,7 @@ class Component extends DCLogic {
           this.setState(prev => ({messages: prev.messages.concat([{kind: "result", id, parsed: {f: nf, games: prev.games.slice(), notes: ["Relaxed on request. The backend re-ran the search with one constraint changed."]}, status: "running", rows: []}])}));
           this.rerunMsg(id, nf);
         }),
-        editFilters: () => { this.setGames(mGames); this.setF(pf); this.setState({view: "explorer"}); }
+        editFilters: () => { this.setGames(mGames); this.setF(pf); this.setState({view: "explorer", similarFrom: null}); }
       };
     });
 
@@ -2291,6 +2295,9 @@ class Component extends DCLogic {
       ].map(p => ({label: p.label, value: p.value, style: "font-family:" + MONO + ";font-size:12px;color:" + p.color})),
       detailToggleCompare: () => this.toggleCompare(car.id),
       detailFindSimilar: () => this.findSimilar(car),
+      hasSimilarBack: !!s.similarFrom,
+      similarBackLabel: s.similarFrom ? "← Back to " + (s.similarFrom.name || "car") : "",
+      backToSimilar: () => { if (s.similarFrom) this.openCar(s.similarFrom.id); },
       detailSimilarText: car.id ? "Opens the Car Finder with: " + this.similarText(car) : "",
       detailCompareLabel: s.compare.includes(car.id) ? "Remove from compare" : "Add to compare",
       ...this.upgradeProps(car, s.upgradeView, metric),
