@@ -45,14 +45,34 @@ CREATE TABLE IF NOT EXISTS public.car_entries (
     torque_lbft          integer,
     weight_lb            integer,
     drivetrain           text,
+    engine_swaps         text[],
+    aspiration_swaps     text[],
+    body_kits            text[],
+    aero_options         text[],
     extra                jsonb NOT NULL DEFAULT '{}'::jsonb,
     UNIQUE (game_id, make, model, year)
 );
+
+-- Added after the table first shipped: a database created by an earlier
+-- version of this file gets them here.
+ALTER TABLE public.car_entries
+    ADD COLUMN IF NOT EXISTS engine_swaps     text[],
+    ADD COLUMN IF NOT EXISTS aspiration_swaps text[],
+    ADD COLUMN IF NOT EXISTS body_kits        text[],
+    ADD COLUMN IF NOT EXISTS aero_options     text[];
 
 COMMENT ON TABLE public.car_entries IS
     'Cars per game, loaded from carlist/*.xlsx by tools/build_games_sql.py. extra holds every other field of the source row under its original header.';
 COMMENT ON COLUMN public.car_entries.car_key IS
     'Same value for the same car in every game it appears in.';
+COMMENT ON COLUMN public.car_entries.engine_swaps IS
+    'Engine swaps (Conversions > Engine), by horsepower. NULL: not recorded; empty: none.';
+COMMENT ON COLUMN public.car_entries.aspiration_swaps IS
+    'Aspiration swaps (Conversions > Aspiration). NULL: not recorded; empty: none.';
+COMMENT ON COLUMN public.car_entries.body_kits IS
+    'Body kits (Conversions > Body Kits), presets and widebodies. NULL: not recorded; empty: none.';
+COMMENT ON COLUMN public.car_entries.aero_options IS
+    'Aero and Appearance parts. NULL: not recorded; empty: none.';
 
 CREATE INDEX IF NOT EXISTS car_entries_game_id_idx ON public.car_entries (game_id);
 CREATE INDEX IF NOT EXISTS car_entries_car_key_idx ON public.car_entries (car_key);
@@ -100,7 +120,13 @@ SELECT
               ORDER BY og.sort_order), '[]'::jsonb)
        FROM public.car_entries o
        JOIN public.games og ON og.id = o.game_id
-      WHERE o.car_key = e.car_key AND o.id <> e.id)  AS also_in
+      WHERE o.car_key = e.car_key AND o.id <> e.id)  AS also_in,
+    -- Appended, not inserted: CREATE OR REPLACE VIEW can only add columns
+    -- at the end of an existing view.
+    e.engine_swaps,
+    e.aspiration_swaps,
+    e.body_kits,
+    e.aero_options
 FROM public.car_entries e
 JOIN public.games g ON g.id = e.game_id;
 

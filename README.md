@@ -9,6 +9,7 @@ Car search and comparison for Forza Horizon 6, 5 and 4. Browse and filter 2,347 
 * **Car Finder.** Type a request such as "AWD cars around 500 hp under 100k" and it is turned into structured filters. Follow-up messages refine the current search instead of starting over. It searches the selected games; naming a game ("FH5 Japanese cars") switches the selector to it.
 * **Compare.** Put up to four cars side by side, from any game. Differences are marked. A car that is in other games offers its other versions with one click.
 * **Car detail.** The full specification for a single car. Access by clicking the row. Lists the other games the same car is in.
+* **Upgrade options.** The car detail page has buttons for the car's Engine Swaps, Aspiration Swaps, Body Kits and Aero & Appearance parts, named the same way in every game. Body Kits are the presets and widebodies from the game's Conversions menu; Aero & Appearance are the separate aero and appearance parts. The Body Kits button only appears for cars that have one.
 * **Units.** Switch between imperial(Freedom) and metric(Normal) without another request to the server. A joke, I do not intend to insult anyone.
 * **Light and dark themes**, and a layout that works on phones (android and ios both).
 
@@ -85,7 +86,7 @@ The car data comes from the three workbooks in [`carlist/`](carlist/). `python t
 
 Each load is split into parts under 200 KB, because the Supabase SQL editor rejects larger queries. The parts can run in any order, and every file is safe to run again. After a workbook changes, rerun the script and then that game's parts. See [`db/DB_CHANGES.md`](db/DB_CHANGES.md) for what the loader does with the data.
 
-`car_entries` holds one row per car per game. The fields the app uses are columns; every other field in the workbook row is kept in its `extra` JSONB column under the original header. `car_key` is shared by the same car across games.
+`car_entries` holds one row per car per game. The fields the app uses are columns; every other field in the workbook row is kept in its `extra` JSONB column under the original header. `car_key` is shared by the same car across games. The upgrade lists are columns too, with the same names in every game: `engine_swaps`, `aspiration_swaps`, and `body_kits` plus `aero_options`, which the build script splits out of the workbook's single aero and kit column. In each, NULL means the workbook has no entry and an empty list means it says there are none.
 
 The app only reads from `car_entries_api`. Files `01` to `04` built the earlier FH6-only `cars` table and `cars_api` view, which the app no longer uses.
 

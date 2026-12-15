@@ -585,6 +585,36 @@
                 </div>
               </sc-for>
             </div>
+            <div style="display:flex;align-items:center;gap:10px;margin:30px 0 14px">
+              <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Upgrade options</span>
+              <span style="flex:1;height:1px;background:var(--l2)"></span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ upgradeButtons }}" as="u" hint-placeholder-count="4">
+                <button onClick="{{ u.toggle }}" aria-pressed="{{ u.pressed }}" style="{{ u.style }}" style-hover="border-color:var(--accent)">{{ u.label }}</button>
+              </sc-for>
+            </div>
+            <sc-if value="{{ hasUpgradePanel }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top:12px;padding:16px 18px;border:1px solid var(--l2);background:var(--panel)">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:baseline">
+                  <span style="font-size:15px;font-weight:600;color:var(--ink)">{{ upgradeTitle }}</span>
+                  <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;color:var(--faint)">{{ upgradeWhere }}</span>
+                </div>
+                <sc-if value="{{ hasUpgradeItems }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+                    <sc-for list="{{ upgradeItems }}" as="it" hint-placeholder-count="3">
+                      <span style="padding:5px 10px;background:var(--badge);border:1px solid var(--l3);font-size:12px;color:var(--soft)">{{ it.text }}</span>
+                    </sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ hasUpgradeEmpty }}" hint-placeholder-val="{{ false }}">
+                  <p style="margin:10px 0 0;font-size:12px;color:var(--muted)">{{ upgradeEmpty }}</p>
+                </sc-if>
+                <sc-if value="{{ hasUpgradeNote }}" hint-placeholder-val="{{ false }}">
+                  <p style="margin:10px 0 0;font-size:11px;color:var(--dim)">{{ upgradeNote }}</p>
+                </sc-if>
+              </div>
+            </sc-if>
             <div style="display:flex;gap:10px;margin-top:28px">
               <button onClick="{{ detailToggleCompare }}" style="padding:11px 16px;background:var(--accent);border:0;color:var(--onAccent);font-size:13px;font-weight:600;cursor:pointer" style-hover="background:var(--accentHi)">{{ detailCompareLabel }}</button>
               <button onClick="{{ goChat }}" style="padding:11px 16px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:13px;cursor:pointer" style-hover="border-color:var(--l4)">Find similar with Car Finder</button>
@@ -885,8 +915,25 @@ const mapRow = (r) => ({
   pw_i: (r.horsepower != null && r.weight_lb) ? r.horsepower / r.weight_lb : null,
   pw_m: (r.horsepower != null && r.weight_kg) ? r.horsepower / r.weight_kg : null,
   dt: r.drivetrain,
-  source: (r.acquisition_methods || []).join(", ") || null
+  source: (r.acquisition_methods || []).join(", ") || null,
+  // Upgrade lists: null when the data has no entry, [] when it says none.
+  engineSwaps: r.engine_swaps == null ? null : r.engine_swaps,
+  aspirationSwaps: r.aspiration_swaps == null ? null : r.aspiration_swaps,
+  bodyKits: r.body_kits == null ? null : r.body_kits,
+  aeroOptions: r.aero_options == null ? null : r.aero_options
 });
+
+// The upgrade views on the car detail page. Names match the game's menus.
+const UPGRADES = [
+  {key: "engine", field: "engineSwaps", label: "Engine Swaps", where: "Upgrades › Conversions › Engine",
+    note: "Each swap is listed by the horsepower of the engine it fits. A letter or size after it is the source data's marker for telling two engines of the same power apart."},
+  {key: "aspiration", field: "aspirationSwaps", label: "Aspiration Swaps", where: "Upgrades › Conversions › Aspiration",
+    note: ""},
+  {key: "kits", field: "bodyKits", label: "Body Kits", where: "Upgrades › Conversions › Body Kits",
+    note: "Presets and widebody kits replace the car's bodywork as one piece.", onlyWhenListed: true},
+  {key: "aero", field: "aeroOptions", label: "Aero & Appearance", where: "Upgrades › Aero and Appearance",
+    note: "\"Forza aero\" is the game's own adjustable front and rear aero. \"Factory adjustable aero\" means the car already has adjustable aero as it comes."}
+];
 
 const COLS = [
   {key:"car",label:"Car",align:"left",always:true},
@@ -910,7 +957,7 @@ const EMPTY_CAR = {id:"",make:"",model:"—",year:null,price:null,pi:null,cls:"�
 
 class Component extends DCLogic {
   state = {
-    view: "explorer", detailId: null, atTable: false, compare: [], searchText: "", chatDraft: "", messages: [],
+    view: "explorer", detailId: null, upgradeView: null, atTable: false, compare: [], searchText: "", chatDraft: "", messages: [],
     columns: DEFAULT_COLS.slice(), columnsOpen: false, sortKey: "pi", sortDir: -1, page: 0,
     rows: [], total: 0, status: "loading", statusNote: "Searching", errorMsg: "", sql: "", diagnosis: undefined, relaxed: [], warnings: [],
     sqlOpen: false, copied: false, theme: "dark",
@@ -1516,8 +1563,40 @@ class Component extends DCLogic {
     this.setState({view, detailId: view === "detail" ? this.state.detailId : null},
       () => { if (this._onScroll) this._onScroll(); });
   };
+  // The upgrade buttons on the detail page and the list the open one shows.
+  upgradeProps(car, open) {
+    const shown = UPGRADES.filter(u => !u.onlyWhenListed || (car[u.field] && car[u.field].length));
+    const current = shown.find(u => u.key === open) || null;
+    const items = current ? car[current.field] : null;
+    const btn = (on) => "padding:9px 14px;background:" + (on ? "var(--accent)" : "transparent") + ";border:1px solid " +
+      (on ? "var(--accent)" : "var(--l3)") + ";color:" + (on ? "var(--onAccent)" : "var(--text)") + ";font-size:12px;cursor:pointer";
+    const props = {
+      upgradeButtons: shown.map(u => {
+        const list = car[u.field];
+        const count = list == null ? "" : list.length ? " · " + list.length : " · none";
+        return {
+          label: "View " + u.label + count,
+          pressed: u.key === open ? "true" : "false",
+          style: btn(u.key === open),
+          toggle: () => this.setState({upgradeView: u.key === this.state.upgradeView ? null : u.key})
+        };
+      }),
+      hasUpgradePanel: !!current,
+      upgradeTitle: current ? current.label : "",
+      upgradeWhere: current ? current.where : "",
+      upgradeItems: (items || []).map(text => ({text})),
+      hasUpgradeItems: !!(items && items.length),
+      upgradeEmpty: !current || (items && items.length) ? "" :
+        items == null ? "Not recorded for this car yet." : "None available for this car in " + gameOf(car.game).label + ".",
+      upgradeNote: current && items && items.length ? current.note : ""
+    };
+    props.hasUpgradeEmpty = !!props.upgradeEmpty;
+    props.hasUpgradeNote = !!props.upgradeNote;
+    return props;
+  }
+
   openCar = (id) => {
-    this.setState({view: "detail", detailId: id});
+    this.setState({view: "detail", detailId: id, upgradeView: null});
     this.ensureCar(id).then(c => {
       // An old id resolves to its FH6 car under the new id.
       if (c && c.id !== id && this.state.detailId === id) this.setState({detailId: c.id});
@@ -2090,6 +2169,7 @@ class Component extends DCLogic {
       ].map(p => ({label: p.label, value: p.value, style: "font-family:" + MONO + ";font-size:12px;color:" + p.color})),
       detailToggleCompare: () => this.toggleCompare(car.id),
       detailCompareLabel: s.compare.includes(car.id) ? "Remove from compare" : "Add to compare",
+      ...this.upgradeProps(car, s.upgradeView),
 
       compareCars: compareCars.map(c => ({
         name: ((c.make || "") + " " + (c.model || "")).trim(),

@@ -198,6 +198,12 @@ class CarResult(BaseModel):
     hp_per_tonne: float | None = None
     price_per_hp: float | None = None
     also_in: list[OtherGame] = Field(default_factory=list)
+    # Upgrade options, named the same in every game. None: the source data
+    # has no entry for the car; an empty list: it has none.
+    engine_swaps: list[str] | None = None
+    aspiration_swaps: list[str] | None = None
+    body_kits: list[str] | None = None
+    aero_options: list[str] | None = None
 
 
 class RelaxedResultSet(BaseModel):
