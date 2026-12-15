@@ -938,18 +938,20 @@ class Component extends DCLogic {
     if (theme !== this.state.theme) this.setState({theme});
     this.applyBodyTheme(theme);
     try { const un = localStorage.getItem("fh6-units"); if (un === "metric" || un === "imperial") this.setState({units: un}); } catch (e) {}
-    // The game selection: a shared link's own, else the one remembered from
-    // the last visit. A link without a games parameter was made on the
-    // default selection, so it opens on that rather than the reader's own.
+    // The game selection: a shared link's own, else the one used earlier in
+    // this tab (sessionStorage, so a new visit starts on the defaults: FH6
+    // only, grouped by game). A link without a games parameter was made on
+    // the default selection, so it opens on that rather than the reader's own.
+    try { localStorage.removeItem("fh6-games"); localStorage.removeItem("fh6-group"); } catch (e) {}
     try {
       const p = new URLSearchParams(location.search);
       let games = DEFAULT_GAMES.slice(), group = true;
       if (p.get("games")) games = normGames(p.get("games").split(","));
       else if (!p.toString()) {
-        const saved = localStorage.getItem("fh6-games");
+        const saved = sessionStorage.getItem("fh6-games");
         if (saved) games = normGames(saved.split(","));
       }
-      if (p.get("group") === "0" || (!p.toString() && localStorage.getItem("fh6-group") === "0")) group = false;
+      if (p.get("group") === "0" || (!p.toString() && sessionStorage.getItem("fh6-group") === "0")) group = false;
       this.setState({games, groupByGame: group});
     } catch (e) {}
     try {
@@ -1439,7 +1441,7 @@ class Component extends DCLogic {
     const games = normGames(list);
     if (sameGames(games, this.state.games)) return;
     this.setState({games, page: 0, suggestions: [], suggestOpen: false});
-    try { localStorage.setItem("fh6-games", games.join(",")); } catch (e) {}
+    try { sessionStorage.setItem("fh6-games", games.join(",")); } catch (e) {}
     this.syncUrl(this.state.f, this.state.view, {games});
   }
 
@@ -1452,7 +1454,7 @@ class Component extends DCLogic {
 
   setGroup(on) {
     this.setState({groupByGame: on, page: 0});
-    try { localStorage.setItem("fh6-group", on ? "1" : "0"); } catch (e) {}
+    try { sessionStorage.setItem("fh6-group", on ? "1" : "0"); } catch (e) {}
     this.syncUrl(this.state.f, this.state.view, {group: on});
   }
 
