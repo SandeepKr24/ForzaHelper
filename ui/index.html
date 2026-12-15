@@ -591,7 +591,12 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px">
               <sc-for list="{{ upgradeButtons }}" as="u" hint-placeholder-count="4">
-                <button onClick="{{ u.toggle }}" aria-pressed="{{ u.pressed }}" style="{{ u.style }}" style-hover="border-color:var(--accent)">{{ u.label }}</button>
+                <sc-if value="{{ u.isButton }}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{ u.toggle }}" aria-pressed="{{ u.pressed }}" style="{{ u.style }}" style-hover="border-color:var(--accent)">{{ u.label }}</button>
+                </sc-if>
+                <sc-if value="{{ u.isStatic }}" hint-placeholder-val="{{ false }}">
+                  <span style="{{ u.style }}">{{ u.label }}</span>
+                </sc-if>
               </sc-for>
             </div>
             <sc-if value="{{ hasUpgradePanel }}" hint-placeholder-val="{{ false }}">
@@ -945,13 +950,13 @@ const mapRow = (r) => ({
 
 // The upgrade views on the car detail page. Names match the game's menus.
 const UPGRADES = [
-  {key: "engine", field: "engineSwaps", label: "Engine Swaps", where: "Upgrades › Conversions › Engine",
+  {key: "engine", field: "engineSwaps", label: "Engine Swaps", one: "Engine Swap", where: "Upgrades › Conversions › Engine",
     note: ""},
-  {key: "aspiration", field: "aspirationSwaps", label: "Aspiration Swaps", where: "Upgrades › Conversions › Aspiration",
+  {key: "aspiration", field: "aspirationSwaps", label: "Aspiration Swaps", one: "Aspiration Swap", where: "Upgrades › Conversions › Aspiration",
     note: ""},
-  {key: "kits", field: "bodyKits", label: "Body Kits", where: "Upgrades › Conversions › Body Kits",
+  {key: "kits", field: "bodyKits", label: "Body Kits", one: "Body Kit", where: "Upgrades › Conversions › Body Kits",
     note: "Presets and widebody kits replace the car's bodywork as one piece.", onlyWhenListed: true},
-  {key: "aero", field: "aeroOptions", label: "Aero & Appearance", where: "Upgrades › Aero and Appearance",
+  {key: "aero", field: "aeroOptions", label: "Aero & Appearance", one: "Aero & Appearance part", where: "Upgrades › Aero and Appearance",
     note: "\"Forza aero\" is the game's own adjustable front and rear aero. \"Factory adjustable aero\" means the car already has adjustable aero as it comes."}
 ];
 
@@ -1592,7 +1597,10 @@ class Component extends DCLogic {
       return list == null ? null : u.key === "engine" ? list.filter(e => !e.stock) : list;
     };
     const shown = UPGRADES.filter(u => !u.onlyWhenListed || (listOf(u) && listOf(u).length));
-    const current = shown.find(u => u.key === open) || null;
+    // Only FH6's data names its upgrades well enough to list them. For the
+    // other games each upgrade is a plain label saying whether it exists.
+    const detailed = car.game === "fh6";
+    const current = detailed ? shown.find(u => u.key === open) || null : null;
     const items = current ? listOf(current) : null;
     const isEngine = !!current && current.key === "engine";
     const btn = (on) => "padding:9px 14px;background:" + (on ? "var(--accent)" : "transparent") + ";border:1px solid " +
@@ -1622,7 +1630,15 @@ class Component extends DCLogic {
       upgradeButtons: shown.map(u => {
         const list = listOf(u);
         const count = list == null ? "" : list.length ? " · " + list.length : " · none";
+        if (!detailed) {
+          return {
+            isStatic: true, isButton: false,
+            label: list == null ? u.one + ": not recorded" : list.length ? u.one + " available" : "No " + u.one,
+            style: "padding:9px 14px;border:1px dashed var(--l3);font-size:12px;color:" + (list && list.length ? "var(--soft)" : "var(--dim)")
+          };
+        }
         return {
+          isStatic: false, isButton: true,
           label: "View " + u.label + count,
           pressed: u.key === open ? "true" : "false",
           style: btn(u.key === open),
