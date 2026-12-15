@@ -6,6 +6,9 @@
 .env.*.local
 *.pem
 *.key
+# Any other env variant (.env.production, .env.development, ...).
+.env.*
+!.env.example
 
 # .env.example is intentionally NOT ignored - it documents the required keys
 # without containing any values.
@@ -25,6 +28,8 @@ tools/
 JOURNAL.md
 # Source spreadsheet. The data lives in Supabase; nothing in the app reads this.
 *.xlsx
+# Per-game source spreadsheets.
+carlist/
 02_claude_code_fh6_datastore_chatbot.md
 03_claude_integration_fh6.md
 db/DB_CHANGES.md
@@ -43,6 +48,7 @@ README.*
 # Python
 # ---------------------------------------------------------------------------
 .venv/
+.venv*/
 venv/
 env/
 __pycache__/
@@ -108,3 +114,9 @@ scratch/
 
 brag-output/
 .claude/
+# Lock file for the Claude Code skills in .claude/skills/, which is ignored.
+skills-lock.json
+
+# Playwright output from the harnesses in tools/
+test-results/
+playwright-report/
