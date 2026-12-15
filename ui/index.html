@@ -600,6 +600,26 @@
                   <span style="font-size:15px;font-weight:600;color:var(--ink)">{{ upgradeTitle }}</span>
                   <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;color:var(--faint)">{{ upgradeWhere }}</span>
                 </div>
+                <sc-if value="{{ hasEngineCards }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:12px">
+                    <sc-for list="{{ engineCards }}" as="en" hint-placeholder-count="3">
+                      <div style="padding:10px 12px;background:var(--badge);border:1px solid var(--l3)">
+                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+                          <span style="font-size:13px;font-weight:600;color:var(--ink)">{{ en.title }}</span>
+                          <sc-if value="{{ en.isStock }}" hint-placeholder-val="{{ false }}">
+                            <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent)">Stock</span>
+                          </sc-if>
+                        </div>
+                        <sc-if value="{{ en.hasSpec }}" hint-placeholder-val="{{ true }}">
+                          <div style="margin-top:4px;font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--soft)">{{ en.spec }}</div>
+                        </sc-if>
+                        <sc-if value="{{ en.hasExtra }}" hint-placeholder-val="{{ false }}">
+                          <div style="margin-top:4px;font-size:11px;color:var(--dim)">{{ en.extra }}</div>
+                        </sc-if>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
                 <sc-if value="{{ hasUpgradeItems }}" hint-placeholder-val="{{ true }}">
                   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
                     <sc-for list="{{ upgradeItems }}" as="it" hint-placeholder-count="3">
@@ -926,7 +946,7 @@ const mapRow = (r) => ({
 // The upgrade views on the car detail page. Names match the game's menus.
 const UPGRADES = [
   {key: "engine", field: "engineSwaps", label: "Engine Swaps", where: "Upgrades › Conversions › Engine",
-    note: "Each swap is listed by the horsepower of the engine it fits. A letter or size after it is the source data's marker for telling two engines of the same power apart."},
+    note: ""},
   {key: "aspiration", field: "aspirationSwaps", label: "Aspiration Swaps", where: "Upgrades › Conversions › Aspiration",
     note: ""},
   {key: "kits", field: "bodyKits", label: "Body Kits", where: "Upgrades › Conversions › Body Kits",
@@ -1564,15 +1584,43 @@ class Component extends DCLogic {
       () => { if (this._onScroll) this._onScroll(); });
   };
   // The upgrade buttons on the detail page and the list the open one shows.
-  upgradeProps(car, open) {
-    const shown = UPGRADES.filter(u => !u.onlyWhenListed || (car[u.field] && car[u.field].length));
+  // Engine lists start with the car's stock engine when it is known; that
+  // entry is shown but not counted as a swap.
+  upgradeProps(car, open, metric) {
+    const listOf = (u) => {
+      const list = car[u.field];
+      return list == null ? null : u.key === "engine" ? list.filter(e => !e.stock) : list;
+    };
+    const shown = UPGRADES.filter(u => !u.onlyWhenListed || (listOf(u) && listOf(u).length));
     const current = shown.find(u => u.key === open) || null;
-    const items = current ? car[current.field] : null;
+    const items = current ? listOf(current) : null;
+    const isEngine = !!current && current.key === "engine";
     const btn = (on) => "padding:9px 14px;background:" + (on ? "var(--accent)" : "transparent") + ";border:1px solid " +
       (on ? "var(--accent)" : "var(--l3)") + ";color:" + (on ? "var(--onAccent)" : "var(--text)") + ";font-size:12px;cursor:pointer";
+    const engines = isEngine ? (car[current.field] || []) : [];
+    const torque = (lbft) => lbft == null ? null : metric ? num(Math.round(lbft * 1.35582)) + " Nm" : num(lbft) + " lb-ft";
+    const engineCards = engines.map(e => {
+      const title = e.name || (e.hp != null ? e.hp + " hp engine" + (e.marker ? " (" + e.marker + ")" : "") : "Engine");
+      const spec = [e.hp != null && e.name ? num(e.hp) + " hp" : null, torque(e.torque_lbft), e.aspiration].filter(Boolean).join(" · ");
+      const extra = [
+        e.aspiration_swaps && e.aspiration_swaps.length ? "Aspiration swaps: " + e.aspiration_swaps.join(", ") : null,
+        !e.stock && e.price_cr != null ? num(e.price_cr) + " Cr" : null,
+        !e.stock && e.source ? "From the " + e.source : null
+      ].filter(Boolean).join(" · ");
+      return {title, isStock: !!e.stock, spec, hasSpec: !!spec, extra, hasExtra: !!extra};
+    });
+    const unnamed = engines.some(e => !e.name);
+    const marked = engines.some(e => e.marker);
+    const engineNote = [
+      unnamed ? "Engines without a name are listed by horsepower only: the source data does not name them" +
+        (car.game === "fh6" ? " for this car." : " for " + gameOf(car.game).label + ".") : "",
+      marked ? "A letter or size after the horsepower is the source data's marker for telling two engines of the same power apart." : "",
+      engines.some(e => e.price_cr != null) ? "Prices are the conversion's cost in credits." : ""
+    ].filter(Boolean).join(" ");
+    const has = !!(items && items.length);
     const props = {
       upgradeButtons: shown.map(u => {
-        const list = car[u.field];
+        const list = listOf(u);
         const count = list == null ? "" : list.length ? " · " + list.length : " · none";
         return {
           label: "View " + u.label + count,
@@ -1584,11 +1632,15 @@ class Component extends DCLogic {
       hasUpgradePanel: !!current,
       upgradeTitle: current ? current.label : "",
       upgradeWhere: current ? current.where : "",
-      upgradeItems: (items || []).map(text => ({text})),
-      hasUpgradeItems: !!(items && items.length),
-      upgradeEmpty: !current || (items && items.length) ? "" :
-        items == null ? "Not recorded for this car yet." : "None available for this car in " + gameOf(car.game).label + ".",
-      upgradeNote: current && items && items.length ? current.note : ""
+      upgradeItems: isEngine ? [] : (items || []).map(text => ({text})),
+      hasUpgradeItems: has && !isEngine,
+      // The stock engine is worth showing even when there are no swaps.
+      engineCards,
+      hasEngineCards: engineCards.length > 0,
+      upgradeEmpty: !current || has ? "" :
+        items == null ? "Not recorded for this car yet." :
+        (isEngine ? "No engine swaps" : "None available") + " for this car in " + gameOf(car.game).label + ".",
+      upgradeNote: !current || !has ? "" : isEngine ? engineNote : current.note
     };
     props.hasUpgradeEmpty = !!props.upgradeEmpty;
     props.hasUpgradeNote = !!props.upgradeNote;
@@ -2169,7 +2221,7 @@ class Component extends DCLogic {
       ].map(p => ({label: p.label, value: p.value, style: "font-family:" + MONO + ";font-size:12px;color:" + p.color})),
       detailToggleCompare: () => this.toggleCompare(car.id),
       detailCompareLabel: s.compare.includes(car.id) ? "Remove from compare" : "Add to compare",
-      ...this.upgradeProps(car, s.upgradeView),
+      ...this.upgradeProps(car, s.upgradeView, metric),
 
       compareCars: compareCars.map(c => ({
         name: ((c.make || "") + " " + (c.model || "")).trim(),

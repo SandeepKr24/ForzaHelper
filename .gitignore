@@ -20,7 +20,8 @@
 
 # Local verification harnesses (Playwright / OpenTelemetry). Useful to keep,
 # but they are developer scratch tooling, not part of the deployment.
-tools/
+tools/*
+!tools/build_games_sql.py
 
 # ---------------------------------------------------------------------------
 # Internal docs and notes (not for GitHub)

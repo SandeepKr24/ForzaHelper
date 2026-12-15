@@ -169,6 +169,29 @@ class OtherGame(BaseModel):
     full_name: str | None = None
 
 
+class EngineSwap(BaseModel):
+    """One engine a car can take. FH4 and FH5 record only the horsepower;
+    FH6 names the engine and gives its specification."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    name: str | None = None
+    hp: int | None = None
+    torque_lbft: int | None = None
+    displacement_cc: int | None = None
+    layout: str | None = None
+    cylinders: int | None = None
+    aspiration: str | None = None
+    aspiration_swaps: list[str] | None = None
+    price_cr: int | None = None
+    # The car the engine comes from.
+    source: str | None = None
+    # A marker the source data uses to tell two same-power engines apart.
+    marker: str | None = None
+    # The car's own engine, listed first; not a swap.
+    stock: bool = False
+
+
 class CarResult(BaseModel):
     """One car row. Mirrors the CarResult shape in doc section 9."""
 
@@ -200,7 +223,7 @@ class CarResult(BaseModel):
     also_in: list[OtherGame] = Field(default_factory=list)
     # Upgrade options, named the same in every game. None: the source data
     # has no entry for the car; an empty list: it has none.
-    engine_swaps: list[str] | None = None
+    engine_swaps: list[EngineSwap] | None = None
     aspiration_swaps: list[str] | None = None
     body_kits: list[str] | None = None
     aero_options: list[str] | None = None
