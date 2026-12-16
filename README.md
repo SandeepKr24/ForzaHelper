@@ -6,12 +6,14 @@ Car search and comparison for Forza Horizon 6, 5 and 4. Browse and filter 2,347 
 
 * **Game selector.** Pick FH6, FH5 and FH4 in any combination from the header. With several selected, each game's cars stay together (FH6, then FH5, then FH4), opening with a header row and marked by a stripe in the game's colour. Turn off "Group by game" to sort every game into one list instead. The choice is kept in the share URL and remembered for the next visit.
 * **Explorer.** Filter by make, model, class, PI, drivetrain, country, year, price, power, torque and weight. Every column is sortable, and the view can be shared as a URL. Dropdowns only offer values the selected games have.
-* **Car Finder.** Type a request such as "AWD cars around 500 hp under 100k" and it is turned into structured filters. Follow-up messages refine the current search instead of starting over. It searches the selected games; naming a game ("FH5 Japanese cars") switches the selector to it.
+* **Car Finder.** Type a request such as "AWD cars around 500 hp under 100k" and it is turned into structured filters. Follow-up messages refine the current search instead of starting over. It searches the selected games; naming a game ("FH5 Japanese cars") switches the selector to it. Explicit ranges such as "450-550 hp", "PI 600-700", "50k-100k CR" or "400-500 lb-ft" are read exactly as written.
 * **Compare.** Put up to four cars side by side, from any game. Differences are marked. A car that is in other games offers its other versions with one click.
-* **Car detail.** The full specification for a single car. Access by clicking the row. Lists the other games the same car is in. A Performance table on the right shows the in-game stats out of 10: Speed, Handling, Acceleration, Launch, Braking and Offroad (FH4 has no Offroad stat). "Find similar with Car Finder" opens the Car Finder with a new search typed in for the car's drivetrain and its weight, power and torque within 10%, such as "RWD, 1080-1320 kg, 450-550 hp, 540-660 Nm", ready to send or edit.
+* **Car detail.** The full specification for a single car. Access by clicking the row. Lists the other games the same car is in. A Performance table on the right shows the in-game stats out of 10: Speed, Handling, Acceleration, Launch, Braking and Offroad (FH4 has no Offroad stat). "Find similar with Car Finder" opens the Car Finder with a new search typed in for the car's drivetrain and its weight, power and torque within 10%, such as "RWD, 1080-1320 kg, 450-550 hp, 540-660 Nm", ready to send or edit. The weight and torque use whichever units are selected. A "Back to" link on the Car Finder returns to the car you started from.
 * **Upgrade options.** The car detail page has buttons for the car's Engine Swaps, Aspiration Swaps, Body Kits and Aero & Appearance parts, named the same way in every game. Body Kits are the presets and widebodies from the game's Conversions menu; Aero & Appearance are the separate aero and appearance parts. The Body Kits button only appears for cars that have one. In FH6, each engine swap shows the engine's name, power, torque, aspiration, the aspiration swaps it allows, the conversion's price and the car it comes from, with the car's stock engine listed first. FH4 and FH5 do not name their upgrades, so for those games each one is a plain label saying whether it is available, rather than a button.
-* **Units.** Switch between imperial (Freedom) and Metric without another request to the server. A joke, I do not intend to insult anyone.
+* **Units.** Switch between imperial (Freedom) and Metric without another request to the server. A joke, I do not intend to insult anyone. Imperial and metric are separate columns in the database, not conversions in the browser.
 * **Light and dark themes**, and a layout that works on phones (android and ios both).
+* **Wheel cursor.** With a mouse, the pointer is a small five-spoke wheel that rolls as it moves, grows over anything clickable and shrinks on click. Text fields keep the normal text cursor. Touch screens and anyone who asks for reduced motion keep the system pointer.
+* **About page.** How the data was gathered, the car count for each game read from the database, and links to the sources.
 
 ## How it works
 
@@ -26,7 +28,7 @@ The model never writes SQL, never sees database credentials and never decides wh
 
 A few rules the search follows:
 
-* **"Around 450 hp" is a range, not an exact match.** It expands to plus or minus 10%, and the range used is always reported back.
+* **"Around 450 hp" is a range, not an exact match.** It expands to plus or minus 10%, and the range used is always reported back. A range you type yourself, such as "450-550 hp", is used as written, whatever the model made of it.
 * **Vague words get no invented numbers.** "Cheap" or "fast" applies no filter. The response asks what you meant instead.
 * **Missing data is excluded, and says so.** A car with no torque figure never matches a torque filter, and the response states how many cars were dropped for that reason.
 * **Nothing is silently ignored.** A request the data cannot satisfy, such as a country with no cars, returns no results along with the reason, rather than a list that looks right but is not. If another game does have it, the reason says which.
@@ -150,12 +152,13 @@ tests/
 
 ## Notes on the data
 
+* The car data for all three games comes from [ManteoMax's Forza Spreadsheets](https://www.manteomax.com/), a community resource transcribed from the games. Each game's sheet was loaded into the database with the spelling and naming tidied up and the same field names used for every game. FH4 is no longer on sale and has no official car list online, so its roster comes from the spreadsheet too.
 * Stock values only. Upgrades and tunes are not reflected.
 * PI class bands are read from the data rather than hard-coded. FH6's bands are 100 PI lower than FH5's and FH4's (class A is 601-700 in FH6, 701-800 before) and FH6 adds class R, so the same car has a lower PI in FH6.
 * The year 2554 on the M12S Warthog is correct. It is the Halo car.
 
 ## Credits
 
-The frontend was designed with Claude Design. The backend, database, API and search logic were built by Sandeep Kumar.
+The frontend was designed with Claude Design. The backend, database, API and search logic were built by Sandeep Kumar. The car data is from [ManteoMax's Forza Spreadsheets](https://www.manteomax.com/).
 
 Forza Horizon is a trademark of Microsoft. This is an unofficial fan project and is not affiliated with or endorsed by Microsoft or Playground Games.
