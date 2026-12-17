@@ -82,3 +82,5 @@ Allow: /
 # Content signals (contentsignals.org): search indexing yes, AI training no,
 # use as AI input (answers, grounding, RAG) no.
 Content-Signal: search=yes, ai-train=no, ai-input=no
+
+Sitemap: https://forzahelper-fh6.vercel.app/sitemap.xml
