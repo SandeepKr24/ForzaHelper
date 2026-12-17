@@ -1,0 +1,22 @@
+# ai.txt for Forza Helper
+# Format: https://site.spawning.ai/spawning-ai-txt
+#
+# No content on this site, its text, images, code or the car data served by
+# its API, may be collected or used to train, fine-tune or ground AI or
+# machine-learning models, or to build datasets.
+
+User-Agent: *
+Disallow: /
+Disallow: *.txt
+Disallow: *.html
+Disallow: *.json
+Disallow: *.js
+Disallow: *.css
+Disallow: *.png
+Disallow: *.jpg
+Disallow: *.jpeg
+Disallow: *.webp
+Disallow: *.gif
+Disallow: *.svg
+Disallow: *.ico
+Disallow: *.pdf
