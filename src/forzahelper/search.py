@@ -387,9 +387,8 @@ def _null_warnings(filters: CarFilters) -> list[str]:
 
 
 PI_SCALE_WARNING = (
-    "PI class is not comparable across {games}: FH6 moved every class band down by "
-    "100 PI, so the same car has a lower class there than in FH5 or FH4. Each "
-    "game's own PI is used."
+    "PI class is not comparable across titles. FH6 uses a different PI rating "
+    "system than FH5 and FH4."
 )
 
 
@@ -407,7 +406,7 @@ def pi_scale_warning(filters: CarFilters, sort: Sort | None = None) -> list[str]
         or (sort is not None and sort.field == "pi" and not sort.group_by_game)
     )
     if uses_pi and mixes_pi_scales(games):
-        return [PI_SCALE_WARNING.format(games=labels(games))]
+        return [PI_SCALE_WARNING]
     return []
 
 

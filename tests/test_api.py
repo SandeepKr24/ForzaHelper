@@ -526,7 +526,7 @@ def test_pi_filter_across_pi_scales_warns():
     same_scale = search_cars(
         SearchRequest(filters=CarFilters(games=["fh5", "fh4"], pi_min=700), limit=1)
     )
-    assert any("PI class is not comparable across FH6 and FH5" in w for w in mixed.warnings)
+    assert any("PI class is not comparable across titles" in w for w in mixed.warnings)
     assert not any("PI class is not comparable" in w for w in same_scale.warnings)
 
 
