@@ -283,15 +283,6 @@
   .fh6-stagger > :nth-child(3), .fh6-stagger > sc-for > :nth-child(3) { animation-delay:.34s; }
   .fh6-stagger > :nth-child(n+4), .fh6-stagger > sc-for > :nth-child(n+4) { animation-delay:.41s; }
 
-  /* The wheel that is the mouse pointer (created in mountWheel). Its centre is
-     the click point. While it is mounted the system pointer is hidden, except
-     over text fields, which keep their text cursor and hide the wheel. */
-  .fh6-wheel { position:fixed; left:0; top:0; width:24px; height:24px; margin:-12px 0 0 -12px; pointer-events:none; z-index:10000; opacity:0; transition:opacity .15s ease; will-change:transform; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.45)); }
-  .fh6-wheel svg { display:block; transition:transform .14s ease; }
-  .fh6-wheel.is-link svg { transform:scale(1.22); }
-  .fh6-wheel.is-down svg { transform:scale(0.86); }
-  html.fh6-wheel-on, html.fh6-wheel-on *:not(input:not([type])):not(input[type=text]):not(input[type=search]):not(textarea) { cursor:none !important; }
-
   html, body { margin:0; padding:0; background:var(--bg); }
   html { scroll-padding-top: 60px; }
   * { box-sizing: border-box; }
@@ -966,12 +957,7 @@
       <p style="margin:0 0 10px;color:var(--muted);font-size:13px">Every game has separate imperial and metric columns in the database, so nothing is being converted in your browser. The unit switch in the header picks which set you see for torque, weight and power-to-weight. That applies to the table, filters, sliders and sorting, plus "Find similar" in the Car Finder.</p>
       <p style="margin:0;color:var(--muted);font-size:13px">Power is always in hp and value is always in credits, so those stay the same. If you've set a weight or torque range, it resets when you switch, because those numbers were in the other unit.</p>
       <h2 style="margin:38px 0 12px;font-size:18px;font-weight:600">Contact</h2>
-      <div class="fh6-stagger fh6-contact" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-        <a href="mailto:sandeep.workmail24@gmail.com" style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:10px;background:var(--panel);border:1px solid var(--l2);color:var(--text);text-decoration:none;transition:border-color .16s ease,transform .16s ease" style-hover="border-color:var(--accent);transform:translateY(-2px)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>
-          <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)">Email</span>
-          <span style="font-size:13px;overflow-wrap:anywhere">sandeep.workmail24@gmail.com</span>
-        </a>
+      <div class="fh6-stagger fh6-contact" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
         <a href="https://github.com/SandeepKr24/ForzaHelper/issues" target="_blank" rel="noreferrer" style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:10px;background:var(--panel);border:1px solid var(--l2);color:var(--text);text-decoration:none;transition:border-color .16s ease,transform .16s ease" style-hover="border-color:var(--accent);transform:translateY(-2px)">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>
           <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)">GitHub</span>
@@ -1217,79 +1203,6 @@ class Component extends DCLogic {
       if (atTable !== !!this.state.atTable) this.setState({atTable});
     };
     window.addEventListener("scroll", this._onScroll, {passive: true});
-    this.mountWheel();
-  }
-
-  // The mouse pointer is a small wheel that rolls as it travels. Mouse only:
-  // touch screens, and anyone who asks for reduced motion, keep the system
-  // pointer. It is added to <body> directly and never receives clicks.
-  mountWheel() {
-    try {
-      if (!window.matchMedia || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    } catch (e) { return; }
-    // A split five-spoke wheel: dark tyre with a light edge so it shows on
-    // either theme, an accent rim lip, and an accent centre nut.
-    const pt = (r, deg) => {
-      const a = deg * Math.PI / 180;
-      return (12 + r * Math.cos(a)).toFixed(2) + "," + (12 + r * Math.sin(a)).toFixed(2);
-    };
-    let spokes = "";
-    for (let i = 0; i < 5; i++) {
-      const a = -90 + i * 72;
-      [-9, 9].forEach(off => {
-        const [x1, y1] = pt(2.4, a).split(","), [x2, y2] = pt(7.4, a + off).split(",");
-        spokes += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>';
-      });
-    }
-    const el = document.createElement("div");
-    el.className = "fh6-wheel";
-    el.setAttribute("aria-hidden", "true");
-    el.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24"><g class="fh6-wheel-spin">' +
-      '<circle cx="12" cy="12" r="11.4" fill="#131416" stroke="rgba(255,255,255,0.6)" stroke-width="0.8"/>' +
-      '<circle cx="12" cy="12" r="10.3" fill="none" stroke="#3a3c41" stroke-width="1.3" stroke-dasharray="1.1 1.5"/>' +
-      '<circle cx="12" cy="12" r="8.4" fill="#25262a" style="stroke:var(--accent)" stroke-width="1.2"/>' +
-      '<g stroke="#d9dbdf" stroke-width="1.2" stroke-linecap="round">' + spokes + '</g>' +
-      '<circle cx="12" cy="12" r="2.7" fill="#e6e7ea"/>' +
-      '<circle cx="12" cy="12" r="1.2" style="fill:var(--accent)"/></g></svg>';
-    document.body.appendChild(el);
-    const spin = el.querySelector(".fh6-wheel-spin");
-    spin.style.transformOrigin = "12px 12px";
-
-    const TEXT = 'input:not([type]), input[type="text"], input[type="search"], textarea, [contenteditable="true"]';
-    const LINK = 'a, button, select, summary, label, [role="button"], input[type="checkbox"], input[type="range"], ' +
-      'tbody tr, [style*="cursor:pointer"], [style*="cursor: pointer"]';
-    let x = 0, y = 0, angle = 0, seen = false, frame = 0;
-    const draw = () => {
-      frame = 0;
-      el.style.transform = "translate3d(" + x + "px," + y + "px,0)";
-      spin.style.transform = "rotate(" + angle + "deg)";
-    };
-    const onMove = (e) => {
-      if (e.pointerType && e.pointerType !== "mouse") return;
-      const nx = e.clientX, ny = e.clientY;
-      if (seen) {
-        // Rolling: distance travelled over the 12px radius, in degrees, with
-        // the direction taken from horizontal movement.
-        const dx = nx - x, dy = ny - y;
-        angle += (dx < 0 ? -1 : 1) * Math.hypot(dx, dy) / 12 * 57.3;
-      }
-      x = nx; y = ny; seen = true;
-      const target = e.target instanceof Element ? e.target : null;
-      const overText = !!(target && target.closest(TEXT));
-      el.classList.toggle("is-link", !overText && !!(target && target.closest(LINK)));
-      el.style.opacity = overText ? "0" : "1";
-      if (!frame) frame = requestAnimationFrame(draw);
-    };
-    const onLeave = () => { el.style.opacity = "0"; };
-    const onDown = (e) => { if (!e.pointerType || e.pointerType === "mouse") el.classList.add("is-down"); };
-    const onUp = () => el.classList.remove("is-down");
-    window.addEventListener("pointermove", onMove, {passive: true});
-    window.addEventListener("pointerdown", onDown, {passive: true});
-    window.addEventListener("pointerup", onUp, {passive: true});
-    document.documentElement.addEventListener("mouseleave", onLeave);
-    document.documentElement.classList.add("fh6-wheel-on");
-    this._wheel = {el, onMove, onLeave, onDown, onUp};
   }
 
   // Smooth wheel scrolling on every page. The wheel moves a target and the page
@@ -1443,14 +1356,6 @@ class Component extends DCLogic {
       window.removeEventListener("keydown", this._glideInterrupt, true);
       window.removeEventListener("mousedown", this._glideInterrupt, true);
       window.removeEventListener("touchstart", this._glideInterrupt, true);
-    }
-    if (this._wheel) {
-      window.removeEventListener("pointermove", this._wheel.onMove);
-      window.removeEventListener("pointerdown", this._wheel.onDown);
-      window.removeEventListener("pointerup", this._wheel.onUp);
-      document.documentElement.removeEventListener("mouseleave", this._wheel.onLeave);
-      document.documentElement.classList.remove("fh6-wheel-on");
-      this._wheel.el.remove();
     }
     clearTimeout(this._qTimer);
   }
