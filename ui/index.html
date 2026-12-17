@@ -9,9 +9,51 @@
 <meta name="tdm-reservation" content="1">
 <meta name="description" content="Search and compare 2,347 cars from Forza Horizon 6, 5 and 4. Filter by class, PI, power, weight, price and more, compare cars side by side, or describe what you want in plain English.">
 <link rel="canonical" href="https://forzahelper-fh6.vercel.app/">
+<meta name="theme-color" content="#0a0b0c">
+<!-- Link previews (Discord, Reddit, X, WhatsApp, Facebook...). -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Forza Helper">
+<meta property="og:url" content="https://forzahelper-fh6.vercel.app/">
+<meta property="og:title" content="Forza Helper · Forza Horizon 6, 5 & 4 Car List and Stats">
+<meta property="og:description" content="Search and compare 2,347 cars from Forza Horizon 6, 5 and 4 on their stock specs, or describe what you want in plain English.">
+<meta property="og:image" content="https://forzahelper-fh6.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Forza Helper: every car, every stat, one query away.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Forza Helper · Forza Horizon 6, 5 & 4 Car List and Stats">
+<meta name="twitter:description" content="Search and compare 2,347 cars from Forza Horizon 6, 5 and 4 on their stock specs, or describe what you want in plain English.">
+<meta name="twitter:image" content="https://forzahelper-fh6.vercel.app/og-image.png">
+<!-- Structured data, so search engines know what the site is. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://forzahelper-fh6.vercel.app/#website",
+      "name": "Forza Helper",
+      "url": "https://forzahelper-fh6.vercel.app/",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Forza Helper",
+      "url": "https://forzahelper-fh6.vercel.app/",
+      "description": "Search and compare 2,347 cars from Forza Horizon 6, 5 and 4. Filter by class, PI, drivetrain, power, torque, weight and price, compare up to four cars side by side, or describe what you want in plain English.",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@type": "Person", "name": "Sandeep Kumar", "url": "https://sandeepkumar24.vercel.app/" },
+      "isPartOf": { "@id": "https://forzahelper-fh6.vercel.app/#website" }
+    }
+  ]
+}
+</script>
 <script src="./support.js"></script>
 <script src="./config.js"></script>
-<title>Forza Helper · FH6, FH5 & FH4 Car Database</title>
+<title>Forza Horizon 6, 5 & 4 Car List, Stats & Compare | Forza Helper</title>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -543,6 +585,12 @@
         </div>
       </sc-if>
       </div>
+      <p style="margin:40px 0 0;text-align:center;font-size:13px;color:var(--dim)">
+        Full car lists, one page per car:
+        <a href="/cars/fh6" style="color:var(--muted)">Forza Horizon 6</a> ·
+        <a href="/cars/fh5" style="color:var(--muted)">Forza Horizon 5</a> ·
+        <a href="/cars/fh4" style="color:var(--muted)">Forza Horizon 4</a>
+      </p>
     </main>
   </sc-if>
 
@@ -573,6 +621,7 @@
               <span style="padding:3px 8px;background:var(--badge);border:1px solid var(--l3);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--soft)">{{ detailDrivetrain }}</span>
             </div>
             <h1 style="margin:10px 0 0;font-size:clamp(28px,3.6vw,46px);line-height:1.02;font-weight:700;letter-spacing:-0.02em">{{ detailName }}</h1>
+            <a href="{{ detailPageUrl }}" style="display:inline-block;margin-top:8px;font-size:12px;color:var(--dim);text-decoration:none" style-hover="color:var(--accent)">Car page and share link ↗</a>
             <sc-if value="{{ hasAlsoIn }}" hint-placeholder-val="{{ false }}">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px">
                 <span style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">Also in</span>
@@ -866,6 +915,7 @@
 
       <h2 style="margin:38px 0 12px;font-size:18px;font-weight:600">Sources</h2>
       <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+        <a href="/cars">Full car lists for FH6, FH5 and FH4, one page per car</a>
         <a href="https://www.manteomax.com/" target="_blank" rel="noreferrer">ManteoMax's Forza Spreadsheets — the car data for FH6, FH5 and FH4</a>
         <a href="https://forza.net/fh6cars" target="_blank" rel="noreferrer">Official Forza Horizon 6 car list — forza.net/fh6cars</a>
         <a href="https://forza.net/fh5cars" target="_blank" rel="noreferrer">Official Forza Horizon 5 car list — forza.net/fh5cars</a>
@@ -1087,6 +1137,9 @@ class Component extends DCLogic {
       // A link carrying filters is a link to results, so open on the table.
       // A plain reload has no filters in the URL and still starts at the hero.
       if (touched) this.jumpToTable();
+      // /?car=<id>, from a car's own page (/cars/<id>): open its detail view.
+      const carId = p.get("car");
+      if (carId && /^[a-z0-9-]{1,120}$/.test(carId)) this.openCar(carId);
     } catch (e) {}
     this.load();
     this.loadFacets();
@@ -2316,6 +2369,7 @@ class Component extends DCLogic {
       nextStyle: "padding:9px 14px;background:transparent;border:1px solid var(--l3);color:" + (page >= pages - 1 ? "var(--disabled)" : "var(--text)") + ";font-size:12px;cursor:" + (page >= pages - 1 ? "default" : "pointer"),
 
       detailName: ((car.make || "") + " " + (car.model || "")).trim() || "—",
+      detailPageUrl: car.id ? "/cars/" + encodeURIComponent(car.id) : "/cars",
       detailGame: car.game ? gameOf(car.game).label : "—",
       detailGameName: car.game ? gameOf(car.game).name : "",
       detailGameStyle: "padding:3px 9px;border-radius:999px;border:1px solid " + gameOf(car.game).color + ";background:" + tint(gameOf(car.game).color, 14) +

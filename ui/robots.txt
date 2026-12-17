@@ -73,10 +73,14 @@ User-agent: Sidetrade indexer bot
 Disallow: /
 
 # ---------------------------------------------------------------------------
-# Everyone else (ordinary search engines): the pages, not the API.
+# Everyone else (ordinary search engines): everything.
+#
+# /api/ stays crawlable on purpose: Google fetches the car data from it when
+# it renders the page, and blocking it would leave the indexed page with an
+# empty table. The API's responses carry "X-Robots-Tag: noindex" (vercel.json),
+# so they never show up in search results themselves.
 # ---------------------------------------------------------------------------
 User-agent: *
-Disallow: /api/
 Allow: /
 
 # Content signals (contentsignals.org): search indexing yes, AI training no,

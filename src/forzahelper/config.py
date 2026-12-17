@@ -60,6 +60,9 @@ class Settings(BaseSettings):
         ]
     )
     environment: str = "development"
+    # The public address, used for canonical links and the sitemap on the
+    # server-rendered car pages. No trailing slash.
+    site_url: str = "https://forzahelper-fh6.vercel.app"
 
     llm_provider: str = ""
     llm_model: str = ""

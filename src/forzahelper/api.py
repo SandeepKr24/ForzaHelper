@@ -332,6 +332,12 @@ def _find_ui_dir() -> Path | None:
     return None
 
 
+# Server-rendered car pages and the sitemap. Registered before the static mount
+# below, which would otherwise answer every path.
+from .pages import router as _pages_router  # noqa: E402
+
+app.include_router(_pages_router)
+
 _UI_DIR = _find_ui_dir()
 if _UI_DIR is not None:
     logger.info("Serving the frontend from %s", _UI_DIR)
