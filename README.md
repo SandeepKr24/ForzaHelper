@@ -56,7 +56,7 @@ flowchart LR
 | --- | --- | --- |
 | The model outputs a filter object, never SQL | Text-to-SQL | Limited to what the filters support, but safe from injection and easy to test |
 | Rule-based extractor as fallback | Return an error | Two parsers to maintain, but the Car Finder survives model outages and tests need no API key |
-| Separate imperial and metric columns | Convert in the browser | More columns, but filters and sorting use exact stored values |
+| Store imperial only and calculate metric, mostly in a database view | Store both units | Conversions happen in a few places (view, browser, Car Finder), but there is one source of truth and the source data is imperial anyway |
 | Unused fields kept in one JSONB column | A column per spreadsheet header | Not typed or indexed, but three different spreadsheets fit one table |
 | Car pages rendered on the server | Single-page app only | Car data rendered in two places, but every car is indexable |
 | One FastAPI app on Vercel for API and frontend | Separate frontend host | No CORS, but serverless limits the connection pool and disables prepared statements |
@@ -78,7 +78,7 @@ uv sync
 cp .env.example .env    # then fill in the values
 ```
 
-Load the data in the Supabase SQL editor: run `db/05_games_schema.sql`, then every `db/06_*`, `db/07_*` and `db/08_*` part, in any order.
+Load the data in the Supabase SQL editor: run `db/games_schema.sql`, then every `db/fh6_load_*`, `db/fh5_load_*` and `db/fh4_load_*` part, in any order. See [db/database_architecture.md](db/database_architecture.md) for the schema and how the data is built.
 
 Environment variables (see `.env.example`):
 

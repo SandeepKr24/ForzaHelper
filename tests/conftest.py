@@ -15,7 +15,7 @@ def _database_available() -> bool:
 
 requires_db = pytest.mark.skipif(
     not _database_available(),
-    reason="no database configured; see db/DB_CHANGES.md",
+    reason="no database configured; see db/database_architecture.md",
 )
 
 

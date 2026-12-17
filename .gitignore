@@ -29,7 +29,6 @@ playwright-report/
 node_modules/
 
 # Notes kept beside the code. Only the root README is published.
-db/DB_CHANGES.md
 **/README.*
 **/readme.*
 !/README.md

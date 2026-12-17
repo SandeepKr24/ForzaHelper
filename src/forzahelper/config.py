@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     db_password: str = ""
     database_url: str = ""
 
-    # The multi-game view; see tools/build_games_sql.py and db/05_games_schema.sql.
+    # The multi-game view; see tools/build_games_sql.py and db/games_schema.sql.
     cars_relation: str = "public.car_entries_api"
 
     pool_min_size: int = 1
