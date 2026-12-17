@@ -462,14 +462,38 @@
         <section style="padding:20px;margin-bottom:14px;background:var(--panel);border:1px solid var(--l2);animation:fh6rise .28s cubic-bezier(.2,.8,.3,1) both">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px">
             <sc-for list="{{ selectFilters }}" as="f" hint-placeholder-count="7">
-              <label style="display:flex;flex-direction:column;gap:6px;min-width:0">
+              <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
                 <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">{{ f.label }}</span>
-                <select value="{{ f.value }}" onChange="{{ f.onChange }}" style="width:100%;padding:9px 10px;background:var(--input);border:1px solid var(--l3);color:var(--text);font-size:13px;outline:none">
-                  <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
-                    <option value="{{ o.value }}">{{ o.label }}</option>
-                  </sc-for>
-                </select>
-              </label>
+                <sc-if value="{{ f.single }}" hint-placeholder-val="{{ true }}">
+                  <select value="{{ f.value }}" onChange="{{ f.onChange }}" aria-label="{{ f.label }}" style="width:100%;padding:9px 10px;background:var(--input);border:1px solid var(--l3);color:var(--text);font-size:13px;outline:none">
+                    <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
+                      <option value="{{ o.value }}">{{ o.label }}</option>
+                    </sc-for>
+                  </select>
+                </sc-if>
+                <!-- Multi-select: a checklist that stays open while values are ticked. -->
+                <sc-if value="{{ f.multi }}" hint-placeholder-val="{{ false }}">
+                  <div class="fh6-multi" style="position:relative">
+                    <button type="button" class="fh6-flat" onClick="{{ f.toggle }}" aria-haspopup="listbox" aria-expanded="{{ f.open }}" aria-label="{{ f.label }}" style="{{ f.triggerStyle }}" style-hover="border-color:var(--l4)">
+                      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.summary }}</span>
+                      <span style="{{ f.caretStyle }}">▾</span>
+                    </button>
+                    <sc-if value="{{ f.open }}" hint-placeholder-val="{{ false }}">
+                      <div role="listbox" aria-multiselectable="true" aria-label="{{ f.label }}" style="position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;max-height:280px;overflow-y:auto;padding:4px;background:var(--panel);border:1px solid var(--l3);box-shadow:0 14px 30px -12px var(--btnDrop);animation:fh6in .16s ease both">
+                        <sc-if value="{{ f.hasPicked }}" hint-placeholder-val="{{ false }}">
+                          <button type="button" class="fh6-flat" onClick="{{ f.clear }}" style="display:block;width:100%;padding:7px 8px;background:transparent;border:0;border-bottom:1px solid var(--l1);color:var(--dim);font-size:12px;text-align:left;cursor:pointer" style-hover="color:var(--accent)">Clear selection</button>
+                        </sc-if>
+                        <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
+                          <button type="button" class="fh6-flat" role="option" aria-selected="{{ o.selected }}" onClick="{{ o.toggle }}" style="display:flex;align-items:center;gap:9px;width:100%;padding:7px 8px;background:transparent;border:0;color:var(--text);font-size:13px;text-align:left;cursor:pointer" style-hover="background:var(--input);color:var(--ink)">
+                            <span style="{{ o.boxStyle }}">{{ o.mark }}</span>
+                            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ o.label }}</span>
+                          </button>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-if>
+              </div>
             </sc-for>
           </div>
           <div style="height:1px;background:var(--l1);margin:20px 0"></div>
@@ -486,9 +510,19 @@
                   <input type="range" class="fh6r" min="{{ sl.lo }}" max="{{ sl.hi }}" step="{{ sl.step }}" value="{{ sl.vMin }}" onChange="{{ sl.onMin }}" disabled="{{ sl.disabled }}" aria-label="{{ sl.minAria }}" style="{{ sl.minStyle }}" />
                   <input type="range" class="fh6r" min="{{ sl.lo }}" max="{{ sl.hi }}" step="{{ sl.step }}" value="{{ sl.vMax }}" onChange="{{ sl.onMax }}" disabled="{{ sl.disabled }}" aria-label="{{ sl.maxAria }}" style="{{ sl.maxStyle }}" />
                 </div>
-                <div style="display:flex;justify-content:space-between;font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;color:var(--faint2)">
-                  <span>{{ sl.loLabel }}</span>
-                  <span>{{ sl.hiLabel }}</span>
+                <div style="display:flex;justify-content:space-between;gap:10px;margin-top:2px">
+                  <div style="{{ sl.minBox.wrapStyle }}">
+                    <input type="text" inputmode="numeric" value="{{ sl.minBox.value }}" placeholder="{{ sl.minBox.placeholder }}" onChange="{{ sl.minBox.onChange }}" onFocus="{{ sl.minBox.onFocus }}" onBlur="{{ sl.minBox.onBlur }}" onKeyDown="{{ sl.minBox.onKey }}" disabled="{{ sl.minBox.disabled }}" aria-label="{{ sl.minBox.aria }}" style="{{ sl.minBox.inputStyle }}" />
+                    <sc-if value="{{ sl.minBox.hasTip }}" hint-placeholder-val="{{ false }}">
+                      <div role="alert" style="{{ sl.minBox.tipStyle }}">{{ sl.minBox.tip }}</div>
+                    </sc-if>
+                  </div>
+                  <div style="{{ sl.maxBox.wrapStyle }}">
+                    <input type="text" inputmode="numeric" value="{{ sl.maxBox.value }}" placeholder="{{ sl.maxBox.placeholder }}" onChange="{{ sl.maxBox.onChange }}" onFocus="{{ sl.maxBox.onFocus }}" onBlur="{{ sl.maxBox.onBlur }}" onKeyDown="{{ sl.maxBox.onKey }}" disabled="{{ sl.maxBox.disabled }}" aria-label="{{ sl.maxBox.aria }}" style="{{ sl.maxBox.inputStyle }}" />
+                    <sc-if value="{{ sl.maxBox.hasTip }}" hint-placeholder-val="{{ false }}">
+                      <div role="alert" style="{{ sl.maxBox.tipStyle }}">{{ sl.maxBox.tip }}</div>
+                    </sc-if>
+                  </div>
                 </div>
               </div>
             </sc-for>
@@ -1073,7 +1107,12 @@ const COLS = [
   {key:"source",label:"Source",align:"left"}
 ];
 const DEFAULT_COLS = ["car","year","type","cls","pi","price","hp","tq","wt","dt"];
-const EMPTY_F = {make:"", model:"", cls:"", piMin:"", piMax:"", dt:"", type:"", country:"", rarity:"", yearMin:"", yearMax:"", priceMin:"", priceMax:"", hpMin:"", hpMax:"", wtMin:"", wtMax:"", tqMin:"", tqMax:"", q:""};
+const EMPTY_F = {make:"", model:"", cls:[], piMin:"", piMax:"", dt:[], type:"", country:[], rarity:[], yearMin:"", yearMax:"", priceMin:"", priceMax:"", hpMin:"", hpMax:"", wtMin:"", wtMax:"", tqMin:"", tqMax:"", q:""};
+// Filters that take several values at once; the rest take one. Their values
+// are lists, never edited in place.
+const MULTI_F = ["cls", "dt", "country", "rarity"];
+const listOf = (v) => Array.isArray(v) ? v.filter(Boolean) : (v ? [String(v)] : []);
+const isSet = (v) => Array.isArray(v) ? v.length > 0 : !!v;
 const EMPTY_CAR = {id:"",make:"",model:"—",year:null,price:null,pi:null,cls:"—",hp:null,tq_i:null,tq_m:null,wt_i:null,wt_m:null,pw_i:null,pw_m:null,dt:"—",type:null,country:null,rarity:null,source:null};
 
 class Component extends DCLogic {
@@ -1084,7 +1123,7 @@ class Component extends DCLogic {
     sqlOpen: false, copied: false, theme: "dark",
     facets: {make:[], model:[], type:[], country:[], rarity:[], dt:[], cls:[]},
     bounds: {pi: [100, 999]}, filtersOpen: false, qDraft: "", units: "imperial",
-    suggestions: [], suggestOpen: false, suggestIndex: -1,
+    suggestions: [], suggestOpen: false, suggestIndex: -1, multiOpen: "", rangeDraft: {}, rangeTip: null,
     games: DEFAULT_GAMES.slice(), groupByGame: true, gameCounts: {}, gameTotals: {}, cacheTick: 0,
     f: Object.assign({}, EMPTY_F)
   };
@@ -1130,7 +1169,12 @@ class Component extends DCLogic {
     try {
       const p = new URLSearchParams(location.search);
       const f = Object.assign({}, this.state.f); let touched = false;
-      Object.keys(f).forEach(k => { if (p.get(k)) { f[k] = p.get(k); touched = true; } });
+      Object.keys(f).forEach(k => {
+        if (MULTI_F.includes(k)) {
+          const vals = p.getAll(k).filter(Boolean);
+          if (vals.length) { f[k] = vals; touched = true; }
+        } else if (p.get(k)) { f[k] = p.get(k); touched = true; }
+      });
       const v = p.get("view");
       if (touched || v) this.setState({f, view: v && v !== "detail" ? v : this.state.view});
       // A link carrying filters is a link to results, so open on the table.
@@ -1140,6 +1184,15 @@ class Component extends DCLogic {
       const carId = p.get("car");
       if (carId && /^[a-z0-9-]{1,120}$/.test(carId)) this.openCar(carId);
     } catch (e) {}
+    // An open multi-select checklist closes on a click outside it or Escape.
+    this._multiClose = (e) => {
+      if (!this.state.multiOpen) return;
+      if (e.type === "keydown" ? e.key === "Escape" : !(e.target && e.target.closest && e.target.closest(".fh6-multi"))) {
+        this.setState({multiOpen: ""});
+      }
+    };
+    window.addEventListener("pointerdown", this._multiClose, true);
+    window.addEventListener("keydown", this._multiClose, true);
     this.load();
     this.loadFacets();
     this.mountSmoothScroll();
@@ -1362,8 +1415,20 @@ class Component extends DCLogic {
     this.setF({q: name});
   }
 
+  // A short note under a range box, e.g. "Lowest PI is 100".
+  showRangeTip(id, text) {
+    clearTimeout(this._tipTimer);
+    this.setState({rangeTip: {id, text}});
+    this._tipTimer = setTimeout(() => this.setState({rangeTip: null}), 2000);
+  }
+
   componentWillUnmount() {
     clearTimeout(this._sgTimer);
+    clearTimeout(this._tipTimer);
+    if (this._multiClose) {
+      window.removeEventListener("pointerdown", this._multiClose, true);
+      window.removeEventListener("keydown", this._multiClose, true);
+    }
     if (this._onWheel) window.removeEventListener("wheel", this._onWheel);
     if (this._onScroll) window.removeEventListener("scroll", this._onScroll);
     if (this._wheelRaf) cancelAnimationFrame(this._wheelRaf);
@@ -1448,11 +1513,11 @@ class Component extends DCLogic {
   u() { return UNITS[this.state.units] || UNITS.imperial; }
 
   // UI filter state -> backend CarFilters. Single-choice dropdowns become
-  // one-element lists; metric slider values are converted to the imperial
-  // columns the backend filters on.
+  // one-element lists, multi-selects pass their list; metric slider values
+  // are converted to the imperial columns the backend filters on.
   apiFilters(f) {
     const out = {};
-    const one = (k, v) => { if (v) out[k] = [v]; };
+    const one = (k, v) => { const l = listOf(v); if (l.length) out[k] = l; };
     const rng = (lo, hi, kLo, kHi, conv) => {
       const a = nn(f[lo]), b = nn(f[hi]);
       if (a != null) out[kLo] = Math.floor(conv ? conv(a) : a);
@@ -1483,9 +1548,9 @@ class Component extends DCLogic {
     const first = (v) => Array.isArray(v) ? (v[0] || "") : (v || "");
     const str = (v) => v == null ? "" : String(v);
     return Object.assign({}, EMPTY_F, {
-      make: first(a.make), model: first(a.model), cls: first(a.pi_class),
-      dt: first(a.drivetrain), type: first(a.car_type),
-      country: first(a.country), rarity: first(a.rarity),
+      make: first(a.make), model: first(a.model), cls: listOf(a.pi_class),
+      dt: listOf(a.drivetrain), type: first(a.car_type),
+      country: listOf(a.country), rarity: listOf(a.rarity),
       piMin: str(a.pi_min), piMax: str(a.pi_max),
       yearMin: str(a.year_min), yearMax: str(a.year_max),
       priceMin: str(a.price_cr_min), priceMax: str(a.price_cr_max),
@@ -1497,8 +1562,14 @@ class Component extends DCLogic {
   // Removable chips describing the active filters, built from UI state.
   activeChips(f) {
     const out = [];
-    const push = (k, name, value) => out.push({k: k, name: name, value: value, label: name + " " + value});
-    const add = (k, name) => { if (f[k]) push(k, name, f[k]); };
+    // `patch` is what removing the chip sets; by default it clears the filter.
+    const push = (k, name, value, patch) => out.push({k: k, name: name, value: value, label: name + " " + value, patch: patch || {[k]: ""}});
+    // A multi-select gives one chip per value, so each can be removed alone.
+    const add = (k, name) => {
+      if (!MULTI_F.includes(k)) { if (f[k]) push(k, name, f[k]); return; }
+      const vals = listOf(f[k]);
+      vals.forEach(v => push(k, name, v, {[k]: vals.filter(x => x !== v)}));
+    };
     if (f.q) push("q", "Text", '"' + f.q + '"');
     add("make", "Make");
     add("model", "Model");
@@ -1622,7 +1693,10 @@ class Component extends DCLogic {
       const games = o.games || this.state.games;
       const group = o.group === undefined ? this.state.groupByGame : o.group;
       const p = new URLSearchParams();
-      Object.keys(f).forEach(k => { if (f[k]) p.set(k, f[k]); });
+      Object.keys(f).forEach(k => {
+        if (Array.isArray(f[k])) f[k].forEach(v => p.append(k, v));
+        else if (f[k]) p.set(k, f[k]);
+      });
       if (!sameGames(games, DEFAULT_GAMES)) p.set("games", games.join(","));
       if (!group) p.set("group", "0");
       if (view) p.set("view", view);
@@ -2052,10 +2126,40 @@ class Component extends DCLogic {
       ";color:" + (navActive(v) ? "var(--ink)" : "var(--dim)") + ";font-size:13px;cursor:pointer;white-space:nowrap";
 
     const mkSelect = (key, label, options) => ({
-      label, value: f[key],
+      label, value: f[key], single: true, multi: false,
       options: [{value: "", label: options.length ? "All" : "All (awaiting data)"}].concat(options.map(o => ({value: o, label: o}))),
       onChange: (e) => this.setF({[key]: e.target.value})
     });
+    // A dropdown checklist: any number of values, matched as "any of these".
+    const mkMulti = (key, label, options) => {
+      const picked = listOf(f[key]);
+      const open = s.multiOpen === key;
+      // Values picked earlier that the selected games lack stay listed, so
+      // they can still be unticked.
+      const all = options.concat(picked.filter(v => !options.includes(v)));
+      const set = (vals) => this.setF({[key]: all.filter(v => vals.includes(v))});
+      const summary = !picked.length ? (options.length ? "All" : "All (awaiting data)")
+        : picked.length <= 2 ? picked.join(", ") : picked.length + " selected";
+      return {
+        label, single: false, multi: true, open, summary,
+        hasPicked: picked.length > 0,
+        toggle: () => this.setState({multiOpen: open ? "" : key}),
+        clear: () => set([]),
+        triggerStyle: "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 10px;background:var(--input);border:1px solid " + (open ? "var(--l4)" : "var(--l3)") +
+          ";color:" + (picked.length ? "var(--ink)" : "var(--text)") + ";font-size:13px;text-align:left;cursor:pointer",
+        caretStyle: "color:var(--dim);font-size:14px;line-height:1;transition:transform .15s;transform:rotate(" + (open ? 180 : 0) + "deg)",
+        options: all.map(v => {
+          const on = picked.includes(v);
+          return {
+            label: v, selected: on ? "true" : "false",
+            toggle: () => set(on ? picked.filter(x => x !== v) : picked.concat([v])),
+            boxStyle: "display:inline-flex;align-items:center;justify-content:center;flex:none;width:14px;height:14px;border:1px solid " + (on ? ACCENT : "var(--l4)") +
+              ";background:" + (on ? ACCENT : "transparent") + ";color:var(--onAccent);font-size:10px;line-height:1",
+            mark: on ? "✓" : ""
+          };
+        })
+      };
+    };
     const SL = "position:absolute;top:0;left:0;width:100%;height:24px;margin:0;background:transparent;pointer-events:none;-webkit-appearance:none;appearance:none;outline:none;";
     const mkSlider = (key, label, step, fmt) => {
       const b = s.bounds[key];
@@ -2072,9 +2176,75 @@ class Component extends DCLogic {
         else { if (v < vMin) v = vMin; this.setF({[key + "Max"]: v >= hi ? "" : String(v)}); }
       };
       const minOnTop = pct(vMin) > 82;
+      // Typed values. Only digits can be entered, and nothing above the top of
+      // the range can be typed at all; a value below the bottom is pulled back
+      // on commit (Enter or leaving the box) with a note saying why.
+      const name = label.replace(/\s*\(.*\)$/, "");
+      const unitTxt = (label.match(/\(([^)]+)\)$/) || [])[1];
+      const exact = (v) => (key === "pi" || key === "year" ? String(v) : num(v)) + (unitTxt ? " " + unitTxt : "");
+      const loLim = Math.ceil(lo), hiLim = Math.floor(hi);
+      const lowMsg = "Lowest " + (key === "pi" ? "PI" : name.toLowerCase()) + " is " + exact(loLim);
+      const highMsg = "Highest " + (key === "pi" ? "PI" : name.toLowerCase()) + " is " + exact(hiLim);
+      const box = (side) => {
+        const id = key + side;
+        const draft = s.rangeDraft[id];
+        const cur = side === "Min" ? vMin : vMax;
+        const shown = draft !== undefined ? draft : (b ? (key === "pi" || key === "year" ? String(Math.round(cur)) : num(Math.round(cur))) : "");
+        const endDraft = () => { const d = Object.assign({}, this.state.rangeDraft); delete d[id]; this.setState({rangeDraft: d}); };
+        const commit = () => {
+          const d = this.state.rangeDraft[id];
+          if (d === undefined) return;
+          endDraft();
+          if (!b) return;
+          if (d === "") { this.setF({[id]: ""}); return; }
+          let v = Number(String(d).replace(/\D/g, ""));
+          if (!isFinite(v)) return;
+          if (v < loLim) { this.showRangeTip(id, lowMsg); v = loLim; }
+          // Stored as typed, without the slider's pull back to the other end.
+          this.setF({[id]: side === "Min" ? (v <= lo ? "" : String(v)) : (v >= hi ? "" : String(v))});
+        };
+        return {
+          value: shown,
+          aria: label + (side === "Min" ? " minimum" : " maximum"),
+          disabled: !b,
+          placeholder: b ? (side === "Min" ? String(loLim) : String(hiLim)) : "—",
+          onChange: (e) => {
+            // Commas are the box's own thousands separators; anything else
+            // that is not a digit (a paste, say) is refused whole.
+            const raw = String(e.target.value || "").replace(/,/g, "");
+            if (/\D/.test(raw)) {
+              this.showRangeTip(id, "Only numbers allowed");
+              this.setState({rangeDraft: Object.assign({}, this.state.rangeDraft, {[id]: draft !== undefined ? draft : shown.replace(/\D/g, "")})});
+              return;
+            }
+            const digits = raw.replace(/^0+(?=\d)/, "");
+            if (digits !== "" && Number(digits) > hiLim) { this.showRangeTip(id, highMsg); this.setState({rangeDraft: Object.assign({}, this.state.rangeDraft, {[id]: draft !== undefined ? draft : shown.replace(/\D/g, "")})}); return; }
+            this.setState({rangeDraft: Object.assign({}, this.state.rangeDraft, {[id]: digits})});
+          },
+          onFocus: (e) => { try { e.target.select(); } catch (er) {} },
+          onBlur: commit,
+          onKey: (e) => {
+            // A typed character that is not a digit never reaches the box.
+            if (e.key && e.key.length === 1 && !/[0-9]/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+              e.preventDefault();
+              this.showRangeTip(id, "Only numbers allowed");
+              return;
+            }
+            if (e.key === "Enter") { commit(); try { e.target.blur(); } catch (er) {} }
+            else if (e.key === "Escape") endDraft();
+          },
+          hasTip: !!(s.rangeTip && s.rangeTip.id === id),
+          tip: s.rangeTip && s.rangeTip.id === id ? s.rangeTip.text : "",
+          tipStyle: "position:absolute;top:calc(100% + 6px);" + (side === "Min" ? "left:0" : "right:0") +
+            ";z-index:30;padding:6px 9px;white-space:nowrap;background:var(--panel);border:1px solid var(--accent);color:var(--ink);font-size:11px;box-shadow:0 10px 24px -10px var(--btnDrop);animation:fh6in .16s ease both",
+          wrapStyle: "position:relative;display:flex;" + (side === "Min" ? "justify-content:flex-start" : "justify-content:flex-end"),
+          inputStyle: "width:" + Math.max(6, exact(hiLim).replace(/\s.*$/, "").length + 2) + "ch;padding:4px 6px;background:var(--input);border:1px solid " +
+            (s.rangeTip && s.rangeTip.id === id ? "var(--accent)" : "var(--l3)") + ";color:var(--text);font-family:" + MONO + ";font-size:11px;outline:none;text-align:" + (side === "Min" ? "left" : "right")
+        };
+      };
       return {
         label, lo, hi, step, vMin, vMax, disabled: !b,
-        loLabel: b ? fmt(lo) : "—", hiLabel: b ? fmt(hi) : "—",
+        minBox: box("Min"), maxBox: box("Max"),
         readout: b ? (fmt(vMin) + " – " + fmt(vMax)) : "awaiting data",
         readoutStyle: "font-family:" + MONO + ";font-size:11px;color:" + (touched ? "var(--accent)" : "var(--dim)"),
         fillStyle: "position:absolute;top:11px;height:2px;background:" + (b ? "var(--accent)" : "var(--l3)") +
@@ -2088,7 +2258,7 @@ class Component extends DCLogic {
     };
     const kfmt = (v) => v >= 10000 ? Math.round(v / 1000) + "k" : num(v);
 
-    const chips = this.activeChips(f).map(p => ({k: p.k, label: p.label, clear: () => this.setF({[p.k]: ""})}));
+    const chips = this.activeChips(f).map(p => ({k: p.k, label: p.label, clear: () => this.setF(p.patch)}));
     const bottleneckText = s.diagnosis === undefined ? "Checking which constraint is binding" + String.fromCharCode(8230)
       : s.diagnosis ? s.diagnosis.label
       : "No single constraint explains the empty result.";
@@ -2183,7 +2353,7 @@ class Component extends DCLogic {
           const bits = [];
           if (pf.hpMin || pf.hpMax) bits.push(specVal(c.hp, "hp") + " stock");
           if (pf.priceMax && c.price != null) bits.push(num(c.price) + " Cr · " + num(Number(pf.priceMax) - c.price) + " Cr under ceiling");
-          if (pf.dt) bits.push(c.dt + " from stock");
+          if (isSet(pf.dt)) bits.push(c.dt + " from stock");
           if (pf.yearMin && c.year != null) bits.push(c.year + " model year");
           if (!bits.length) bits.push((c.cls || "?") + " " + (c.pi == null ? UNK : c.pi));
           return {car: (c.make || "") + " " + (c.model || ""), why: bits.join(" · ")};
@@ -2293,11 +2463,11 @@ class Component extends DCLogic {
       selectFilters: [
         mkSelect("make", "Make", s.facets.make),
         mkSelect("model", "Model", s.facets.model || []),
-        mkSelect("cls", "Class", (s.facets.cls && s.facets.cls.length) ? s.facets.cls : ["D","C","B","A","S1","S2","R","X"]),
+        mkMulti("cls", "Class", (s.facets.cls && s.facets.cls.length) ? s.facets.cls : ["D","C","B","A","S1","S2","R","X"]),
         mkSelect("type", "Type", s.facets.type),
-        mkSelect("country", "Country", s.facets.country),
-        mkSelect("dt", "Drivetrain", (s.facets.dt && s.facets.dt.length) ? s.facets.dt : ["AWD","RWD","FWD"]),
-        mkSelect("rarity", "Rarity", s.facets.rarity || [])
+        mkMulti("country", "Country", s.facets.country || []),
+        mkMulti("dt", "Drivetrain", (s.facets.dt && s.facets.dt.length) ? s.facets.dt : ["AWD","RWD","FWD"]),
+        mkMulti("rarity", "Rarity", s.facets.rarity || [])
       ],
       sliderFilters: [
         mkSlider("pi", "PI", 1, (v) => String(v)),
