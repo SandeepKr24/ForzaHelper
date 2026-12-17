@@ -928,7 +928,10 @@
   <sc-if value="{{ isAbout }}" hint-placeholder-val="{{ false }}">
     <main class="fh6-about fh6-page" style="max-width:900px;margin:0 auto;padding:48px 20px 100px">
       <h1 style="margin:0;font-size:clamp(26px,3vw,38px);font-weight:700;letter-spacing:-0.02em">About ForzaHelper</h1>
-      <p style="margin:14px 0 30px;color:var(--muted);text-wrap:pretty">Hi! I'm Sandeep, though you may know me as waz. I am a passionate motorsports enthusiast and a dedicated fan of the Forza series. I didn't just vibecode Forza Helper for fun. I have my reasons. I take part in the community games over at AR12's Discord server. We do all sorts of fun challenges. Now, I know a decent bit about cars. But, what I don't know is if a certain 90s Japanese shitbox made by Honda has over a 100 horsepower or not. The ingame filters are just a pain to work with. They are functional but very primitive and time consuming. Scrolling through them is a nightmare. So, the next time Beaker posts that we are gonna do a Touge challenge where you have to take a Japanese car under 35K credits, that has to be lightweight and realistic. I can just type that request in Forza Helper's Car Finder feature, and voila, I've got options. It covers Forza Horizon 6, 5 and 4, so it works for whichever game the challenge is in. I hope you will find this tool useful. Refer the tiles below for information about the data.</p>
+      <p style="margin:14px 0 0;color:var(--muted);text-wrap:pretty">Hi! I'm Sandeep, but you may know me as waz. I'm a big motorsports fan, and I've been into Forza for a long time.</p>
+      <p style="margin:12px 0 0;color:var(--muted);text-wrap:pretty">I built Forza Helper because I needed it myself. I take part in the community games on AR12's Discord server, where we do all sorts of fun challenges. I know a decent bit about cars, but I couldn't tell you whether a certain 90s Honda shitbox makes over 100 horsepower. The in-game filters work, but they're pretty basic, and scrolling through them takes forever.</p>
+      <p style="margin:12px 0 0;color:var(--muted);text-wrap:pretty">So the next time Beaker posts a Touge challenge that calls for a lightweight, realistic Japanese car under 35K credits, I can just type that into the Car Finder and get a list of options. It covers Forza Horizon 4, 5 and 6, so it works for whichever game the challenge is in.</p>
+      <p style="margin:12px 0 30px;color:var(--muted);text-wrap:pretty">I hope you find it useful! The tiles below have more information about the data.</p>
       <div class="fh6-stagger" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
         <sc-for list="{{ trustLevels }}" as="t" hint-placeholder-count="3">
           <div style="padding:20px;background:var(--panel);border:1px solid var(--l2)">
@@ -939,6 +942,8 @@
       </div>
       <h2 style="margin:38px 0 12px;font-size:18px;font-weight:600">Where the data comes from</h2>
       <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">{{ dataSourceText }}</p>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">There's no public official API for the car lists, so I used ManteoMax's Forza Spreadsheets, which the community copies over from the games. I loaded in each game's sheet, cleaned up the spelling and naming, and gave all three the same field names. That way, search works the same whichever games you pick.</p>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">You'll find in-game performance stats and upgrade options for all three games. FH6 also lists every engine swap by name, while FH5 and FH4 only tell you whether a swap is available.</p>
       <!-- <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">...</p> -->
       <div style="display:flex;flex-direction:column;gap:6px;margin:0 0 12px;font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--soft)">
         <sc-for list="{{ dbFacts }}" as="d" hint-placeholder-count="3">
@@ -958,7 +963,8 @@
         <a href="https://forza.net/news/forza-horizon-6-car-culture" target="_blank" rel="noreferrer">Car culture and customization (FH6)</a>
       </div>
       <h2 style="margin:38px 0 12px;font-size:18px;font-weight:600">Units</h2>
-      <p style="margin:0;color:var(--muted);font-size:13px">Imperial and metric are separate columns in my database, not client-side conversions, for every game. The unit switch in the header changes which column is read for torque, weight and power-to-weight in the table, in filters and sliders, and in sorting. It also sets the units the Car Finder's "Find similar" uses. Power is always in hp and value always in credits, so those never change. Weight and torque range filters reset when you switch, because their bounds belong to the other unit.</p>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:13px">Every game has separate imperial and metric columns in the database, so nothing is being converted in your browser. The unit switch in the header picks which set you see for torque, weight and power-to-weight. That applies to the table, filters, sliders and sorting, plus "Find similar" in the Car Finder.</p>
+      <p style="margin:0;color:var(--muted);font-size:13px">Power is always in hp and value is always in credits, so those stay the same. If you've set a weight or torque range, it resets when you switch, because those numbers were in the other unit.</p>
       <h2 style="margin:38px 0 12px;font-size:18px;font-weight:600">Contact</h2>
       <div class="fh6-stagger fh6-contact" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
         <a href="mailto:sandeep.workmail24@gmail.com" style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:10px;background:var(--panel);border:1px solid var(--l2);color:var(--text);text-decoration:none;transition:border-color .16s ease,transform .16s ease" style-hover="border-color:var(--accent);transform:translateY(-2px)">
@@ -1880,15 +1886,12 @@ class Component extends DCLogic {
     const known = GAMES.filter(g => counts && counts[g.id] != null);
     const total = known.reduce((sum, g) => sum + counts[g.id], 0);
     const holds = known.length === GAMES.length
-      ? " It holds " + num(total) + " cars across three games: " +
+      ? " It has " + num(total) + " cars across three games: " +
         known.map(g => num(counts[g.id]) + " in " + g.label).join(", ").replace(/, ([^,]*)$/, " and $1") + "."
-      : " It holds the cars of three games: FH6, FH5 and FH4.";
-    return "I built a PostgreSQL database on Supabase to store and manage the car data for ForzaHelper." + holds +
-      " There's no publicly available official API for the car lists, so the data comes from ManteoMax's Forza Spreadsheets," +
-      " a community resource transcribed from the games themselves. I loaded each game's sheet into the database, tidied up" +
-      " the spelling and naming, and gave every game the same field names, so a search works the same way whichever games" +
-      " you pick. All three games include the in-game performance stats and upgrade options. FH6 also names every engine" +
-      " swap; FH5 and FH4 only record whether one is available.";
+      : " It has the cars of three games: FH6, FH5 and FH4.";
+    // Only this first paragraph depends on the counts; the rest of the section
+    // is static text in the About page markup.
+    return "All the car data lives in a PostgreSQL database I built on Supabase." + holds;
   }
 
   // "Find similar": the car's drivetrain, and its weight, power and torque
@@ -2639,10 +2642,10 @@ class Component extends DCLogic {
       ],
 
       trustLevels: [
-        {badge: "SOURCE", text: "Every car and figure comes from ManteoMax's Forza Spreadsheets, transcribed from the games by the community. ForzaHelper doesn't independently verify each figure: if something looks off, check it in-game.", color: "var(--ok)"},
-        {badge: "CLEANED UP", text: "Obvious slips in the sheets are fixed on load. For example, a stat typed as \"4..5\" is read as 4.5, and inconsistent spelling is evened out. Anything that can't be read sensibly is left empty and shown as unknown, never guessed.", color: "var(--warn)"},
-        {badge: "LINKED ACROSS GAMES", text: "The same car is matched across FH6, FH5 and FH4 by its name, or by its in-game ID when it was renamed between games. That's what the \"Also in\" links on a car's page are built from.", color: "var(--soft)"},
-        {badge: "INFERRED / DERIVED", text: "Calculated from other columns: power-to-weight, and the metric units, which are converted from the imperial figures in the sheets. Always labelled ·derived and never presented as an in-game value.", color: "var(--soft)"}
+        {badge: "SOURCE", text: "Every car and figure here comes from ManteoMax's Forza Spreadsheets. I don't check each one myself, so if something looks off, go with what the game says (also raise an issue on my GitHub, I will verify it myself and fix it).", color: "var(--ok)"},
+        {badge: "CLEANED UP", text: "Obvious typos in the sheets get fixed when the data loads. For example, if a stat was typed as \"4..5\", it's read as 4.5, and different spellings of the same thing are made to match.", color: "var(--warn)"},
+        {badge: "LINKED ACROSS GAMES", text: "The \"Also in\" links on a car's page show you which other games it's in. Cars are matched across FH6, FH5 and FH4 by name, or by their in-game ID if the name changed between games.", color: "var(--soft)"},
+        {badge: "INFERRED / DERIVED", text: "A few numbers are worked out from the sheets and don't come straight from the game: power-to-weight, and the metric units, which are converted from the imperial figures. These are always labelled ·derived, so you won't mistake them for in-game values.", color: "var(--soft)"}
       ].map(t => ({badge: t.badge, text: t.text, badgeStyle: "display:inline-block;padding:3px 8px;border:1px solid " + t.color + ";font-family:" + MONO + ";font-size:10px;letter-spacing:0.1em;color:" + t.color}))
     };
   }
