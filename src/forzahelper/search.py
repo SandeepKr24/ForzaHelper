@@ -1,6 +1,6 @@
 """Deterministic query builder.
 
-Rules this module enforces (doc sections 13 and 23):
+Rules this module enforces:
   * user/LLM values only ever reach Postgres as bound parameters;
   * column and sort names come from fixed whitelists in this file, so no
     caller -- human or model -- can name a column that is not listed here;
@@ -197,9 +197,8 @@ def build_where(filters: CarFilters) -> tuple[list[str], dict[str, Any]]:
 def build_order_by(sort: Sort, filters: CarFilters) -> str:
     """Build ORDER BY from whitelisted columns only.
 
-    "relevance" implements the ranking in doc section 14: distance from the
-    requested horsepower first, then closeness to the budget ceiling without
-    exceeding it, then PI.
+    "relevance" ranks by distance from the requested horsepower first, then
+    closeness to the budget ceiling without exceeding it, then PI.
 
     With group_by_game the game's display order comes first, so each game's
     cars stay together (FH6, then FH5, then FH4) and the sort applies within
@@ -422,7 +421,7 @@ def filter_metadata(
     """Distinct categorical values and numeric bounds, for GET /api/filters.
 
     Values are read from the database, so nothing here hard-codes a PI class or
-    drivetrain list (doc section 5). They cover the selected `games` only, so a
+    drivetrain list. They cover the selected `games` only, so a
     dropdown never offers a make the selection does not have.
     """
     key = _games_key(games)
@@ -561,7 +560,7 @@ def unknown_filter_values(
     A request naming something the dataset has never heard of -- "Indian cars"
     -- must not come back as though it were satisfied. The extractor is told to
     keep such values rather than drop them, and this is the check that does not
-    depend on the model obeying (doc section 23 rule 10).
+    depend on the model obeying.
     """
     try:
         vocabulary = filter_metadata(settings, filters.games)["categorical"]

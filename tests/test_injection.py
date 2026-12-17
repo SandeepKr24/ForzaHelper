@@ -1,4 +1,4 @@
-"""SQL injection attempts, per doc section 24.
+"""SQL injection attempts.
 
 The guarantee is not "the string is escaped" but "the string is never SQL": it
 arrives as a bound parameter, so it can only ever be compared as a value.

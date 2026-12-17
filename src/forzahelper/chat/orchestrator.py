@@ -1,13 +1,13 @@
 """Chat orchestration.
 
-A thin layer over the deterministic search (doc section 25). The order is fixed:
+A thin layer over the deterministic search. The order is fixed:
 
     message -> extract -> validate -> apply tolerance -> SQL -> rank
             -> relax if empty -> structured response
 
 The prose in `message` is a summary of what the structured fields already say.
 The frontend renders `filters`, `results` and `interpretations`; it must never
-need to parse the prose to know what matched (doc section 6).
+need to parse the prose to know what matched.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from ..search import describe_unknown, search_cars, unknown_filter_values
 from .extraction import ConstraintExtractor, approximate_ranges, get_extractor
 
 # Words that imply a threshold the user has not actually given. Rather than
-# invent a number, the assistant says what it needs (doc section 15).
+# invent a number, the assistant says what it needs.
 _VAGUE_TERMS = {
     "cheap": "a maximum price in CR",
     "affordable": "a maximum price in CR",

@@ -396,7 +396,7 @@ def test_filter_metadata_is_one_query():
 # ------------------------------------------------- values absent from the data
 #
 # A request naming something the dataset has never heard of must not come back
-# as though it were satisfied (doc section 23 rule 10).
+# as though it were satisfied.
 
 
 def test_unknown_values_are_detected():

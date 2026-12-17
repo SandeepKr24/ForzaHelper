@@ -1,8 +1,7 @@
 """FastAPI application.
 
-Endpoint contracts follow doc section 22 and the integration doc section 5.
-Errors use the single shape from integration doc section 10, and stack traces
-are never returned to the client.
+Errors always use a single shape, and stack traces are never returned to the
+client.
 """
 
 from __future__ import annotations

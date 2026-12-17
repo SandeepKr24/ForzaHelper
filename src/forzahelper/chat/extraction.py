@@ -2,7 +2,7 @@
 
 The extractor is the only place an LLM is involved in deciding *what* to search
 for, and its output is validated by Pydantic before anything touches the
-database. It never emits SQL (doc sections 10 and 23).
+database. It never emits SQL.
 
 Two implementations share one interface:
 
@@ -250,8 +250,7 @@ class RuleBasedExtractor:
     """Deterministic parser for the common request shapes.
 
     Returns a *delta* merged onto the current filters, so follow-up turns such
-    as "only Japanese cars" narrow the existing search rather than replacing it
-    (doc section 17).
+    as "only Japanese cars" narrow the existing search rather than replacing it.
     """
 
     _RESET_PATTERN = re.compile(

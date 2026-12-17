@@ -25,13 +25,13 @@ def test_doc_example_request(extractor):
     assert filters.price_cr_max == 90000
     assert filters.drivetrain == ["AWD"]
     assert filters.horsepower_target == 450
-    # "around" must not become an exact match (doc section 12).
+    # "around" must not become an exact match.
     assert filters.horsepower_min is None
     assert filters.horsepower_max is None
 
 
 def test_follow_up_narrows_rather_than_replaces(extractor):
-    """Doc section 17: the second message modifies the existing constraints."""
+    """The second message modifies the existing constraints."""
     first = extractor.extract("Find AWD cars under 100k with around 500 hp.", CarFilters())
     second = extractor.extract("What about only Japanese cars?", first)
 
@@ -50,7 +50,7 @@ def test_reset_clears_previous_constraints(extractor):
 
 
 def test_vague_words_do_not_invent_thresholds(extractor):
-    """Doc section 15: never silently assume a CR value."""
+    """Never silently assume a CR value."""
     filters = extractor.extract("something cheap and fast", CarFilters())
     assert filters.active() == {}
 

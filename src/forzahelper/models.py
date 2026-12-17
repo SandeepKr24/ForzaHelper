@@ -53,7 +53,7 @@ class CarFilters(BaseModel):
     """Structured constraints. Every field is optional; None means unconstrained.
 
     Categorical lists are matched case-insensitively against the values actually
-    present in the database -- no enum is hard-coded here, per doc section 5.
+    present in the database -- no enum is hard-coded here.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -193,7 +193,7 @@ class EngineSwap(BaseModel):
 
 
 class CarResult(BaseModel):
-    """One car row. Mirrors the CarResult shape in doc section 9."""
+    """One car row, as returned by the API."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -239,7 +239,7 @@ class CarResult(BaseModel):
 class RelaxedResultSet(BaseModel):
     """Alternatives offered when the exact search found nothing.
 
-    Always labelled, never substituted silently (doc section 16).
+    Always labelled, never substituted silently.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -275,11 +275,10 @@ class SearchResponse(BaseModel):
 
 
 class ConversationState(BaseModel):
-    """Structured state carried between turns (doc section 17).
+    """Structured state carried between turns.
 
     Only the normalised constraints and the ids last shown are kept -- no
-    transcript, per doc section 17's instruction not to store unnecessary
-    conversational data.
+    transcript, so no unnecessary conversational data is stored.
     """
 
     model_config = ConfigDict(extra="forbid")

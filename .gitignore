@@ -1,100 +1,67 @@
 # ---------------------------------------------------------------------------
 # Secrets
 # ---------------------------------------------------------------------------
+# Every env file except .env.example, which lists the keys without values.
 .env
-.env.local
-.env.*.local
-*.pem
-*.key
-# Any other env variant (.env.production, .env.development, ...).
 .env.*
 !.env.example
+*.pem
+*.key
 
-# .env.example is intentionally NOT ignored - it documents the required keys
-# without containing any values.
+# ---------------------------------------------------------------------------
+# Local-only project files
+# ---------------------------------------------------------------------------
+# Source spreadsheets. The data lives in Supabase; only tools/build_games_sql.py
+# reads them.
+carlist/
+*.xlsx
 
 # Source artwork for the logo. The site serves the cropped copies in ui/icons/,
-# which must stay tracked -- hence the leading slash, which limits this to the
-# root folder.
+# which stay tracked; the leading slash limits this to the root folder.
 /icons/
 
-# Local verification harnesses (Playwright / OpenTelemetry). Useful to keep,
-# but they are developer scratch tooling, not part of the deployment.
+# Developer tools (tracing, Playwright checks) and their output. Only the
+# script that builds the database SQL is published.
 tools/*
 !tools/build_games_sql.py
+test-results/
+playwright-report/
+node_modules/
 
-# ---------------------------------------------------------------------------
-# Internal docs and notes (not for GitHub)
-# ---------------------------------------------------------------------------
-JOURNAL.md
-# Source spreadsheet. The data lives in Supabase; nothing in the app reads this.
-*.xlsx
-# Per-game source spreadsheets.
-carlist/
-02_claude_code_fh6_datastore_chatbot.md
-03_claude_integration_fh6.md
+# Notes kept beside the code. Only the root README is published.
 db/DB_CHANGES.md
-
-# Every README, at any depth.
-README.md
-**/README.md
-readme.md
-**/readme.md
-README.*
 **/README.*
-# Except the root README, which is the project's public description.
+**/readme.*
 !/README.md
 
 # ---------------------------------------------------------------------------
 # Python
 # ---------------------------------------------------------------------------
-.venv/
 .venv*/
 venv/
 env/
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
 
-# Build artifacts (uv_build / setuptools)
+# Build output
 build/
 dist/
 *.egg-info/
-*.egg
-wheels/
 
 # Test and lint caches
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-.tox/
-.nox/
 .coverage
 .coverage.*
 htmlcov/
 coverage.xml
-.hypothesis/
 
 # ---------------------------------------------------------------------------
-# Vercel
+# Tools, editors and OS
 # ---------------------------------------------------------------------------
-.vercel/
 .vercel
-
-# Node, in case the frontend grows a build step
-node_modules/
-.next/
-.turbo/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# ---------------------------------------------------------------------------
-# Editors and OS
-# ---------------------------------------------------------------------------
+.claude/
 .vscode/
 .idea/
 *.swp
@@ -105,19 +72,10 @@ Thumbs.db
 desktop.ini
 
 # ---------------------------------------------------------------------------
-# Misc
+# Scratch
 # ---------------------------------------------------------------------------
 *.log
 *.bak
 *.tmp
 tmp/
 scratch/
-
-brag-output/
-.claude/
-# Lock file for the Claude Code skills in .claude/skills/, which is ignored.
-skills-lock.json
-
-# Playwright output from the harnesses in tools/
-test-results/
-playwright-report/

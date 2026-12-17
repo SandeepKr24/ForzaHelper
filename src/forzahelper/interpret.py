@@ -3,9 +3,9 @@
 Two jobs, both of which must be visible to the user rather than implicit:
 
   * turning a fuzzy target ("around 450 HP") into an explicit range, and saying
-    what range was used (doc section 12);
+    what range was used;
   * when an exact search returns nothing, proposing labelled alternatives
-    instead of quietly loosening what was asked (doc section 16).
+    instead of quietly loosening what was asked.
 """
 
 from __future__ import annotations
