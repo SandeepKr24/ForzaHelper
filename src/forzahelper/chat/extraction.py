@@ -93,6 +93,96 @@ _TORQUE_UNIT = r"(lb[- ]?ft|ft[- ]?lbs?|lbs?[- ]?ft|nm|newton[- ]?met(?:er|re)s?
 # "lb" in "lb-ft" is torque, not weight.
 _WEIGHT_UNIT = r"(kg|kgs|kilos?|kilograms?|lbs?|pounds?)\b(?![- ]?ft)"
 
+# Words that make a number a lower bound, an upper bound or a rough target,
+# before it ("minimum of 250 hp") or after it ("250 hp or more"). "no more
+# than" is an upper bound, so "more than" must not match inside it.
+_LOWER = (
+    r"(?:at\s+least|no\s+less\s+than|not\s+less\s+than|(?<!no\s)(?<!not\s)more\s+than"
+    r"|over|above|min(?:imum)?(?:\s+of)?|>=?)"
+)
+_UPPER = (
+    r"(?:at\s+most|no\s+more\s+than|not\s+more\s+than|(?<!no\s)(?<!not\s)less\s+than"
+    r"|under|below|max(?:imum)?(?:\s+of)?|up\s+to|<=?)"
+)
+_APPROX = r"(?:around|about|roughly|approx(?:imately)?|near|close\s+to|~)"
+_LOWER_AFTER = r"(?:\+|or\s+more|or\s+above|or\s+over|min(?:imum)?\b|at\s+least)"
+_UPPER_AFTER = r"(?:or\s+less|or\s+under|or\s+below|max(?:imum)?\b|at\s+most)"
+
+
+def _bounded(text: str, unit: str) -> dict[str, tuple[float, str] | None]:
+    """The lower bound, upper bound and rough target given for one quantity.
+
+    `unit` must capture the unit word, so a value can be converted by it. Each
+    entry is (number, unit) or None.
+    """
+
+    def find(*patterns: str) -> tuple[float, str] | None:
+        for pattern in patterns:
+            m = re.search(pattern, text)
+            if m:
+                return float(m.group(1).replace(",", "")), m.group(2)
+        return None
+
+    return {
+        "low": find(
+            rf"{_LOWER}\s*{_NUMBER}\s*{unit}",
+            rf"{_NUMBER}\s*\+\s*{unit}",
+            rf"{_NUMBER}\s*{unit}\s*{_LOWER_AFTER}",
+        ),
+        "high": find(
+            rf"{_UPPER}\s*{_NUMBER}\s*{unit}",
+            rf"{_NUMBER}\s*{unit}\s*{_UPPER_AFTER}",
+        ),
+        "approx": find(rf"{_APPROX}\s*{_NUMBER}\s*{unit}"),
+    }
+
+
+def _to_lb(value: float, unit: str) -> float:
+    return value / _KG_PER_LB if unit.startswith("k") else value
+
+
+def _to_lbft(value: float, unit: str) -> float:
+    return value / _NM_PER_LBFT if unit.startswith(("nm", "newton")) else value
+
+
+def approximate_ranges(
+    message: str, settings: Settings | None = None, bare: bool = False
+) -> tuple[dict[str, int], list[str]]:
+    """"Around 1000 kg" and "about 400 lb-ft" as explicit ranges, with a note
+    saying which range was used.
+
+    Horsepower has its own target field, widened downstream; weight and torque
+    do not, so their band is applied here, with the same tolerance. The model
+    extractor applies this too, so a rough weight means the same range however
+    the message was read. With `bare`, a plain "1200 kg" counts as a rough
+    target as well (the rule-based reading; the model judges that itself).
+    """
+    settings = settings or get_settings()
+    pct = settings.default_tolerance_pct
+    text = message.lower()
+    update: dict[str, int] = {}
+    notes: list[str] = []
+    for key, unit, to_base, base_unit in (
+        ("weight_lb", _WEIGHT_UNIT, _to_lb, "lb"),
+        ("torque_lbft", _TORQUE_UNIT, _to_lbft, "lb-ft"),
+    ):
+        found = _bounded(text, unit)["approx"]
+        if not found and bare:
+            m = re.search(rf"{_NUMBER}\s*{unit}", text)
+            found = (float(m.group(1).replace(",", "")), m.group(2)) if m else None
+        if not found:
+            continue
+        value, written = found
+        low_w, high_w = value * (1 - pct), value * (1 + pct)
+        update[f"{key}_min"] = int(to_base(low_w, written))
+        update[f"{key}_max"] = -int(-to_base(high_w, written) // 1)
+        shown = "kg" if written.startswith("k") else "Nm" if written.startswith(("nm", "newton")) else base_unit
+        notes.append(
+            f"Around {value:,.0f} {shown} was interpreted as {low_w:,.0f}-{high_w:,.0f} "
+            f"{shown} (+/-{round(pct * 100)}%)."
+        )
+    return update, notes
+
 
 def explicit_ranges(message: str) -> dict[str, int | None]:
     """Explicit numeric ranges, read exactly:
@@ -178,60 +268,67 @@ class RuleBasedExtractor:
 
         m = re.search(
             r"(?:under|below|less than|cheaper than|max(?:imum)?|up to|within)\s*"
-            r"(?:cr\s*)?\$?([\d,.]+)\s*([km])?\b" + _UNIT_AHEAD,
+            # The whole number, never a prefix of it: "under 2,500 lb" must
+            # not read as a price of 2.
+            r"(?:cr\s*)?\$?([\d,.]*\d)(?![\d,.])\s*([km])?\b" + _UNIT_AHEAD,
             text,
         )
         if m:
             update["price_cr_max"] = _parse_amount(m.group(1), m.group(2))
         m = re.search(
             r"(?:over|above|more than|at least|min(?:imum)?)\s*(?:cr\s*)?\$?"
-            r"([\d,.]+)\s*([km])?\s*(?:cr|credits?)\b",
+            r"([\d,.]*\d)(?![\d,.])\s*([km])?\s*(?:cr|credits?)\b",
             text,
         )
         if m:
             update["price_cr_min"] = _parse_amount(m.group(1), m.group(2))
 
-        m = re.search(
-            r"(?:around|about|roughly|approx(?:imately)?|near|~)\s*([\d,.]+)\s*"
-            r"([km])?\s*(?:hp|horsepower|bhp)",
-            text,
-        )
-        if m:
-            update["horsepower_target"] = _parse_amount(m.group(1), m.group(2))
+        # --- power, weight, torque ---------------------------------------
+        # A bound ("minimum of 250 hp", "under 1200 kg") or a rough target
+        # ("around 500 hp"); a plain "500 hp" is a target too. Each quantity is
+        # read on its own, so one sentence can constrain all three.
+        hp = _bounded(text, r"(hp|horsepower|bhp)\b")
+        if hp["low"] or hp["high"]:
+            if hp["low"]:
+                update["horsepower_min"] = int(hp["low"][0])
+            if hp["high"]:
+                update["horsepower_max"] = -int(-hp["high"][0] // 1)
+        elif hp["approx"]:
+            update["horsepower_target"] = int(hp["approx"][0])
         else:
-            m = re.search(
-                r"(?:between)\s*([\d,.]+)\s*(?:and|-|to)\s*([\d,.]+)\s*"
-                r"(?:hp|horsepower|bhp)",
-                text,
-            )
+            m = re.search(rf"{_NUMBER}\s*(?:hp|horsepower|bhp)\b", text)
             if m:
-                update["horsepower_min"] = _parse_amount(m.group(1), None)
-                update["horsepower_max"] = _parse_amount(m.group(2), None)
-            else:
-                m = re.search(
-                    r"(?:at least|over|above|more than|min(?:imum)?)\s*([\d,.]+)\s*"
-                    r"([km])?\s*(?:hp|horsepower|bhp)",
-                    text,
-                )
-                if m:
-                    update["horsepower_min"] = _parse_amount(m.group(1), m.group(2))
-                m = re.search(
-                    r"(?:under|below|less than|max(?:imum)?)\s*([\d,.]+)\s*"
-                    r"([km])?\s*(?:hp|horsepower|bhp)",
-                    text,
-                )
-                if m:
-                    update["horsepower_max"] = _parse_amount(m.group(1), m.group(2))
+                update["horsepower_target"] = int(float(m.group(1).replace(",", "")))
+
+        approx, _ = approximate_ranges(message, bare=True)
+        update.update(approx)
+        for key, unit, to_base in (
+            ("weight_lb", _WEIGHT_UNIT, _to_lb),
+            ("torque_lbft", _TORQUE_UNIT, _to_lbft),
+        ):
+            found = _bounded(text, unit)
+            if not (found["low"] or found["high"]):
+                continue
+            # A stated bound wins over a rough target: the band is dropped and
+            # only the bounds given are kept.
+            update.pop(f"{key}_min", None)
+            update.pop(f"{key}_max", None)
+            if found["low"]:
+                update[f"{key}_min"] = int(to_base(*found["low"]))
+            if found["high"]:
+                update[f"{key}_max"] = -int(-to_base(*found["high"]) // 1)
 
         # --- year --------------------------------------------------------
+        # Four digits starting 19 or 20 and not followed by a unit, so "up to
+        # 1000 kg" is a weight, never a year.
         m = re.search(
-            r"\b(?:from|after|since|newer than|built)?\s*(\d{4})\s*"
-            r"(?:or later|or newer|\+|onwards?)\b",
+            r"\b(?:from|after|since|newer than|built)?\s*((?:19|20)\d{2})\s*"
+            r"(?:or later|or newer|\+|onwards?)\b" + _UNIT_AHEAD,
             text,
         )
         if m:
             update["year_min"] = int(m.group(1))
-        m = re.search(r"\b(?:before|older than|up to|until)\s*(\d{4})\b", text)
+        m = re.search(r"\b(?:before|older than|up to|until)\s*((?:19|20)\d{2})\b" + _UNIT_AHEAD, text)
         if m:
             update["year_max"] = int(m.group(1))
         m = re.search(r"\bbetween\s*(\d{4})\s*(?:and|-|to)\s*(\d{4})\b" + _UNIT_AHEAD, text)
@@ -290,9 +387,18 @@ Rules:
 - Torque filters are in lb-ft (torque_lbft_min/max). Convert newton metres
   to lb-ft (1 lb-ft = 1.35582 Nm).
 - "450-550 hp" is an explicit range: horsepower_min 450, horsepower_max 550.
+- "Minimum of 250 hp and max 500 hp", "at least 250 hp", "no more than 500
+  hp": horsepower_min / horsepower_max. The same wording applies to weight and
+  torque.
+- "Around 1000 kg" / "about 400 lb-ft": a band of +/-10% around the value,
+  converted to the stored unit (1000 kg -> weight_lb_min 1984, weight_lb_max
+  2426).
 - Map nationalities to the country values listed below (e.g. "Japanese" ->
-  "Japan"), and drivetrain words to the drivetrain values ("all wheel drive"
-  -> "AWD").
+  "Japan", "American" -> "USA"), and drivetrain words to the drivetrain values
+  ("all wheel drive" -> "AWD").
+- Several values joined by "or", "and", commas or slashes are ALL kept, as a
+  list: "American or Japanese AWD or RWD cars" -> country ["USA", "Japan"],
+  drivetrain ["AWD", "RWD"]. Never keep only the first.
 - Vague words such as "cheap", "fast" or "good" have no numeric meaning. Do NOT
   guess a threshold for them -- leave the relevant field null.
 - If the user names a country, make, type or class that is NOT in the lists
@@ -389,9 +495,15 @@ class LangChainExtractor:
             filters = CarFilters.model_validate(
                 result if isinstance(result, dict) else result.model_dump()
             )
-            # Explicit ranges are parsed exactly, whatever the model made of them.
-            ranges = explicit_ranges(message)
-            return filters.model_copy(update=ranges) if ranges else filters
+            # Rough weights and torques get the standard band, and explicit
+            # ranges are parsed exactly, whatever the model made of them.
+            approx, _ = approximate_ranges(message, self.settings)
+            ranges = {**approx, **explicit_ranges(message)}
+            if not ranges:
+                return filters
+            # Re-validated, so a band that crosses a bound the model kept from
+            # an earlier turn fails here and falls back instead of later.
+            return CarFilters.model_validate({**filters.model_dump(), **ranges})
         except Exception:
             logger.warning(
                 "LLM constraint extraction failed; using rule-based fallback",

@@ -349,3 +349,53 @@ def test_model_path_applies_explicit_ranges_itself(monkeypatch):
     assert filters.drivetrain == ["RWD"]
     assert (filters.weight_lb_min, filters.weight_lb_max) == (2380, 2911)
     assert (filters.horsepower_min, filters.horsepower_max, filters.horsepower_target) == (450, 550, None)
+
+
+def test_compound_request_keeps_every_value_and_bound(extractor):
+    """Several countries and drivetrains, both power bounds and a rough weight."""
+    filters = extractor.extract(
+        "American or Japanese AWD or RWD cars with minimum of 250 hp and max "
+        "500 hp weighing around 1000 kg",
+        CarFilters(),
+    )
+    assert sorted(filters.country) == ["Japan", "USA"]
+    assert filters.drivetrain == ["AWD", "RWD"]
+    assert (filters.horsepower_min, filters.horsepower_max) == (250, 500)
+    assert filters.horsepower_target is None
+    # 900-1100 kg, in pounds and rounded outwards.
+    assert (filters.weight_lb_min, filters.weight_lb_max) == (1984, 2426)
+    assert filters.price_cr_max is None and filters.year_max is None
+
+
+@pytest.mark.parametrize(
+    "message, expected",
+    [
+        ("no more than 400 hp, at least 300 hp", {"horsepower_min": 300, "horsepower_max": 400}),
+        ("400+ hp", {"horsepower_min": 400, "horsepower_max": None}),
+        ("300 hp or more", {"horsepower_min": 300}),
+        ("under 1200 kg", {"weight_lb_min": None, "weight_lb_max": 2646}),
+        ("up to 1000 kg", {"weight_lb_max": 2205, "year_max": None}),
+        ("at least 2,000 lb", {"weight_lb_min": 2000, "price_cr_min": None}),
+        ("under 2,500 lb", {"weight_lb_max": 2500, "price_cr_max": None}),
+        ("over 500 nm", {"torque_lbft_min": 368}),
+        ("about 400 lb-ft", {"torque_lbft_min": 360, "torque_lbft_max": 441}),
+        ("1200 kg", {"weight_lb_min": 2380, "weight_lb_max": 2911}),
+        ("around 1000 kg but under 1050 kg", {"weight_lb_min": None, "weight_lb_max": 2315}),
+    ],
+)
+def test_bounds_and_rough_targets(extractor, message, expected):
+    filters = extractor.extract(message, CarFilters())
+    for field, value in expected.items():
+        assert getattr(filters, field) == value, field
+
+
+def test_model_path_bands_a_rough_weight(monkeypatch):
+    """"Around 1000 kg" means the same +/-10% band whatever the model returned."""
+    extractor = LangChainExtractor(Settings(llm_model="fake"))
+    monkeypatch.setattr(extractor, "_vocabulary", lambda: "")
+    extractor._model = _BrokenModel(
+        {"country": ["USA", "Japan"], "weight_lb_min": 2094, "weight_lb_max": 2315}
+    )
+    filters = extractor.extract("American or Japanese cars around 1000 kg", CarFilters())
+    assert filters.country == ["USA", "Japan"]
+    assert (filters.weight_lb_min, filters.weight_lb_max) == (1984, 2426)

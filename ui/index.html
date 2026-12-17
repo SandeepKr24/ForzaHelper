@@ -1547,7 +1547,13 @@ class Component extends DCLogic {
     const a = af || {};
     const first = (v) => Array.isArray(v) ? (v[0] || "") : (v || "");
     const str = (v) => v == null ? "" : String(v);
+    // Weight and torque arrive in lb and lb-ft; on metric they are shown in kg
+    // and Nm, rounded outwards so the range never shrinks.
+    const metric = this.metric();
+    const conv = (v, div, round) => v == null ? "" : String(metric ? round(Number(v) / div) : v);
     return Object.assign({}, EMPTY_F, {
+      wtMin: conv(a.weight_lb_min, LB_PER_KG, Math.floor), wtMax: conv(a.weight_lb_max, LB_PER_KG, Math.ceil),
+      tqMin: conv(a.torque_lbft_min, LBFT_PER_NM, Math.floor), tqMax: conv(a.torque_lbft_max, LBFT_PER_NM, Math.ceil),
       make: first(a.make), model: first(a.model), cls: listOf(a.pi_class),
       dt: listOf(a.drivetrain), type: first(a.car_type),
       country: listOf(a.country), rarity: listOf(a.rarity),

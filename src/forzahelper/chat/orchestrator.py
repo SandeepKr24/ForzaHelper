@@ -23,7 +23,7 @@ from ..models import (
     SearchRequest,
 )
 from ..search import describe_unknown, search_cars, unknown_filter_values
-from .extraction import ConstraintExtractor, get_extractor
+from .extraction import ConstraintExtractor, approximate_ranges, get_extractor
 
 # Words that imply a threshold the user has not actually given. Rather than
 # invent a number, the assistant says what it needs (doc section 15).
@@ -128,6 +128,13 @@ def chat(
 
     # 3. Turn fuzzy targets into explicit ranges, and say so.
     filters, interpretations = apply_tolerance(filters, settings)
+    #    Rough weights and torques were banded by the extractor; say so too,
+    #    as long as the band is what the search actually uses. (A plain
+    #    "1200 kg" is banded only by the rule-based reading; the check below
+    #    keeps the note off when the model read it some other way.)
+    banded, band_notes = approximate_ranges(request.message, settings, bare=True)
+    if banded and all(getattr(filters, k) == v for k, v in banded.items()):
+        interpretations += band_notes
     interpretations = switched + interpretations
 
     # 4. Deterministic search.
