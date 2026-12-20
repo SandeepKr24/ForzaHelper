@@ -31,6 +31,7 @@ window.createMap = ({ canvas, x: ax, y: ay, metric, onHover, onPick, onBox, onVi
   const pad = { l: 64, r: 24, t: 36, b: 52 };
   let all = [], match = new Set(), pick = null, hover = null, ranges = {};
   let W = 0, H = 0, pts = new Map(), lonely = null, anim = 0, drag = null, boxed = false;
+  let shown = false; // the car under the pointer was put there by show()
 
   const frac = (a, v) => (a.log ? Math.log(v / a.min) / Math.log(a.max / a.min) : (v - a.min) / (a.max - a.min));
   const unfrac = (a, t) => (a.log ? a.min * (a.max / a.min) ** t : a.min + t * (a.max - a.min));
@@ -209,7 +210,7 @@ window.createMap = ({ canvas, x: ax, y: ay, metric, onHover, onPick, onBox, onVi
     for (const p of pts.values()) if (isMatch(p) && inView(p)) { const q = (p.px - x) ** 2 + (p.py - y) ** 2; if (q < d) { d = q; best = p.c; } }
     return best;
   }
-  function point(c) { if (c !== hover) { hover = c; draw(); onHover(c); } }
+  function point(c) { if (c !== hover || shown) { shown = false; hover = c; draw(); onHover(c); } }
   // A mouse or pen draws a box or moves the map. One finger moves it once it
   // is zoomed in (before that it scrolls the page); two fingers pinch.
   const fingers = new Map();
@@ -298,6 +299,14 @@ window.createMap = ({ canvas, x: ax, y: ay, metric, onHover, onPick, onBox, onVi
     zoom: glideZoom,
     wholeMap: () => glideZoom(1 / MAX_ZOOM),
     setMode(next) { mode = next; canvas.style.cursor = next === 'move' ? 'grab' : 'crosshair'; onView({ zoomed: zoom > 1, mode }); },
+    // For the walkthrough: a dot that stands apart, near the middle, and a way to
+    // point at it as a mouse would.
+    spot() {
+      const mid = (p) => p.px > W * 0.25 && p.px < W * 0.65 && p.py > H * 0.3 && p.py < H * 0.8;
+      const p = lonely?.far.find(mid) || lonely?.far[0];
+      return p && { x: p.px, y: p.py, car: p.c };
+    },
+    show(car) { hover = car; shown = true; draw(); },
     offMap: (list) => list.filter((c) => !onMap(c)).length,
     destroy() { cancelAnimationFrame(anim); clearTimeout(settle); size.disconnect(); off.abort(); },
   };

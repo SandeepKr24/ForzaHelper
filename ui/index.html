@@ -231,7 +231,17 @@
           </div>
           <div class="hero__acts">
             <button type="button" class="btn btn--primary" onClick="{{ seeCars }}">{{ seeCarsLabel }}</button>
-            <button type="button" class="btn" onClick="{{ toggleMap }}" aria-expanded="{{ mapExpanded }}">{{ mapLabel }}</button>
+            <div class="guide">
+              <button type="button" class="{{ mapBtnCls }}" id="fh6-show-map" onClick="{{ toggleMap }}" aria-expanded="{{ mapExpanded }}">{{ mapLabel }}</button>
+              <sc-if value="{{ mapInvite }}" hint-placeholder-val="{{ false }}">
+                <div class="nudge" role="note">
+                  <p><b>See every car at once.</b></p>
+                  <p>Press Show the map and we'll walk you through it.</p>
+                  <button type="button" class="link" onClick="{{ noMapInvite }}">Not now</button>
+                  <svg class="nudge__arrow" viewBox="0 0 72 64" aria-hidden="true"><path d="M0 14C30 10 54 22 58 54M46 44L58 56L68 42"></path></svg>
+                </div>
+              </sc-if>
+            </div>
             <button type="button" class="btn" onClick="{{ clearFilters }}" disabled="{{ nothingToClear }}">Clear filters</button>
             <div class="starts">
               <button type="button" class="btn" id="fh6-starts" onClick="{{ toggleStarts }}" aria-expanded="{{ startsExpanded }}">Start with one of these</button>
@@ -260,12 +270,12 @@
             <div class="map__head">
               <div><h2>The map.</h2><p class="lead" role="status">{{ mapNote }}</p></div>
               <div class="tools">
-                <label>Across
+                <label class="{{ axesCls }}">Across
                   <select class="field" value="{{ mapX }}" onChange="{{ onMapX }}">
                     <sc-for list="{{ mapAxes }}" as="o" hint-placeholder-count="5"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
                   </select>
                 </label>
-                <label>Up
+                <label class="{{ axesCls }}">Up
                   <select class="field" value="{{ mapY }}" onChange="{{ onMapY }}">
                     <sc-for list="{{ mapAxes }}" as="o" hint-placeholder-count="5"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
                   </select>
@@ -277,19 +287,33 @@
               </div>
             </div>
             <div class="map__well">
-              <div class="map__stage">
+              <div class="map__stage" id="fh6-map-stage">
+                <sc-if value="{{ tour }}" hint-placeholder-val="{{ false }}">
+                  <div class="tour" role="group" aria-label="How the map works">
+                    <div role="status"><p><b>{{ tour.title }}</b> <span class="tour__at">{{ tour.at }}</span></p><p>{{ tour.text }}</p></div>
+                    <div class="tour__acts">
+                      <button type="button" class="link" onClick="{{ tour.end }}">{{ tour.endLabel }}</button>
+                      <button type="button" class="{{ tour.nextCls }}" onClick="{{ tour.next }}">{{ tour.nextLabel }}</button>
+                    </div>
+                  </div>
+                </sc-if>
                 <div class="map__bar">
                   <div class="toggles toggles--joined" role="group" aria-label="What a drag does">
                     <button type="button" class="toggle" onClick="{{ mapBoxMode }}" aria-pressed="{{ mapIsBox }}" title="Drag a box to filter the cars inside it">Select</button>
                     <button type="button" class="toggle" onClick="{{ mapMoveMode }}" aria-pressed="{{ mapIsMove }}" disabled="{{ mapWhole }}" title="Drag to move around once zoomed in">Move</button>
                   </div>
-                  <div class="toggles" role="group" aria-label="Zoom">
+                  <sc-if value="{{ noTour }}" hint-placeholder-val="{{ true }}"><button type="button" class="toggle map__how" onClick="{{ startTour }}">How it works</button></sc-if>
+                  <div class="{{ zoomCls }}" role="group" aria-label="Zoom">
                     <button type="button" class="toggle map__zoom" onClick="{{ mapZoomIn }}" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10"></path></svg></button>
                     <button type="button" class="toggle map__zoom" onClick="{{ mapZoomOut }}" aria-label="Zoom out" title="Zoom out" disabled="{{ mapWhole }}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10"></path></svg></button>
                     <button type="button" class="toggle" onClick="{{ mapZoomReset }}" disabled="{{ mapWhole }}">Reset zoom</button>
                   </div>
                 </div>
-                <div class="map__plot"><canvas id="fh6-chart" role="img" aria-label="Scatter map of the cars. The table below lists the cars that match."></canvas></div>
+                <div class="map__plot"><canvas id="fh6-chart" role="img" aria-label="Scatter map of the cars. The table below lists the cars that match."></canvas>
+                  <sc-if value="{{ ghostOn }}" hint-placeholder-val="{{ false }}">
+                    <div class="{{ ghostCls }}" style="{{ ghostStyle }}" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 12h-8l-4 8z"></path></svg></div>
+                  </sc-if>
+                </div>
               </div>
               <aside class="map__car" aria-label="Chosen car">
                 <sc-if value="{{ mapCar }}" hint-placeholder-val="{{ false }}">
@@ -950,6 +974,20 @@ const drawThree = () => {
   return [0, 1, 2].map(() => left.splice(Math.floor(Math.random() * left.length), 1)[0]);
 };
 // The figures the map can plot. Each key is also a filter: hp is hpMin, hpMax.
+// The walkthrough of the map: what to try, and what to say once it was tried.
+// A step with touch: null is left out on phones, where a finger cannot draw a box.
+const TOUR = [
+  {id: "point", title: "Every dot is a car.", text: "Point at one to see its name and figures.", touch: "Tap one to see its name and figures.",
+    done: "There it is, with its figures in the panel beside the map. Click a dot to keep it there.", touchDone: "There it is. Its figures are under the map."},
+  {id: "zoom", title: "Get closer.", text: "Scroll over the map to zoom in, or use the plus button.", touch: "Pinch the map to zoom in, or use the plus button.",
+    done: "Now drag to move around. Reset zoom brings the whole map back."},
+  {id: "box", title: "Draw a box.", text: "Drag across an area to keep only the cars inside it.", touch: null,
+    done: "Only those cars are lit now, and the table below shows the same ones. Clear the box undoes it."},
+  {id: "axes", title: "Change the figures.", text: "Pick something else for Across or Up, such as Value or Year.",
+    done: "Every dot moved to its new place. Any two figures work."},
+  {id: "table", title: "That's the map.", text: "Filters, searches and the table all follow it, so start anywhere."}
+];
+const TOUR_SEEN = "fh6-map-tour";
 const MAP_AXES = [["hp","Power"],["price","Value"],["wt","Weight"],["pi","Performance Index"],["year","Year"]];
 
 class Component extends DCLogic {
@@ -961,6 +999,10 @@ class Component extends DCLogic {
     bounds: {pi: [100, 999]}, filtersOpen: false, qDraft: "", units: "imperial",
     ...NO_SUGGESTIONS, multiOpen: "", rangeDraft: {}, rangeTip: null,
     startsOpen: false, starts: [], mapOpen: false, mapZoomed: false, mapMode: "box", mapX: "wt", mapY: "hp", mapPick: null, mapHover: null, mapBase: null, mapMatch: null, mapError: false,
+    // The pointer to the map button: until it is answered, and never over a
+    // link that opens on results or another page.
+    mapInvite: (() => { try { return !location.search && !localStorage.getItem(TOUR_SEEN); } catch (e) { return false; } })(),
+    tour: -1, tourDone: false, ghost: null,
     games: DEFAULT_GAMES.slice(), groupByGame: true, gameCounts: {}, gameTotals: {}, cacheTick: 0,
     f: Object.assign({}, EMPTY_F)
   };
@@ -1207,6 +1249,7 @@ class Component extends DCLogic {
     if (this._multiClose) {
       window.removeEventListener("pointerdown", this._multiClose, true);
       window.removeEventListener("keydown", this._multiClose, true);
+      clearTimeout(this._showTimer);
     }
     if (this._map) this._map.destroy();
     if (this._onWheel) window.removeEventListener("wheel", this._onWheel);
@@ -1253,10 +1296,10 @@ class Component extends DCLogic {
       this._mapCanvas = canvas; this._mapUnits = s.units; this._mapDrawn = null;
       this._map = window.createMap({
         canvas, x: s.mapX, y: s.mapY, metric: this.metric(),
-        onHover: (c) => this.setState({mapHover: c}),
-        onPick: (c) => this.setState({mapPick: c, mapHover: null}),
-        onBox: (box) => this.boxFilters(box),
-        onView: ({zoomed, mode}) => this.setState({mapZoomed: zoomed, mapMode: mode})
+        onHover: (c) => { this.setState({mapHover: c}); if (c) this.tourDid("point"); },
+        onPick: (c) => { this.setState({mapPick: c, mapHover: null}); this.tourDid("point"); },
+        onBox: (box) => { this.boxFilters(box); this.tourDid("box"); },
+        onView: ({zoomed, mode}) => { this.setState({mapZoomed: zoomed, mapMode: mode}); if (zoomed) this.tourDid("zoom"); }
       });
       // A new map starts whole, whatever the last one showed.
       if (s.mapZoomed) this.setState({mapZoomed: false, mapMode: "box"});
@@ -1274,6 +1317,7 @@ class Component extends DCLogic {
       const lo = nn(s.f[k + "Min"]), hi = nn(s.f[k + "Max"]);
       if (lo != null || hi != null) ranges[k] = [lo, hi];
     });
+    if (s.tour === 0 && !s.tourDone && !this._showTimer) this.showDot();
     this._map.update({cars: cars.all, match: cars.match, chosen: this.mapChosen(), ranges, x: s.mapX, y: s.mapY});
     const note = this._map.offMap(cars.match);
     if (note !== s.mapOff) this.setState({mapOff: note});
@@ -1326,13 +1370,74 @@ class Component extends DCLogic {
   setAxis(which, key) {
     const other = which === "mapX" ? "mapY" : "mapX", s = this.state;
     this.setState(s[other] === key ? {[which]: key, [other]: s[which]} : {[which]: key});
+    this.tourDid("axes");
   }
 
   toggleMap = () => {
     const open = !this.state.mapOpen;
     this.setState({mapOpen: open, mapPick: null, mapHover: null, mapError: false});
-    if (open) this.jumpToTable("smooth", "fh6-map");
+    if (open && this.state.mapInvite) this.startTour();
+    else {
+      this.endTour();
+      if (open) this.jumpToTable("smooth", "fh6-map");
+    }
   };
+
+  // ---- the map's walkthrough ------------------------------------------------
+  // One step at a time above the map. Trying the thing marks its step done; the
+  // reader moves on with Next, so nothing changes under their hands.
+  tourSteps() {
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    return coarse ? TOUR.filter(t => t.touch !== null) : TOUR;
+  }
+
+  noMapInvite = () => {
+    try { localStorage.setItem(TOUR_SEEN, "1"); } catch (e) {}
+    this.setState({mapInvite: false});
+  };
+
+  startTour = () => { this.noMapInvite(); this.tourTo(0); };
+
+  endTour = () => {
+    clearTimeout(this._showTimer); this._showTimer = 0;
+    this.setState({tour: -1, tourDone: false, ghost: null});
+  };
+
+  tourTo(i) {
+    const step = this.tourSteps()[i];
+    if (!step) return this.endTour();
+    this.endTour();
+    this.setState({tour: i}, () => {
+      if (step.id === "point" && this._mapDrawn) this.showDot();
+    });
+    // A box is drawn on the whole map.
+    if (step.id === "box" && this._map && this.state.mapZoomed) this._map.wholeMap();
+    // On narrow screens the map and its two menus do not fit on one screen.
+    const narrow = matchMedia("(max-width: 70rem)").matches;
+    this.jumpToTable("smooth", narrow && step.id !== "axes" ? "fh6-map-stage" : "fh6-map");
+  }
+
+  tourDid(id) {
+    const s = this.state, step = this.tourSteps()[s.tour];
+    if (step && step.id === id && !s.tourDone) this.setState({tourDone: true, ghost: null});
+  }
+
+  // The first step's example: the ghost pointer travels to a dot that stands
+  // apart, and the map names it. Any real pointer takes over.
+  showDot() {
+    clearTimeout(this._showTimer);
+    const waiting = () => this._map && this.state.tour === 0 && !this.state.tourDone;
+    this._showTimer = setTimeout(() => {
+      const spot = waiting() && this._map.spot();
+      if (!spot) return;
+      this.setState({ghost: {x: spot.x, y: spot.y}});
+      this._showTimer = setTimeout(() => {
+        if (!waiting() || this.state.mapHover) return;
+        this._map.show(spot.car);
+        this.setState({mapHover: spot.car});
+      }, 1100);
+    }, 900);
+  }
 
   clearFilters = () => {
     this.setF(Object.assign({}, EMPTY_F));
@@ -2173,6 +2278,13 @@ class Component extends DCLogic {
     const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
     const inMap = ready ? this.mapCars() : null;
     const pinOn = !!pin && s.compare.includes(pin.id);
+
+    // The walkthrough's current step. Its ghost pointer shows the move until
+    // the reader has made it.
+    const steps = this.tourSteps(), step = s.mapOpen ? steps[s.tour] : null;
+    const last = !!step && s.tour === steps.length - 1;
+    const lit = (id, cls) => cls + (step && step.id === id && !s.tourDone ? " is-lit" : "");
+    const ghostOn = !!step && ready && !s.tourDone && (step.id === "point" ? !!s.ghost : step.id === "zoom" || step.id === "box");
     const axisKeys = [s.mapX, s.mapY].reduce((out, k) => out.concat([k + "Min", k + "Max"]), []);
 
     const chatCols = ["car","year","price","pi","cls","hp","tq","wt","dt"];
@@ -2236,6 +2348,20 @@ class Component extends DCLogic {
       seeCarsLabel: s.status === "error" ? "See the cars" : s.status === "loading" && !s.total ? "Looking" : !s.total ? "No car fits" : s.total === 1 ? "See the one car" : "See all " + num(s.total) + " cars",
       toggleMap: this.toggleMap, mapOpen: s.mapOpen, mapExpanded: String(s.mapOpen),
       mapLabel: s.mapError ? "Map failed, try again" : s.mapOpen ? "Hide the map" : "Show the map",
+      // Filters make the sentence longer, into the space the pointer uses.
+      mapInvite: s.mapInvite && !s.mapOpen && !chips.length, noMapInvite: this.noMapInvite,
+      mapBtnCls: s.mapInvite && !s.mapOpen && !chips.length ? "btn is-lit" : "btn",
+      noTour: !step, startTour: this.startTour,
+      tour: step && {
+        title: step.title, at: (s.tour + 1) + " of " + steps.length,
+        text: s.tourDone ? coarse && step.touchDone || step.done : coarse && step.touch || step.text,
+        next: () => last ? (this.endTour(), this.goCars()) : this.tourTo(s.tour + 1),
+        nextLabel: last ? "See the cars" : "Next", nextCls: "btn btn--small" + (s.tourDone || last ? " btn--primary" : ""),
+        end: this.endTour, endLabel: last ? "Stay on the map" : "Skip"
+      },
+      axesCls: lit("axes", "tools__axis"), zoomCls: lit("zoom", "toggles"),
+      ghostOn, ghostCls: "ghost ghost--" + (step ? step.id : ""),
+      ghostStyle: step && step.id === "point" && s.ghost ? "left:" + s.ghost.x + "px;top:" + s.ghost.y + "px" : "",
       clearFilters: this.clearFilters, nothingToClear: !chips.length,
       mapNote: !ready ? "Placing the cars." : num(inMap.match.length) + " of " + num(inMap.all.length) + " cars in magenta" +
         (s.mapOff ? ", " + num(s.mapOff) + " without these figures" : "") + ". " +
