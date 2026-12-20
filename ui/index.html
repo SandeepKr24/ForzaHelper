@@ -67,8 +67,10 @@
 <link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-dark-48.png" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-light-48.png" media="(prefers-color-scheme: light)">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-<!-- Same stylesheet the app loads; requested here too so the intro's text is
-     in its real font from the first frame. -->
+<!-- Loaded here rather than in the app, so the intro's text is in its real font
+     from the first frame. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="fh6-fonts" href="https://fonts.googleapis.com/css2?family=Montserrat+Alternates:wght@400;500;600;700&family=Bungee+Tint&family=Kumbh+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* Intro: a dark screen where the logo and name fade in, then drift into the
@@ -194,9 +196,6 @@
 </script>
 <x-dc>
 <helmet>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat+Alternates:wght@400;500;600;700&family=Bungee+Tint&family=Kumbh+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg:#0a0b0c; --panel:#0d0e0f; --input:#101112; --thead:#121314; --hover:#15171a; --badge:#17191b;
@@ -234,9 +233,8 @@
   }
   .fh6-title { font-family:'Bungee Tint','Montserrat Alternates',Helvetica,Arial,sans-serif; color:var(--accent); font-palette:--fh6-ink-dark; }
   [data-theme="light"] .fh6-title { font-palette:--fh6-ink-light; }
-  /* The About / Data page alone uses Kumbh Sans. Its elements carry inline
-     font-family styles, so the override needs !important to reach them. */
-  .fh6-about, .fh6-about * { font-family:'Kumbh Sans',Helvetica,Arial,sans-serif !important; }
+  /* The About / Data page alone uses Kumbh Sans. */
+  .fh6-about { font-family:'Kumbh Sans',Helvetica,Arial,sans-serif; }
   /* Header logo: one image per theme, only the matching one is shown. */
   .fh6-logo-light { display:none; }
   [data-theme="light"] .fh6-logo-dark { display:none; }
@@ -305,11 +303,8 @@
   @keyframes fh6pulse { 0% { opacity:.35; } 50% { opacity:1; } 100% { opacity:.35; } }
   button, select, a, tr, input { transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease; }
   button:active { transform: translateY(1px); }
-  /* The car detail view is two columns on a wide screen. Below that, the left
-     column's 280px minimum leaves the right one too narrow to hold anything, so
-     the two stack instead. */
-  /* A third column on the right holds the in-game stats; below 1100px it
-     moves under the left column. */
+  /* The car detail view has three columns on a wide screen. Below 1100px the
+     in-game stats move under the left column; below 760px all of them stack. */
   @media (max-width: 1100px) {
     .fh6-detail-cols { grid-template-columns: minmax(280px,1fr) minmax(0,1.5fr) !important; }
   }
@@ -328,15 +323,13 @@
        button padding fits it on one line instead of two. */
     header > div:last-child { gap:6px !important; }
     header > div:last-child > button { padding-left:9px !important; padding-right:9px !important; }
-    /* Montserrat Alternates runs wider than the monospace these were sized for. */
+    /* Montserrat Alternates runs wider than the monospace these were sized for;
+       without this the Car Finder button drops to a third row at 400px. */
     header > div:last-child button { letter-spacing:0 !important; }
     header [role=group] button { padding-left:8px !important; padding-right:8px !important; }
     /* The game selector takes a row of its own, centred. */
     header .fh6-games { order:3; margin:0 auto !important; }
-  }
-  /* About page contact tiles: two across leaves room for a full address on one
-     line (four across broke them mid-word); a phone stacks them. */
-  @media (max-width: 560px) {
+    /* About page contact tiles stack. */
     .fh6-contact { grid-template-columns:minmax(0,1fr) !important; }
     /* The search box shares its row with Filters on a phone, so a suggestion's
        year and type go under the name rather than squeezing in beside it. */
@@ -346,9 +339,6 @@
     header nav button { font-size:13px !important; }
     header > div:last-child { gap:4px !important; }
     header > div:last-child button { padding-left:7px !important; padding-right:7px !important; }
-    /* Montserrat Alternates is wider than the monospace these controls were
-       sized for; without this the Car Finder button drops to a third row. */
-    header > div:last-child button { letter-spacing:0 !important; }
     header [role=group] button { padding-left:6px !important; padding-right:6px !important; font-size:9px !important; }
     header > div:last-child > button[aria-label] { width:30px !important; }
     header > div:last-child > button { gap:5px !important; }
@@ -361,7 +351,7 @@
 
   <header style="position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:8px 20px;min-height:60px;background:var(--headerBg);backdrop-filter:blur(10px);border-bottom:1px solid var(--l2)">
     <div style="display:flex;align-items:center;gap:10px;min-width:0">
-      <a href="./" style="display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;font-weight:600;white-space:nowrap" style-hover="color:var(--accent)">
+      <a href="./" style="display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;font-weight:600;white-space:nowrap" style-hover="color:var(--accent)">
         <img class="fh6-logo-dark" src="icons/logo-dark.png" alt="" width="26" height="26" style="width:26px;height:26px;flex:0 0 auto">
         <img class="fh6-logo-light" src="icons/logo-light.png" alt="" width="26" height="26" style="width:26px;height:26px;flex:0 0 auto">
         Forza Helper
@@ -384,10 +374,10 @@
           <button class="fh6-flat" onClick="{{ u.onClick }}" style="{{ u.style }}">{{ u.label }}</button>
         </sc-for>
       </div>
-      <button onClick="{{ toggleTheme }}" aria-label="Toggle colour theme" style="width:34px;height:32px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--l3);color:var(--soft);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:13px;cursor:pointer" style-hover="border-color:var(--accent);color:var(--ink)">{{ themeGlyph }}</button>
+      <button onClick="{{ toggleTheme }}" aria-label="Toggle colour theme" style="width:34px;height:32px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--l3);color:var(--soft);font-size:13px;cursor:pointer" style-hover="border-color:var(--accent);color:var(--ink)">{{ themeGlyph }}</button>
       <button onClick="{{ goCompare }}" style="display:flex;align-items:center;gap:8px;flex:0 0 auto;white-space:nowrap;padding:7px 12px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:12px;letter-spacing:0.04em;cursor:pointer" style-hover="border-color:var(--accent)">
         Compare
-        <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--accent)">{{ compareCount }}</span>
+        <span style="font-size:11px;color:var(--accent)">{{ compareCount }}</span>
       </button>
       <button onClick="{{ goChat }}" style="flex:0 0 auto;white-space:nowrap;padding:8px 14px;background:var(--accent);border:1px solid var(--accent);color:var(--onAccent);font-size:12px;font-weight:600;letter-spacing:0.04em;cursor:pointer" style-hover="background:var(--accentHi)">Car Finder</button>
     </div>
@@ -398,7 +388,7 @@
 
       <section id="fh6-hero" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:calc(100vh - 60px);padding:60px 0 72px;border-bottom:1px solid var(--l1)">
         <div style="max-width:900px;width:100%">
-          <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--dim);margin-bottom:22px;animation:fh6rise .55s cubic-bezier(.2,.7,.3,1) both">Forza Horizon 6 · 5 · 4 · Car intelligence</div>
+          <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--dim);margin-bottom:22px;animation:fh6rise .55s cubic-bezier(.2,.7,.3,1) both">Forza Horizon 6 · 5 · 4 · Car intelligence</div>
           <h1 class="fh6-title" style="margin:0;font-size:clamp(42px,6.6vw,92px);line-height:0.94;font-weight:400;letter-spacing:0;text-wrap:balance;animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .07s both">Every car, every stat,<br>one query away.</h1>
           <p style="margin:26px auto 0;max-width:56ch;color:var(--muted);font-size:17px;text-wrap:pretty;animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .16s both">Filter the roster on stock specifications, compare upto 4 cars side by side, or describe what you want in English and let the Car Finder work its magic.</p>
           <div class="fh6-joined" style="display:flex;gap:0;margin:38px auto 0;max-width:720px;border:1px solid var(--l3);background:var(--input);animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .25s both">
@@ -407,17 +397,17 @@
           </div>
           <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px auto 0;max-width:720px;animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .34s both">
             <sc-for list="{{ examples }}" as="ex" hint-placeholder-count="3">
-              <button onClick="{{ ex.go }}" style="padding:5px 10px;background:transparent;border:1px dashed var(--l3);color:var(--dim);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;cursor:pointer" style-hover="color:var(--text);border-color:var(--l4)">{{ ex.label }}</button>
+              <button onClick="{{ ex.go }}" style="padding:5px 10px;background:transparent;border:1px dashed var(--l3);color:var(--dim);font-size:11px;cursor:pointer" style-hover="color:var(--text);border-color:var(--l4)">{{ ex.label }}</button>
             </sc-for>
           </div>
         </div>
-        <div style="margin-top:auto;padding-top:56px;font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--faint2);animation:fh6bob 2.4s ease-in-out 1s infinite">Scroll for the full roster ↓</div>
+        <div style="margin-top:auto;padding-top:56px;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--faint2);animation:fh6bob 2.4s ease-in-out 1s infinite">Scroll for the full roster ↓</div>
       </section>
 
       <div style="min-height:calc(100vh - 60px);display:flex;flex-direction:column">
       <section style="display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;padding:20px 0">
         <div style="position:relative;display:flex;align-items:center;gap:10px;flex:1;min-width:240px;padding:0 14px;background:var(--input);border:1px solid var(--l3)">
-          <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:13px;color:var(--faint2)">⌕</span>
+          <span style="font-size:13px;color:var(--faint2)">⌕</span>
           <input value="{{ tableQuery }}" onChange="{{ onTableQuery }}" onKeyDown="{{ onTableQueryKey }}" onFocus="{{ onTableQueryFocus }}" onBlur="{{ onTableQueryBlur }}" role="combobox" aria-autocomplete="list" aria-expanded="{{ suggestOpen }}" aria-controls="fh6-suggest" placeholder="Search make, model or car type" style="flex:1;min-width:0;padding:11px 0;background:transparent;border:0;color:var(--text);font-size:14px;outline:none" />
           <sc-if value="{{ hasTableQuery }}" hint-placeholder-val="{{ false }}">
             <button class="fh6-flat" onClick="{{ clearTableQuery }}" aria-label="Clear search" style="background:transparent;border:0;color:var(--dim);font-size:14px;cursor:pointer;padding:0" style-hover="color:var(--ink)">×</button>
@@ -438,7 +428,7 @@
         <button onClick="{{ toggleFilters }}" style="{{ filterBtnStyle }}" style-hover="border-color:var(--l4);color:var(--ink)">
           Filters
           <sc-if value="{{ hasFilterCount }}" hint-placeholder-val="{{ false }}">
-            <span style="display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;background:var(--accent);color:var(--onAccent);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;font-weight:600">{{ filterCount }}</span>
+            <span style="display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;background:var(--accent);color:var(--onAccent);font-size:10px;font-weight:600">{{ filterCount }}</span>
           </sc-if>
           <span style="{{ filterCaretStyle }}">▾</span>
         </button>
@@ -454,7 +444,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px">
             <sc-for list="{{ selectFilters }}" as="f" hint-placeholder-count="7">
               <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
-                <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">{{ f.label }}</span>
+                <span style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">{{ f.label }}</span>
                 <sc-if value="{{ f.single }}" hint-placeholder-val="{{ true }}">
                   <select value="{{ f.value }}" onChange="{{ f.onChange }}" aria-label="{{ f.label }}" style="width:100%;padding:9px 10px;background:var(--input);border:1px solid var(--l3);color:var(--text);font-size:13px;outline:none">
                     <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
@@ -492,7 +482,7 @@
             <sc-for list="{{ sliderFilters }}" as="sl" hint-placeholder-count="5">
               <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
                 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
-                  <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">{{ sl.label }}</span>
+                  <span style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">{{ sl.label }}</span>
                   <span style="{{ sl.readoutStyle }}">{{ sl.readout }}</span>
                 </div>
                 <div style="position:relative;height:24px">
@@ -532,21 +522,21 @@
       <sc-if value="{{ chipsVisible }}" hint-placeholder-val="{{ false }}">
         <section style="display:flex;flex-wrap:wrap;gap:6px;padding-bottom:14px">
           <sc-for list="{{ activeChips }}" as="chip" hint-placeholder-count="2">
-            <button onClick="{{ chip.clear }}" style="animation:fh6in .22s ease both;display:flex;align-items:center;gap:8px;padding:5px 9px;background:rgba(232,98,42,0.12);border:1px solid rgba(232,98,42,0.4);color:var(--accentSoft);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;cursor:pointer">{{ chip.label }} <span style="color:var(--accent)">×</span></button>
+            <button onClick="{{ chip.clear }}" style="animation:fh6in .22s ease both;display:flex;align-items:center;gap:8px;padding:5px 9px;background:rgba(232,98,42,0.12);border:1px solid rgba(232,98,42,0.4);color:var(--accentSoft);font-size:11px;cursor:pointer">{{ chip.label }} <span style="color:var(--accent)">×</span></button>
           </sc-for>
         </section>
       </sc-if>
 
       <section style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;padding-bottom:10px">
-        <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--dim)">{{ resultSummary }}</div>
-        <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--faint2)">*Stock values only</div>
+        <div style="font-size:12px;color:var(--dim)">{{ resultSummary }}</div>
+        <div style="font-size:11px;color:var(--faint2)">*Stock values only</div>
         <sc-if value="{{ hasPiNote }}" hint-placeholder-val="{{ false }}">
           <div style="flex-basis:100%;font-size:12px;color:var(--warn)">{{ piNote }}</div>
         </sc-if>
       </section>
 
       <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
-        <div style="padding:40px;border:1px solid var(--l2);background:var(--panel);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--dim);animation:fh6pulse 1.4s ease-in-out infinite">{{ loadingLabel }}</div>
+        <div style="padding:40px;border:1px solid var(--l2);background:var(--panel);font-size:12px;color:var(--dim);animation:fh6pulse 1.4s ease-in-out infinite">{{ loadingLabel }}</div>
       </sc-if>
 
       <sc-if value="{{ hasResults }}" hint-placeholder-val="{{ false }}">
@@ -555,7 +545,7 @@
             <caption style="text-align:left;padding:0;height:0;overflow:hidden;position:absolute;clip:rect(0 0 0 0)">Forza Horizon cars, stock specifications</caption>
             <thead>
               <tr style="background:var(--thead)">
-                <th scope="col" style="width:38px;padding:11px 12px;border-bottom:1px solid var(--l2)"><span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;color:var(--dim2)">CMP</span></th>
+                <th scope="col" style="width:38px;padding:11px 12px;border-bottom:1px solid var(--l2)"><span style="font-size:10px;color:var(--dim2)">CMP</span></th>
                 <sc-for list="{{ columns }}" as="col" hint-placeholder-count="8">
                   <th scope="col" onClick="{{ col.onSort }}" style="{{ col.style }}" style-hover="color:var(--ink)">{{ col.label }}{{ col.arrow }}</th>
                 </sc-for>
@@ -582,7 +572,7 @@
           </table>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:16px 0">
-          <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--dim2)">{{ pageLabel }}</div>
+          <div style="font-size:11px;color:var(--dim2)">{{ pageLabel }}</div>
           <div style="display:flex;gap:8px">
             <button onClick="{{ prevPage }}" style="{{ prevStyle }}">Previous</button>
             <button onClick="{{ nextPage }}" style="{{ nextStyle }}">Next</button>
@@ -592,8 +582,8 @@
 
       <sc-if value="{{ isDisconnected }}" hint-placeholder-val="{{ true }}">
         <div style="padding:44px;border:1px dashed var(--l3);background:var(--panel)">
-          <h2 style="margin:0 0 8px;font-size:20px;font-weight:600">{{ connTitle }}</h2>
-          <p style="margin:0;max-width:66ch;color:var(--muted);text-wrap:pretty">{{ connBody }}</p>
+          <h2 style="margin:0 0 8px;font-size:20px;font-weight:600">The API returned an error</h2>
+          <p style="margin:0;max-width:66ch;color:var(--muted);text-wrap:pretty">The request below was rejected by the backend. Nothing is displayed from a failed request.</p>
         </div>
       </sc-if>
 
@@ -601,7 +591,7 @@
         <div style="padding:40px;border:1px solid var(--l2);background:var(--panel)">
           <h2 style="margin:0 0 8px;font-size:20px;font-weight:600">{{ noResultsTitle }}</h2>
           <p style="margin:0 0 6px;color:var(--muted);max-width:62ch">{{ noResultsBody }}</p>
-          <p style="margin:0 0 22px;font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--accentSoft)">Most restrictive constraint: {{ bottleneck }}</p>
+          <p style="margin:0 0 22px;font-size:12px;color:var(--accentSoft)">Most restrictive constraint: {{ bottleneck }}</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px">
             <sc-for list="{{ relaxOptions }}" as="r" hint-placeholder-count="3">
               <button onClick="{{ r.apply }}" style="padding:9px 13px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:12px;cursor:pointer" style-hover="border-color:var(--accent);color:var(--ink)">{{ r.label }}</button>
@@ -621,15 +611,15 @@
 
   <sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
     <main class="fh6-page" style="max-width:1360px;margin:0 auto;padding:32px 20px 90px">
-      <button class="fh6-flat" onClick="{{ goExplorer }}" style="padding:0;background:transparent;border:0;color:var(--dim);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer" style-hover="color:var(--accent)">← Back to explorer</button>
+      <button class="fh6-flat" onClick="{{ goExplorer }}" style="padding:0;background:transparent;border:0;color:var(--dim);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer" style-hover="color:var(--accent)">← Back to explorer</button>
       <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:34px;margin-top:22px">
         <div class="fh6-detail-cols" style="display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.6fr) minmax(210px,0.7fr);gap:34px;align-items:start">
           <div>
             <div style="aspect-ratio:16/10;border:1px solid var(--l2);background:repeating-linear-gradient(115deg,var(--ph1) 0 12px,var(--ph2) 12px 24px);display:flex;align-items:flex-end;padding:14px">
-              <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--faint)">Car photo coming soon</span>
+              <span style="font-size:11px;color:var(--faint)">Car photo coming soon</span>
             </div>
             <div style="margin-top:16px;border:1px solid var(--l2);background:var(--panel);padding:16px">
-              <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--dim2);margin-bottom:12px">Provenance</div>
+              <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--dim2);margin-bottom:12px">Provenance</div>
               <sc-for list="{{ detailProvenance }}" as="p" hint-placeholder-count="3">
                 <div style="display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--l1);font-size:12px">
                   <span style="color:var(--dim)">{{ p.label }}</span>
@@ -641,9 +631,9 @@
           <div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
               <span style="{{ detailGameStyle }}" title="{{ detailGameName }}">{{ detailGame }}</span>
-              <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--dim)">{{ detailYear }}</span>
+              <span style="font-size:12px;color:var(--dim)">{{ detailYear }}</span>
               <span style="{{ detailClassStyle }}">{{ detailClassLabel }}</span>
-              <span style="padding:3px 8px;background:var(--badge);border:1px solid var(--l3);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--soft)">{{ detailDrivetrain }}</span>
+              <span style="padding:3px 8px;background:var(--badge);border:1px solid var(--l3);font-size:11px;color:var(--soft)">{{ detailDrivetrain }}</span>
             </div>
             <h1 style="margin:10px 0 0;font-size:clamp(28px,3.6vw,46px);line-height:1.02;font-weight:700;letter-spacing:-0.02em">{{ detailName }}</h1>
             <a href="{{ detailPageUrl }}" style="display:inline-block;margin-top:8px;font-size:12px;color:var(--dim);text-decoration:none" style-hover="color:var(--accent)">Car page and share link ↗</a>
@@ -658,15 +648,15 @@
             <div style="display:flex;flex-wrap:wrap;gap:28px;margin:26px 0 30px;padding:20px;border:1px solid var(--l2);background:var(--panel)">
               <sc-for list="{{ detailHeadline }}" as="h" hint-placeholder-count="3">
                 <div>
-                  <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">{{ h.label }}</div>
+                  <div style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">{{ h.label }}</div>
                   <div style="{{ h.style }}">{{ h.value }}</div>
                 </div>
               </sc-for>
             </div>
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-              <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Stock specifications</span>
+              <span style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Stock specifications</span>
               <span style="flex:1;height:1px;background:var(--l2)"></span>
-              <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;color:var(--faint)">upgrades excluded</span>
+              <span style="font-size:10px;color:var(--faint)">upgrades excluded</span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 24px">
               <sc-for list="{{ detailSpecs }}" as="s" hint-placeholder-count="12">
@@ -677,7 +667,7 @@
               </sc-for>
             </div>
             <div style="display:flex;align-items:center;gap:10px;margin:30px 0 14px">
-              <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Upgrade options</span>
+              <span style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Upgrade options</span>
               <span style="flex:1;height:1px;background:var(--l2)"></span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px">
@@ -694,7 +684,7 @@
               <div style="margin-top:12px;padding:16px 18px;border:1px solid var(--l2);background:var(--panel)">
                 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:baseline">
                   <span style="font-size:15px;font-weight:600;color:var(--ink)">{{ upgradeTitle }}</span>
-                  <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;color:var(--faint)">{{ upgradeWhere }}</span>
+                  <span style="font-size:10px;color:var(--faint)">{{ upgradeWhere }}</span>
                 </div>
                 <sc-if value="{{ hasEngineCards }}" hint-placeholder-val="{{ false }}">
                   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:12px">
@@ -703,11 +693,11 @@
                         <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
                           <span style="font-size:13px;font-weight:600;color:var(--ink)">{{ en.title }}</span>
                           <sc-if value="{{ en.isStock }}" hint-placeholder-val="{{ false }}">
-                            <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent)">Stock</span>
+                            <span style="font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent)">Stock</span>
                           </sc-if>
                         </div>
                         <sc-if value="{{ en.hasSpec }}" hint-placeholder-val="{{ true }}">
-                          <div style="margin-top:4px;font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--soft)">{{ en.spec }}</div>
+                          <div style="margin-top:4px;font-size:11px;color:var(--soft)">{{ en.spec }}</div>
                         </sc-if>
                         <sc-if value="{{ en.hasExtra }}" hint-placeholder-val="{{ false }}">
                           <div style="margin-top:4px;font-size:11px;color:var(--dim)">{{ en.extra }}</div>
@@ -738,8 +728,8 @@
           </div>
           <div style="border:1px solid var(--l2);background:var(--panel);padding:16px">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px">
-              <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Performance</span>
-              <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;color:var(--faint)">stock · out of 10</span>
+              <span style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Performance</span>
+              <span style="font-size:10px;color:var(--faint)">stock · out of 10</span>
             </div>
             <sc-for list="{{ detailStats }}" as="st" hint-placeholder-count="6">
               <div style="padding:9px 0;border-top:1px solid var(--l1)">
@@ -764,14 +754,14 @@
           <table style="width:100%;min-width:760px;font-size:13px">
             <thead>
               <tr style="background:var(--thead)">
-                <th scope="col" style="text-align:left;padding:14px;border-bottom:1px solid var(--l2);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2);position:sticky;left:0;background:var(--thead)">Attribute</th>
+                <th scope="col" style="text-align:left;padding:14px;border-bottom:1px solid var(--l2);font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2);position:sticky;left:0;background:var(--thead)">Attribute</th>
                 <sc-for list="{{ compareCars }}" as="c" hint-placeholder-count="3">
                   <th scope="col" style="text-align:left;padding:14px;border-bottom:1px solid var(--l2);border-left:1px solid var(--l1);vertical-align:top">
                     <span style="{{ c.tagStyle }}">{{ c.tag }}</span>
                     <div style="font-size:14px;font-weight:600;line-height:1.2">{{ c.name }}</div>
-                    <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--dim);margin-top:4px">{{ c.sub }}</div>
+                    <div style="font-size:11px;color:var(--dim);margin-top:4px">{{ c.sub }}</div>
                     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
-                      <button onClick="{{ c.remove }}" style="padding:3px 7px;background:transparent;border:1px solid var(--l3);color:var(--dim);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;cursor:pointer" style-hover="color:var(--ink);border-color:var(--accent)">Remove</button>
+                      <button onClick="{{ c.remove }}" style="padding:3px 7px;background:transparent;border:1px solid var(--l3);color:var(--dim);font-size:10px;cursor:pointer" style-hover="color:var(--ink);border-color:var(--accent)">Remove</button>
                       <sc-for list="{{ c.others }}" as="o" hint-placeholder-count="0">
                         <button onClick="{{ o.add }}" title="{{ o.title }}" style="{{ o.style }}" style-hover="color:var(--ink)">{{ o.label }}</button>
                       </sc-for>
@@ -805,7 +795,7 @@
   <sc-if value="{{ isChat }}" hint-placeholder-val="{{ false }}">
     <main class="fh6-page" style="max-width:1180px;margin:0 auto;padding:40px 20px 120px">
       <sc-if value="{{ hasSimilarBack }}" hint-placeholder-val="{{ false }}">
-        <button class="fh6-flat" onClick="{{ backToSimilar }}" style="display:block;margin:0 0 22px;padding:0;background:transparent;border:0;color:var(--dim);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer" style-hover="color:var(--accent)">{{ similarBackLabel }}</button>
+        <button class="fh6-flat" onClick="{{ backToSimilar }}" style="display:block;margin:0 0 22px;padding:0;background:transparent;border:0;color:var(--dim);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer" style-hover="color:var(--accent)">{{ similarBackLabel }}</button>
       </sc-if>
       <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between">
         <div>
@@ -820,7 +810,7 @@
           <div style="{{ msg.wrapStyle }}">
             <sc-if value="{{ msg.isUser }}" hint-placeholder-val="{{ false }}">
               <div style="display:flex;gap:12px;align-items:flex-start">
-                <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2);padding-top:3px">You</span>
+                <span style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2);padding-top:3px">You</span>
                 <span style="font-size:15px;color:var(--text)">{{ msg.text }}</span>
               </div>
             </sc-if>
@@ -828,11 +818,11 @@
               <div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;padding:18px;border:1px solid var(--l2);background:var(--panel)">
                   <div>
-                    <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent);margin-bottom:10px">Your request</div>
+                    <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent);margin-bottom:10px">Your request</div>
                     <sc-for list="{{ msg.filters }}" as="f" hint-placeholder-count="3">
                       <div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--l1);font-size:13px">
                         <span style="color:var(--dim)">{{ f.label }}</span>
-                        <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;color:var(--text)">{{ f.value }}</span>
+                        <span style="color:var(--text)">{{ f.value }}</span>
                       </div>
                     </sc-for>
                     <sc-for list="{{ msg.notes }}" as="n" hint-placeholder-count="0">
@@ -845,21 +835,21 @@
                 </div>
 
                 <sc-if value="{{ msg.isRunning }}" hint-placeholder-val="{{ false }}">
-                  <div style="margin-top:14px;padding:16px;border:1px solid var(--l2);background:var(--input);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--dim);animation:fh6pulse 1.4s ease-in-out infinite">{{ msg.runningLabel }}</div>
+                  <div style="margin-top:14px;padding:16px;border:1px solid var(--l2);background:var(--input);font-size:12px;color:var(--dim);animation:fh6pulse 1.4s ease-in-out infinite">{{ msg.runningLabel }}</div>
                 </sc-if>
 
                 <sc-if value="{{ msg.isFailed }}" hint-placeholder-val="{{ false }}">
                   <div style="margin-top:14px;padding:20px;border:1px solid var(--l3);background:var(--panel)">
-                    <div style="font-size:15px;font-weight:600;margin-bottom:6px">{{ msg.failTitle }}</div>
-                    <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--muted);white-space:pre-wrap">{{ msg.failDetail }}</div>
+                    <div style="font-size:15px;font-weight:600;margin-bottom:6px">The request failed</div>
+                    <div style="font-size:12px;color:var(--muted);white-space:pre-wrap">{{ msg.failDetail }}</div>
                   </div>
                 </sc-if>
 
                 <sc-if value="{{ msg.hasMatches }}" hint-placeholder-val="{{ false }}">
                   <div style="margin-top:14px">
                     <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px">
-                      <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--soft)">Matches</span>
-                      <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:11px;color:var(--dim2)">{{ msg.matchCount }}</span>
+                      <span style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--soft)">Matches</span>
+                      <span style="font-size:11px;color:var(--dim2)">{{ msg.matchCount }}</span>
                     </div>
                     <div style="overflow-x:auto;border:1px solid var(--l2);background:var(--panel)">
                       <table style="width:100%;min-width:820px;font-size:13px">
@@ -884,7 +874,7 @@
                     <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px">
                       <sc-for list="{{ msg.reasons }}" as="r" hint-placeholder-count="3">
                         <div style="display:flex;gap:10px;font-size:12px;color:var(--dim)">
-                          <span style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;color:var(--soft);min-width:180px">{{ r.car }}</span>
+                          <span style="color:var(--soft);min-width:180px">{{ r.car }}</span>
                           <span>{{ r.why }}</span>
                         </div>
                       </sc-for>
@@ -895,7 +885,7 @@
                 <sc-if value="{{ msg.isEmpty }}" hint-placeholder-val="{{ false }}">
                   <div style="margin-top:14px;padding:22px;border:1px solid rgba(232,98,42,0.3);background:var(--badge)">
                     <div style="font-size:15px;font-weight:600;margin-bottom:6px">{{ msg.emptyTitle }}</div>
-                    <div style="font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--accentSoft);margin-bottom:16px">Most restrictive constraint: {{ msg.bottleneck }}</div>
+                    <div style="font-size:12px;color:var(--accentSoft);margin-bottom:16px">Most restrictive constraint: {{ msg.bottleneck }}</div>
                     <div style="display:flex;flex-wrap:wrap;gap:8px">
                       <sc-for list="{{ msg.relax }}" as="r" hint-placeholder-count="3">
                         <button onClick="{{ r.apply }}" style="padding:8px 12px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:12px;cursor:pointer" style-hover="border-color:var(--accent)">{{ r.label }}</button>
@@ -935,8 +925,7 @@
       <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">{{ dataSourceText }}</p>
       <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">There's no public official API for the car lists, so I used ManteoMax's Forza Spreadsheets, which the community copies over from the games. I loaded in each game's sheet, cleaned up the spelling and naming, and gave all three the same field names. That way, search works the same whichever games you pick.</p>
       <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">You'll find in-game performance stats and upgrade options for all three games. FH6 also lists every engine swap by name, while FH5 and FH4 only tell you whether a swap is available.</p>
-      <!-- <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">...</p> -->
-      <div style="display:flex;flex-direction:column;gap:6px;margin:0 0 12px;font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:12px;color:var(--soft)">
+      <div style="display:flex;flex-direction:column;gap:6px;margin:0 0 12px;font-size:12px;color:var(--soft)">
         <sc-for list="{{ dbFacts }}" as="d" hint-placeholder-count="3">
           <div style="display:flex;gap:12px"><span style="color:var(--dim2);min-width:150px">{{ d.label }}</span><span>{{ d.value }}</span></div>
         </sc-for>
@@ -994,7 +983,6 @@ const DEV_STATIC_PORTS = ["3000", "5173", "5500", "8080"];
 const DEV_API = "http://localhost:8000";
 const PAGE = 12;
 const ACCENT = "var(--accent)";
-const MONO = "'Montserrat Alternates',Helvetica,Arial,sans-serif";
 const num = (n) => n == null ? null : Number(n).toLocaleString("en-US");
 const UNK = "Unknown / Not verified";
 const nn = (v) => v === "" || v == null ? null : Number(String(v).replace(/[^0-9.]/g, ""));
@@ -1016,28 +1004,31 @@ const normGames = (list) => {
   return out.length ? out : DEFAULT_GAMES.slice();
 };
 const sameGames = (a, b) => (a || []).join() === (b || []).join();
+const carName = (c) => ((c.make || "") + " " + (c.model || "")).trim();
 const gameList = (ids) => {
   const l = (ids || []).map(id => gameOf(id).label);
   return l.length <= 1 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
 };
 const tint = (color, pct) => "color-mix(in srgb, " + color + " " + pct + "%, transparent)";
 const gameTagStyle = (id) => "display:inline-block;margin-right:8px;padding:1px 7px;border:1px solid " + gameOf(id).color +
-  ";border-radius:999px;font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-size:9px;font-weight:600;letter-spacing:0.08em;vertical-align:1px;color:" + gameOf(id).color;
+  ";border-radius:999px;font-size:9px;font-weight:600;letter-spacing:0.08em;vertical-align:1px;color:" + gameOf(id).color;
 
 // Which single constraint is binding, taken from the backend's relaxation
 // suggestions (it only proposes changes it has verified would match).
 const diagnosisOf = (d) => {
-  const rr = (d && d.relaxed_results) || [];
-  if (!rr.length) return null;
-  return rr.slice().sort((a, b) => b.count - a.count).map(r => ({label: r.description, n: r.count}))[0];
+  const best = ((d && d.relaxed_results) || []).slice().sort((a, b) => b.count - a.count)[0];
+  return best ? {label: best.description} : null;
 };
+// undefined: still being worked out; null: no one constraint is to blame.
+const bottleneckText = (diagnosis) => diagnosis === undefined ? "Checking which constraint is binding…"
+  : diagnosis ? diagnosis.label : "No single constraint explains the empty result.";
 
 // How another game lists this car, when that differs from this car's year or
 // name (FH6 lists the Zonda R as 2009, FH5 and FH4 as 2010). Null when it is
 // the same, or when the backend did not send the other listing.
 const otherListing = (car, o) => {
   if (!o || o.full_name == null) return null;
-  const here = (car.year == null ? "" : car.year + " ") + ((car.make || "") + " " + (car.model || "")).trim();
+  const here = (car.year == null ? "" : car.year + " ") + carName(car);
   const there = (o.year == null ? "" : o.year + " ") + o.full_name;
   return here === there ? null : there;
 };
@@ -1055,10 +1046,10 @@ const mapRow = (r) => ({
   dt: r.drivetrain,
   source: (r.acquisition_methods || []).join(", ") || null,
   // Upgrade lists: null when the data has no entry, [] when it says none.
-  engineSwaps: r.engine_swaps == null ? null : r.engine_swaps,
-  aspirationSwaps: r.aspiration_swaps == null ? null : r.aspiration_swaps,
-  bodyKits: r.body_kits == null ? null : r.body_kits,
-  aeroOptions: r.aero_options == null ? null : r.aero_options,
+  engineSwaps: r.engine_swaps,
+  aspirationSwaps: r.aspiration_swaps,
+  bodyKits: r.body_kits,
+  aeroOptions: r.aero_options,
   stats: {speed: r.stat_speed, handling: r.stat_handling, acceleration: r.stat_acceleration,
     launch: r.stat_launch, braking: r.stat_braking, offroad: r.stat_offroad}
 });
@@ -1072,10 +1063,8 @@ const STATS = [
 
 // The upgrade views on the car detail page. Names match the game's menus.
 const UPGRADES = [
-  {key: "engine", field: "engineSwaps", label: "Engine Swaps", one: "Engine Swap", where: "Upgrades › Conversions › Engine",
-    note: ""},
-  {key: "aspiration", field: "aspirationSwaps", label: "Aspiration Swaps", one: "Aspiration Swap", where: "Upgrades › Conversions › Aspiration",
-    note: ""},
+  {key: "engine", field: "engineSwaps", label: "Engine Swaps", one: "Engine Swap", where: "Upgrades › Conversions › Engine"},
+  {key: "aspiration", field: "aspirationSwaps", label: "Aspiration Swaps", one: "Aspiration Swap", where: "Upgrades › Conversions › Aspiration"},
   {key: "kits", field: "bodyKits", label: "Body Kits", one: "Body Kit", where: "Upgrades › Conversions › Body Kits",
     note: "Presets and widebody kits replace the car's bodywork as one piece.", onlyWhenListed: true},
   {key: "aero", field: "aeroOptions", label: "Aero & Appearance", one: "Aero & Appearance part", where: "Upgrades › Aero and Appearance",
@@ -1105,17 +1094,17 @@ const EMPTY_F = {make:"", model:"", cls:[], piMin:"", piMax:"", dt:[], type:"", 
 const MULTI_F = ["cls", "dt", "country", "rarity"];
 const listOf = (v) => Array.isArray(v) ? v.filter(Boolean) : (v ? [String(v)] : []);
 const isSet = (v) => Array.isArray(v) ? v.length > 0 : !!v;
+const NO_SUGGESTIONS = {suggestions: [], suggestOpen: false, suggestIndex: -1};
 const EMPTY_CAR = {id:"",make:"",model:"—",year:null,price:null,pi:null,cls:"—",hp:null,tq_i:null,tq_m:null,wt_i:null,wt_m:null,pw_i:null,pw_m:null,dt:"—",type:null,country:null,rarity:null,source:null};
 
 class Component extends DCLogic {
   state = {
     view: "explorer", detailId: null, upgradeView: null, similarFrom: null, atTable: false, compare: [], searchText: "", chatDraft: "", messages: [],
     columns: DEFAULT_COLS.slice(), columnsOpen: false, sortKey: "pi", sortDir: -1, page: 0,
-    rows: [], total: 0, status: "loading", statusNote: "Searching", errorMsg: "", sql: "", diagnosis: undefined, relaxed: [], warnings: [],
-    sqlOpen: false, copied: false, theme: "dark",
+    rows: [], total: 0, status: "loading", statusNote: "Searching", diagnosis: undefined, relaxed: [], warnings: [], theme: "dark",
     facets: {make:[], model:[], type:[], country:[], rarity:[], dt:[], cls:[]},
     bounds: {pi: [100, 999]}, filtersOpen: false, qDraft: "", units: "imperial",
-    suggestions: [], suggestOpen: false, suggestIndex: -1, multiOpen: "", rangeDraft: {}, rangeTip: null,
+    ...NO_SUGGESTIONS, multiOpen: "", rangeDraft: {}, rangeTip: null,
     games: DEFAULT_GAMES.slice(), groupByGame: true, gameCounts: {}, gameTotals: {}, cacheTick: 0,
     f: Object.assign({}, EMPTY_F)
   };
@@ -1311,7 +1300,7 @@ class Component extends DCLogic {
     const q = String(text || "").trim();
     if (q.length < 2) {
       this._sgToken = (this._sgToken || 0) + 1;
-      this.setState({suggestions: [], suggestOpen: false, suggestIndex: -1});
+      this.setState(NO_SUGGESTIONS);
       return;
     }
     this._sgTimer = setTimeout(() => {
@@ -1330,7 +1319,7 @@ class Component extends DCLogic {
     clearTimeout(this._qTimer);
     clearTimeout(this._sgTimer);
     this._sgToken = (this._sgToken || 0) + 1;
-    this.setState({suggestions: [], suggestOpen: false, suggestIndex: -1});
+    this.setState(NO_SUGGESTIONS);
     this.setF({q: name});
   }
 
@@ -1350,7 +1339,6 @@ class Component extends DCLogic {
     }
     if (this._onWheel) window.removeEventListener("wheel", this._onWheel);
     if (this._onScroll) window.removeEventListener("scroll", this._onScroll);
-    if (this._wheelRaf) cancelAnimationFrame(this._wheelRaf);
     if (this.stopGlide) this.stopGlide();
     if (this._glideInterrupt) {
       window.removeEventListener("keydown", this._glideInterrupt, true);
@@ -1361,7 +1349,7 @@ class Component extends DCLogic {
   }
 
   loadKey() {
-    const s = this.state, p = this.props;
+    const s = this.state;
     return JSON.stringify([s.f, s.sortKey, s.sortDir, s.page, s.units, s.games, s.groupByGame, this.cfg("apiBaseUrl")]);
   }
 
@@ -1389,16 +1377,9 @@ class Component extends DCLogic {
     if (location.protocol === "file:") return DEV_API;
     return DEV_STATIC_PORTS.indexOf(location.port) === -1 ? "" : DEV_API;
   }
-  // Same-origin ("") is a valid base, so this is about being able to reach an
-  // API at all rather than about the string being non-empty.
-  configured() { return typeof fetch === "function"; }
-
   // Single entry point to the backend. No credentials and no SQL leave the
   // browser: it sends structured filters and receives structured rows.
   api(path, opts) {
-    if (!this.configured()) {
-      return Promise.resolve({ok: false, kind: "unconfigured", message: "No API is connected. Set apiBaseUrl in config.js.", data: null});
-    }
     const o = opts || {};
     const init = {method: o.method || "GET", headers: {"Content-Type": "application/json"}};
     if (o.body !== undefined) init.body = JSON.stringify(o.body);
@@ -1407,17 +1388,19 @@ class Component extends DCLogic {
         const parsed = t ? JSON.parse(t) : null;
         if (!r.ok) {
           const detail = parsed && parsed.error ? parsed.error.message : (r.statusText || "");
-          const e = new Error("HTTP " + r.status + ": " + String(detail).slice(0, 240));
-          e.kind = r.status === 404 ? "notfound" : "error";
-          throw e;
+          throw new Error("HTTP " + r.status + ": " + String(detail).slice(0, 240));
         }
         return parsed;
       }))
       .then(d => ({ok: true, data: d}))
-      .catch(err => {
-        const e = err instanceof Error ? err : new Error(String((err && err.message) || err));
-        return {ok: false, kind: e.kind || "error", message: e.message, data: null};
-      });
+      .catch(err => ({ok: false, message: err.message, data: null}));
+  }
+
+  // The cars in a search or chat reply, also kept for the detail and compare views.
+  takeRows(d) {
+    const rows = (d.results || []).map(mapRow);
+    rows.forEach(c => { this.cache[c.id] = c; });
+    return rows;
   }
 
   // ---- filter translation ---------------------------------------------------
@@ -1480,7 +1463,7 @@ class Component extends DCLogic {
   activeChips(f) {
     const out = [];
     // `patch` is what removing the chip sets; by default it clears the filter.
-    const push = (k, name, value, patch) => out.push({k: k, name: name, value: value, label: name + " " + value, patch: patch || {[k]: ""}});
+    const push = (k, name, value, patch) => out.push({k, name, value, label: name + " " + value, patch: patch || {[k]: ""}});
     // A multi-select gives one chip per value, so each can be removed alone.
     const add = (k, name) => {
       if (!MULTI_F.includes(k)) { if (f[k]) push(k, name, f[k]); return; }
@@ -1498,16 +1481,14 @@ class Component extends DCLogic {
     const u = this.u();
     // Both ends of every range, so nothing the user asked for goes unlisted.
     // Years and PI are plain numbers; everything else reads better grouped.
-    const rng = (key, name, unit, fmt) => {
-      const f2 = fmt || num;
+    const rng = (key, name, unit, fmt = num) => {
       const lo = nn(f[key + "Min"]), hi = nn(f[key + "Max"]);
-      if (lo != null && hi != null) { push(key + "Min", name, f2(lo) + "-" + f2(hi) + unit); return; }
-      if (lo != null) push(key + "Min", name, ">= " + f2(lo) + unit);
-      if (hi != null) push(key + "Max", name, "<= " + f2(hi) + unit);
+      if (lo != null && hi != null) { push(key + "Min", name, fmt(lo) + "-" + fmt(hi) + unit); return; }
+      if (lo != null) push(key + "Min", name, ">= " + fmt(lo) + unit);
+      if (hi != null) push(key + "Max", name, "<= " + fmt(hi) + unit);
     };
-    const plain = (v) => String(v);
-    rng("pi", "PI", "", plain);
-    rng("year", "Year", "", plain);
+    rng("pi", "PI", "", String);
+    rng("year", "Year", "", String);
     rng("price", "Value", " Cr");
     rng("hp", "Power", " hp");
     rng("wt", "Weight", " " + u.wt.unit);
@@ -1533,17 +1514,15 @@ class Component extends DCLogic {
     const body = this.searchBody(f, {sortKey: s.sortKey, dir: s.sortDir, limit: PAGE, offset: s.page * PAGE});
     const token = ++this.reqToken;
     this._loadKey = this.loadKey();
-    this.setState({sql: JSON.stringify(body, null, 2), status: "loading", statusNote: "Searching", errorMsg: "", diagnosis: undefined, relaxed: [], warnings: []});
+    this.setState({status: "loading", statusNote: "Searching", diagnosis: undefined, relaxed: [], warnings: []});
     this.api("/api/cars/search", {method: "POST", body}).then(res => {
       if (token !== this.reqToken) return;
       if (!res.ok) {
-        this.setState({rows: [], total: 0, status: res.kind === "unconfigured" ? "unconfigured" : "error", errorMsg: res.message || ""});
+        this.setState({rows: [], total: 0, status: "error"});
         return;
       }
       const d = res.data || {};
-      const mapped = (d.results || []).map(mapRow);
-      mapped.forEach(c => { this.cache[c.id] = c; });
-      this.setState({rows: mapped, total: d.total || 0, status: "ok", diagnosis: diagnosisOf(d),
+      this.setState({rows: this.takeRows(d), total: d.total || 0, status: "ok", diagnosis: diagnosisOf(d),
                      relaxed: d.relaxed_results || [], warnings: d.warnings || [], gameTotals: d.game_totals || {}});
     });
   }
@@ -1551,7 +1530,6 @@ class Component extends DCLogic {
   // Facets and slider bounds come from one metadata call; the backend reads
   // them from the data, so nothing here hard-codes a value list.
   loadFacets() {
-    if (!this.configured()) return;
     const games = this.state.games.join();
     this._facetGames = games;
     this.api("/api/filters?" + this.gamesQs()).then(res => {
@@ -1585,21 +1563,16 @@ class Component extends DCLogic {
     if (this.state.f.make) this.loadModels(this.state.f.make);
   }
 
+  // One make's models, or every model when no make is chosen.
   loadModels(make) {
-    if (!this.configured()) return;
-    // Without a make there is nothing to narrow -- the full list is already in
-    // the facets, so this would just repeat the request above.
-    if (!make) return;
-    const qs = "?make=" + encodeURIComponent(make) + "&" + this.gamesQs();
-    this.api("/api/filters" + qs).then(res => {
+    const qs = (make ? "make=" + encodeURIComponent(make) + "&" : "") + this.gamesQs();
+    this.api("/api/filters?" + qs).then(res => {
+      // The make changed again while this was loading.
+      if (make !== this.state.f.make) return;
       const c = res.ok ? ((res.data || {}).categorical || {}) : {};
       this.setState(prev => ({facets: Object.assign({}, prev.facets, {model: c.model || []})}));
     });
   }
-
-  // Bounds arrive with the facets; the unit toggle just refetches them.
-  loadBounds() { this.loadFacets(); }
-
 
   // ---- navigation ---------------------------------------------------------
   // `over` carries a games or group value just set, which this.state may not
@@ -1695,7 +1668,7 @@ class Component extends DCLogic {
   setUnits = (units) => {
     if (units === this.state.units) return;
     const f = Object.assign({}, this.state.f, {wtMin: "", wtMax: "", tqMin: "", tqMax: ""});
-    this.setState({units, f, page: 0}, () => this.loadBounds());
+    this.setState({units, f, page: 0}, () => this.loadFacets());
     try { localStorage.setItem("fh6-units", units); } catch (e) {}
   };
 
@@ -1705,6 +1678,7 @@ class Component extends DCLogic {
     this.setState({view, detailId: view === "detail" ? this.state.detailId : null, similarFrom: null},
       () => { if (this._onScroll) this._onScroll(); });
   };
+
   // The upgrade buttons on the detail page and the list the open one shows.
   // Engine lists start with the car's stock engine when it is known; that
   // entry is shown but not counted as a swap.
@@ -1822,7 +1796,7 @@ class Component extends DCLogic {
     this.conversation = null;
     this.go("chat");
     // Set after go(), which clears it: the Car Finder offers a way back to this car.
-    this.setState({chatDraft: text, similarFrom: {id: car.id, name: ((car.make || "") + " " + (car.model || "")).trim()}});
+    this.setState({chatDraft: text, similarFrom: {id: car.id, name: carName(car)}});
   };
 
   openCar = (id) => {
@@ -1875,23 +1849,20 @@ class Component extends DCLogic {
 
   askChat(id, text) {
     const body = {message: text, conversation: this.chatConversation(), limit: 10};
-    this.patchMsg(id, {status: "running", errorMsg: "", request: JSON.stringify(body, null, 2)});
     this.api("/api/chat", {method: "POST", body}).then(res => {
       if (!res.ok) {
-        this.patchMsg(id, {status: res.kind === "unconfigured" ? "unconfigured" : "error", errorMsg: res.message || "", rows: []});
+        this.patchMsg(id, {status: "error", errorMsg: res.message});
         return;
       }
       const d = res.data || {};
       this.conversation = d.conversation || null;
       this.followGames(d.filters);
-      const mapped = (d.results || []).map(mapRow);
-      mapped.forEach(c => { this.cache[c.id] = c; });
       const notes = (d.interpretations || [])
         .concat(d.clarification ? [d.clarification] : [])
         .concat(d.warnings || []);
       this.patchMsg(id, {
         status: "ok",
-        rows: mapped,
+        rows: this.takeRows(d),
         parsed: {f: this.fromApiFilters(d.filters), games: normGames((d.filters || {}).games || this.state.games), notes},
         summary: d.message || "",
         diagnosis: diagnosisOf(d),
@@ -1903,18 +1874,14 @@ class Component extends DCLogic {
   // Re-running a turn means re-running the search for filters the backend
   // already resolved -- not re-interpreting the sentence.
   rerunMsg(id, f) {
-    this.patchMsg(id, {status: "running", errorMsg: ""});
     const body = this.searchBody(f, {sortKey: "pi", dir: -1, limit: 10, offset: 0});
-    this.patchMsg(id, {request: JSON.stringify(body, null, 2)});
     this.api("/api/cars/search", {method: "POST", body}).then(res => {
       if (!res.ok) {
-        this.patchMsg(id, {status: res.kind === "unconfigured" ? "unconfigured" : "error", errorMsg: res.message || "", rows: []});
+        this.patchMsg(id, {status: "error", errorMsg: res.message});
         return;
       }
       const d = res.data || {};
-      const mapped = (d.results || []).map(mapRow);
-      mapped.forEach(c => { this.cache[c.id] = c; });
-      this.patchMsg(id, {status: "ok", rows: mapped, diagnosis: diagnosisOf(d), relaxed: d.relaxed_results || []});
+      this.patchMsg(id, {status: "ok", rows: this.takeRows(d), diagnosis: diagnosisOf(d), relaxed: d.relaxed_results || []});
     });
   }
 
@@ -1931,7 +1898,6 @@ class Component extends DCLogic {
     }));
   }
 
-
   // ---- cells --------------------------------------------------------------
   metric() { return this.state.units === "metric"; }
   tqOf(c) { return this.metric() ? c.tq_m : c.tq_i; }
@@ -1942,13 +1908,13 @@ class Component extends DCLogic {
   // nothing else on screen says which game a row belongs to.
   cellFor(c, key, pad, opts) {
     const tdBase = "padding:" + pad + ";border-top:1px solid var(--l1);white-space:nowrap;";
-    const mono = "font-family:" + MONO + ";font-size:12px;color:var(--text)";
-    const dim = "font-family:" + MONO + ";font-size:11px;color:var(--faint);font-style:italic";
-    const badge = (fg) => "display:inline-block;padding:2px 7px;background:var(--badge);border:1px solid var(--l2);font-family:" + MONO + ";font-size:11px;color:" + fg;
+    const mono = "font-size:12px;color:var(--text)";
+    const dim = "font-size:11px;color:var(--faint);font-style:italic";
+    const badge = (fg) => "display:inline-block;padding:2px 7px;background:var(--badge);border:1px solid var(--l2);font-size:11px;color:" + fg;
     let text, span, align = "right";
     const or = (v, fmt) => v == null ? null : (fmt ? fmt(v) : String(v));
     switch (key) {
-      case "car": align = "left"; text = (c.make || "") + " " + (c.model || ""); span = "font-size:13px;font-weight:500;color:var(--ink)"; break;
+      case "car": align = "left"; text = carName(c); span = "font-size:13px;font-weight:500;color:var(--ink)"; break;
       case "year": text = or(c.year); span = mono; break;
       case "price": text = or(c.price, v => num(v) + " Cr"); span = mono; break;
       case "pi": text = or(c.pi); span = mono; break;
@@ -1956,7 +1922,7 @@ class Component extends DCLogic {
       case "type": align = "left"; text = or(c.type); span = badge("var(--muted)"); break;
       case "country": align = "left"; text = or(c.country); span = mono; break;
       case "rarity": align = "left"; text = or(c.rarity); span = badge("var(--muted)"); break;
-      case "hp": text = or(c.hp, num); span = "font-family:" + MONO + ";font-size:12px;color:var(--ink);font-weight:500"; break;
+      case "hp": text = or(c.hp, num); span = "font-size:12px;color:var(--ink);font-weight:500"; break;
       case "tq": text = or(this.tqOf(c), num); span = mono; break;
       case "wt": text = or(this.wtOf(c), num); span = mono; break;
       case "dt": align = "left"; text = or(c.dt); span = badge("var(--soft)"); break;
@@ -1996,22 +1962,21 @@ class Component extends DCLogic {
       label: g.name,
       count: n == null ? "" : num(n) + (n === 1 ? " car" : " cars"),
       groupStyle: "text-align:left;padding:10px 14px;border-top:1px solid var(--l2);background:" + tint(g.color, 10) +
-        ";box-shadow:inset 3px 0 0 " + g.color + ";font-family:" + MONO + ";font-size:11px;letter-spacing:0.14em;text-transform:uppercase;font-weight:600;color:var(--ink)",
+        ";box-shadow:inset 3px 0 0 " + g.color + ";font-size:11px;letter-spacing:0.14em;text-transform:uppercase;font-weight:600;color:var(--ink)",
       dotStyle: "display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:10px;vertical-align:1px;background:" + g.color,
       countStyle: "margin-left:12px;font-weight:400;letter-spacing:0.04em;text-transform:none;color:var(--dim)"
     };
   }
 
   thStyle(align, active) {
-    return "text-align:" + align + ";padding:11px 12px;border-bottom:1px solid var(--l2);font-family:" + MONO +
-      ";font-size:10px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;white-space:nowrap;cursor:pointer;color:" + (active ? ACCENT : "var(--dim2)");
+    return "text-align:" + align + ";padding:11px 12px;border-bottom:1px solid var(--l2);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;white-space:nowrap;cursor:pointer;color:" + (active ? ACCENT : "var(--dim2)");
   }
 
   renderVals() {
     const s = this.state, f = s.f;
     const pad = this.props.density === "compact" ? "8px 12px" : "13px 14px";
-    const metric = s.units === "metric";
-    const uCfg = UNITS[s.units] || UNITS.imperial;
+    const metric = this.metric();
+    const uCfg = this.u();
     const colLabel = (c) => c.key === "tq" ? "Torque (" + uCfg.tq.unit + ")"
       : c.key === "wt" ? "Weight (" + uCfg.wt.unit + ")"
       : c.key === "pw" ? "Power/weight (" + uCfg.pw.unit + ")"
@@ -2029,9 +1994,9 @@ class Component extends DCLogic {
       tableRows.push(this.rowFor(c, colKeys, pad, i, {stripe: multi, tag: multi && !grouped}));
     });
     const piNote = (s.warnings || []).find(w => /PI class is not comparable/.test(w)) || "";
+    const absent = (s.warnings || []).filter(w => /contains no/.test(w)).join(" ");
     const pages = Math.max(1, Math.ceil(s.total / PAGE));
     const page = Math.min(s.page, pages - 1);
-    const connected = this.configured();
 
     // Cars counts as current only once the table is in view, whether it was
     // clicked or scrolled to. On first load the hero shows, so nothing is.
@@ -2093,17 +2058,23 @@ class Component extends DCLogic {
       // Typed values. Only digits can be entered, and nothing above the top of
       // the range can be typed at all; a value below the bottom is pulled back
       // on commit (Enter or leaving the box) with a note saying why.
-      const name = label.replace(/\s*\(.*\)$/, "");
+      const name = key === "pi" ? "PI" : label.replace(/\s*\(.*\)$/, "").toLowerCase();
       const unitTxt = (label.match(/\(([^)]+)\)$/) || [])[1];
-      const exact = (v) => (key === "pi" || key === "year" ? String(v) : num(v)) + (unitTxt ? " " + unitTxt : "");
+      // Years and PI are plain numbers: no thousands separator.
+      const grouped = key === "pi" || key === "year" ? String : num;
+      const exact = (v) => grouped(v) + (unitTxt ? " " + unitTxt : "");
       const loLim = Math.ceil(lo), hiLim = Math.floor(hi);
-      const lowMsg = "Lowest " + (key === "pi" ? "PI" : name.toLowerCase()) + " is " + exact(loLim);
-      const highMsg = "Highest " + (key === "pi" ? "PI" : name.toLowerCase()) + " is " + exact(hiLim);
+      const lowMsg = "Lowest " + name + " is " + exact(loLim);
+      const highMsg = "Highest " + name + " is " + exact(hiLim);
       const box = (side) => {
         const id = key + side;
         const draft = s.rangeDraft[id];
         const cur = side === "Min" ? vMin : vMax;
-        const shown = draft !== undefined ? draft : (b ? (key === "pi" || key === "year" ? String(Math.round(cur)) : num(Math.round(cur))) : "");
+        const shown = draft !== undefined ? draft : (b ? grouped(Math.round(cur)) : "");
+        const setDraft = (v) => this.setState({rangeDraft: Object.assign({}, this.state.rangeDraft, {[id]: v})});
+        // Says why an entry was refused and keeps what the box had.
+        const refuse = (why) => { this.showRangeTip(id, why); setDraft(draft !== undefined ? draft : shown.replace(/\D/g, "")); };
+        const tip = s.rangeTip && s.rangeTip.id === id ? s.rangeTip.text : "";
         const endDraft = () => { const d = Object.assign({}, this.state.rangeDraft); delete d[id]; this.setState({rangeDraft: d}); };
         const commit = () => {
           const d = this.state.rangeDraft[id];
@@ -2126,14 +2097,10 @@ class Component extends DCLogic {
             // Commas are the box's own thousands separators; anything else
             // that is not a digit (a paste, say) is refused whole.
             const raw = String(e.target.value || "").replace(/,/g, "");
-            if (/\D/.test(raw)) {
-              this.showRangeTip(id, "Only numbers allowed");
-              this.setState({rangeDraft: Object.assign({}, this.state.rangeDraft, {[id]: draft !== undefined ? draft : shown.replace(/\D/g, "")})});
-              return;
-            }
+            if (/\D/.test(raw)) { refuse("Only numbers allowed"); return; }
             const digits = raw.replace(/^0+(?=\d)/, "");
-            if (digits !== "" && Number(digits) > hiLim) { this.showRangeTip(id, highMsg); this.setState({rangeDraft: Object.assign({}, this.state.rangeDraft, {[id]: draft !== undefined ? draft : shown.replace(/\D/g, "")})}); return; }
-            this.setState({rangeDraft: Object.assign({}, this.state.rangeDraft, {[id]: digits})});
+            if (digits !== "" && Number(digits) > hiLim) { refuse(highMsg); return; }
+            setDraft(digits);
           },
           onFocus: (e) => { try { e.target.select(); } catch (er) {} },
           onBlur: commit,
@@ -2147,20 +2114,19 @@ class Component extends DCLogic {
             if (e.key === "Enter") { commit(); try { e.target.blur(); } catch (er) {} }
             else if (e.key === "Escape") endDraft();
           },
-          hasTip: !!(s.rangeTip && s.rangeTip.id === id),
-          tip: s.rangeTip && s.rangeTip.id === id ? s.rangeTip.text : "",
+          hasTip: !!tip, tip,
           tipStyle: "position:absolute;top:calc(100% + 6px);" + (side === "Min" ? "left:0" : "right:0") +
             ";z-index:30;padding:6px 9px;white-space:nowrap;background:var(--panel);border:1px solid var(--accent);color:var(--ink);font-size:11px;box-shadow:0 10px 24px -10px var(--btnDrop);animation:fh6in .16s ease both",
           wrapStyle: "position:relative;display:flex;" + (side === "Min" ? "justify-content:flex-start" : "justify-content:flex-end"),
           inputStyle: "width:" + Math.max(6, exact(hiLim).replace(/\s.*$/, "").length + 2) + "ch;padding:4px 6px;background:var(--input);border:1px solid " +
-            (s.rangeTip && s.rangeTip.id === id ? "var(--accent)" : "var(--l3)") + ";color:var(--text);font-family:" + MONO + ";font-size:11px;outline:none;text-align:" + (side === "Min" ? "left" : "right")
+            (tip ? "var(--accent)" : "var(--l3)") + ";color:var(--text);font-size:11px;outline:none;text-align:" + (side === "Min" ? "left" : "right")
         };
       };
       return {
         label, lo, hi, step, vMin, vMax, disabled: !b,
         minBox: box("Min"), maxBox: box("Max"),
         readout: b ? (fmt(vMin) + " – " + fmt(vMax)) : "awaiting data",
-        readoutStyle: "font-family:" + MONO + ";font-size:11px;color:" + (touched ? "var(--accent)" : "var(--dim)"),
+        readoutStyle: "font-size:11px;color:" + (touched ? "var(--accent)" : "var(--dim)"),
         fillStyle: "position:absolute;top:11px;height:2px;background:" + (b ? "var(--accent)" : "var(--l3)") +
           ";left:" + pct(vMin) + "%;right:" + (100 - pct(vMax)) + "%",
         minStyle: SL + "z-index:" + (minOnTop ? 5 : 3),
@@ -2173,22 +2139,12 @@ class Component extends DCLogic {
     const kfmt = (v) => v >= 10000 ? Math.round(v / 1000) + "k" : num(v);
 
     const chips = this.activeChips(f).map(p => ({k: p.k, label: p.label, clear: () => this.setF(p.patch)}));
-    const bottleneckText = s.diagnosis === undefined ? "Checking which constraint is binding" + String.fromCharCode(8230)
-      : s.diagnosis ? s.diagnosis.label
-      : "No single constraint explains the empty result.";
-
-    const statusMap = {
-      loading: {label: "Querying API", color: "var(--warn)", detail: "ForzaHelper backend · structured filters"},
-      ok: {label: "Connected", color: "var(--ok)", detail: num(s.total) + " row" + (s.total === 1 ? "" : "s") + " matched"},
-      error: {label: "Query failed", color: ACCENT, detail: s.errorMsg},
-      unconfigured: {label: "Not connected", color: "var(--dim)", detail: "apiBaseUrl not set"}
-    };
-    const st = statusMap[s.status] || statusMap.unconfigured;
+    const statusLabel = {loading: "Querying API", ok: "Connected", error: "Query failed"}[s.status];
 
     const car = this.cache[s.detailId] || rows[0] || EMPTY_CAR;
 
     const specVal = (v, unit) => v == null || v === "" ? UNK : (typeof v === "number" ? num(v) : String(v)) + (unit ? " " + unit : "");
-    const specStyle = (v) => v == null || v === "" ? "font-family:" + MONO + ";font-size:11px;color:var(--faint);font-style:italic" : "font-family:" + MONO + ";font-size:13px;color:var(--ink)";
+    const specStyle = (v) => v == null || v === "" ? "font-size:11px;color:var(--faint);font-style:italic" : "font-size:13px;color:var(--ink)";
 
     const compareCars = s.compare.map(id => this.cache[id]).filter(Boolean);
     const cmpScales = new Set(compareCars.map(c => gameOf(c.game).scale));
@@ -2214,47 +2170,34 @@ class Component extends DCLogic {
       const best = nums.length > 1 ? (a.kind === "high" ? Math.max.apply(null, nums) : a.kind === "low" ? Math.min.apply(null, nums) : null) : null;
       const differs = new Set(vals.map(String)).size > 1;
       return {
-        label: a.label + (a.derived ? " ·derived" : ""),
+        label: a.label,
         style: i % 2 ? "background:var(--stripe)" : "",
         labelStyle: "text-align:left;padding:11px 14px;border-top:1px solid var(--l1);font-weight:400;color:" + (differs ? "var(--soft)" : "var(--dim2)") + ";font-size:13px;position:sticky;left:0;background:var(--panel);white-space:nowrap",
         cells: vals.map(v => ({
           text: v == null || v === "" ? UNK : typeof v === "number" ? (a.noGroup ? String(v) : num(v)) : String(v),
           tdStyle: "padding:11px 14px;border-top:1px solid var(--l1);border-left:1px solid var(--l1);white-space:nowrap",
-          spanStyle: v == null || v === "" ? "font-family:" + MONO + ";font-size:11px;color:var(--faint);font-style:italic" : "font-family:" + MONO + ";font-size:13px;color:" + (best != null && v === best ? "var(--ink)" : "var(--muted)"),
+          spanStyle: v == null || v === "" ? "font-size:11px;color:var(--faint);font-style:italic" : "font-size:13px;color:" + (best != null && v === best ? "var(--ink)" : "var(--muted)"),
           mark: best != null && v === best ? (a.kind === "high" ? "highest" : "lowest") : "",
-          markStyle: best != null && v === best ? "margin-left:8px;font-family:" + MONO + ";font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:" + ACCENT : "display:none"
+          markStyle: best != null && v === best ? "margin-left:8px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:" + ACCENT : "display:none"
         }))
       };
     });
 
     const chatCols = ["car","year","price","pi","cls","hp","tq","wt","dt"];
-    const msgStatus = {
-      running: {label: "running…", color: "var(--warn)"},
-      ok: {label: "returned", color: "var(--ok)"},
-      error: {label: "failed", color: ACCENT},
-      unconfigured: {label: "not executed", color: "var(--dim)"}
-    };
-
     const messages = s.messages.map(m => {
       if (m.kind === "user") return {isUser: true, isResult: false, text: m.text, wrapStyle: "animation:fh6in .3s ease both"};
       const pf = m.parsed.f, matched = m.rows || [];
       const mGames = m.parsed.games || s.games;
-      const ms = msgStatus[m.status] || msgStatus.running;
       const filters = [{label: "Games", value: gameList(mGames)}]
         .concat(this.activeChips(pf).map(c => ({label: c.name, value: c.value})));
-      const mDiag = m.diagnosis;
       return {
         isUser: false, isResult: true, wrapStyle: "animation:fh6in .3s ease both",
         // What the backend interpreted, and why a selection changed. Counts of
         // rows lacking a figure are left out: they read as noise here.
         filters, notes: m.parsed.notes.filter(t => !/were excluded/.test(t)).map(t => ({text: t})),
-        // The request payload is no longer shown: the resolved filters and the
-        // rows are what the reader needs, and the raw JSON carried conversation
-        // state that only added noise.
         isRunning: m.status === "running",
-        runningLabel: (m.rows && m.rows.length ? "Searching" : "Interpreting your request") + String.fromCharCode(8230),
-        isFailed: m.status === "error" || m.status === "unconfigured",
-        failTitle: m.status === "unconfigured" ? "Not executed — no API connected" : "The request failed",
+        runningLabel: (matched.length ? "Searching…" : "Interpreting your request…"),
+        isFailed: m.status === "error",
         failDetail: m.errorMsg || "",
         hasMatches: m.status === "ok" && matched.length > 0,
         isEmpty: m.status === "ok" && matched.length === 0,
@@ -2270,9 +2213,9 @@ class Component extends DCLogic {
           if (isSet(pf.dt)) bits.push(c.dt + " from stock");
           if (pf.yearMin && c.year != null) bits.push(c.year + " model year");
           if (!bits.length) bits.push((c.cls || "?") + " " + (c.pi == null ? UNK : c.pi));
-          return {car: (c.make || "") + " " + (c.model || ""), why: bits.join(" · ")};
+          return {car: carName(c), why: bits.join(" · ")};
         }),
-        bottleneck: mDiag === undefined ? "Checking which constraint is binding" + String.fromCharCode(8230) : mDiag ? mDiag.label : "No single constraint explains the empty result.",
+        bottleneck: bottleneckText(m.diagnosis),
         relax: this.relaxations(m, (nf) => {
           const id = "m" + (++this.msgId);
           this.setState(prev => ({messages: prev.messages.concat([{kind: "result", id, parsed: {f: nf, games: prev.games.slice(), notes: ["Relaxed on request. The backend re-ran the search with one constraint changed."]}, status: "running", rows: []}])}));
@@ -2295,7 +2238,7 @@ class Component extends DCLogic {
           toggle: () => this.toggleGame(g.id),
           style: "display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1px solid " + (on ? g.color : "transparent") +
             ";background:" + (on ? tint(g.color, 16) : "transparent") + ";color:" + (on ? "var(--ink)" : "var(--dim)") +
-            ";font-family:" + MONO + ";font-size:11px;font-weight:600;letter-spacing:0.08em;cursor:" + (last ? "default" : "pointer"),
+            ";font-size:11px;font-weight:600;letter-spacing:0.08em;cursor:" + (last ? "default" : "pointer"),
           dotStyle: "width:8px;height:8px;border-radius:50%;flex:0 0 auto;box-sizing:border-box;" + (on ? "background:" + g.color : "border:1.5px solid " + g.color)
         };
       }),
@@ -2391,18 +2334,16 @@ class Component extends DCLogic {
         mkSlider("tq", "Torque (" + uCfg.tq.unit + ")", 5, num),
         mkSlider("wt", "Weight (" + uCfg.wt.unit + ")", metric ? 10 : 25, num)
       ],
-      units: s.units,
-      isMetric: metric,
       unitOptions: [["imperial", "Freedom"], ["metric", "Metric"]].map(([v, label]) => ({
         label, onClick: () => this.setUnits(v),
         style: "padding:6px 10px;background:" + (s.units === v ? "var(--accent)" : "transparent") + ";border:0;color:" +
-          (s.units === v ? "var(--onAccent)" : "var(--dim)") + ";font-family:" + MONO + ";font-size:10px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer"
+          (s.units === v ? "var(--onAccent)" : "var(--dim)") + ";font-size:10px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer"
       })),
       toggleColumns: () => this.setState({columnsOpen: !s.columnsOpen}),
       columnsOpen: s.columnsOpen,
       allColumns: COLS.map(c => ({
         label: colLabel(c),
-        style: "padding:5px 10px;background:" + (s.columns.includes(c.key) ? "rgba(232,98,42,0.14)" : "transparent") + ";border:1px solid " + (s.columns.includes(c.key) ? "rgba(232,98,42,0.5)" : "var(--l3)") + ";color:" + (s.columns.includes(c.key) ? "var(--accentSoft)" : "var(--dim)") + ";font-family:" + MONO + ";font-size:11px;cursor:" + (c.always ? "not-allowed" : "pointer"),
+        style: "padding:5px 10px;background:" + (s.columns.includes(c.key) ? "rgba(232,98,42,0.14)" : "transparent") + ";border:1px solid " + (s.columns.includes(c.key) ? "rgba(232,98,42,0.5)" : "var(--l3)") + ";color:" + (s.columns.includes(c.key) ? "var(--accentSoft)" : "var(--dim)") + ";font-size:11px;cursor:" + (c.always ? "not-allowed" : "pointer"),
         toggle: () => { if (c.always) return; this.setState({columns: s.columns.includes(c.key) ? s.columns.filter(k => k !== c.key) : COLS.filter(x => s.columns.includes(x.key) || x.key === c.key).map(x => x.key)}); }
       })),
       resetFilters: () => { this.setF(Object.assign({}, EMPTY_F)); this.setState({searchText: "", columns: DEFAULT_COLS.slice()}); },
@@ -2410,34 +2351,18 @@ class Component extends DCLogic {
 
       resultSummary: s.status === "ok"
         ? num(s.total) + (s.total === 1 ? " car matches" : " cars match") + (chips.length ? " " + chips.length + " constraint" + (chips.length === 1 ? "" : "s") : " the current view") + " in " + gameList(s.games)
-        : s.status === "loading" ? (s.statusNote || "Loading") + String.fromCharCode(8230) : "No result set",
-      statusLabel: st.label,
-      statusDetail: st.detail,
-      statusDotStyle: "width:8px;height:8px;border-radius:50%;background:" + st.color + ";flex:0 0 auto",
-      sql: s.sql,
-      sqlOpen: s.sqlOpen,
-      sqlToggleLabel: s.sqlOpen ? "Hide request" : "Show request",
-      toggleSql: () => this.setState({sqlOpen: !s.sqlOpen}),
+        : s.status === "loading" ? s.statusNote + "…" : "No result set",
       isLoading: s.status === "loading",
-      loadingLabel: (s.statusNote || "Loading") + String.fromCharCode(8230),
+      loadingLabel: s.statusNote + "…",
       hasResults: s.status === "ok" && rows.length > 0,
       noResults: s.status === "ok" && rows.length === 0,
       // The backend flags values the data does not contain at all. That is a
       // different answer from a near miss, so it gets a different heading.
-      noResultsTitle: (s.warnings || []).some(w => /contains no/.test(w))
-        ? "No eligible cars found"
-        : "No exact matches",
-      noResultsBody: (s.warnings || []).filter(w => /contains no/.test(w)).join(" ")
+      noResultsTitle: absent ? "No eligible cars found" : "No exact matches",
+      noResultsBody: absent
         || "The query returned zero rows. Nothing in the database satisfies every constraint at the same time, and constraints were not relaxed automatically.",
-      isDisconnected: s.status === "error" || s.status === "unconfigured",
-      connTitle: s.status === "error" ? "The API returned an error" : "No API connected",
-      connBody: s.status === "error"
-        ? "The request below was rejected by the backend. Nothing is displayed from a failed request."
-        : "Cars are read live through the ForzaHelper API; nothing is bundled into this frontend and no database credentials are held here. Set apiBaseUrl in config.js and every view populates from real rows.",
-      connDetail: s.status === "error"
-        ? s.errorMsg + "\n\n" + s.sql
-        : "POST " + this.apiBase() + "/api/cars/search\n" + (s.sql || "{}"),
-      bottleneck: bottleneckText,
+      isDisconnected: s.status === "error",
+      bottleneck: bottleneckText(s.diagnosis),
       relaxOptions: this.relaxations({relaxed: s.relaxed}, (nf) => this.setF(nf)),
       columns: cols.map(c => ({
         label: colLabel(c), arrow: s.sortKey === c.key ? (s.sortDir === 1 ? " ↑" : " ↓") : "",
@@ -2451,31 +2376,30 @@ class Component extends DCLogic {
       prevStyle: "padding:9px 14px;background:transparent;border:1px solid var(--l3);color:" + (page === 0 ? "var(--disabled)" : "var(--text)") + ";font-size:12px;cursor:" + (page === 0 ? "default" : "pointer"),
       nextStyle: "padding:9px 14px;background:transparent;border:1px solid var(--l3);color:" + (page >= pages - 1 ? "var(--disabled)" : "var(--text)") + ";font-size:12px;cursor:" + (page >= pages - 1 ? "default" : "pointer"),
 
-      detailName: ((car.make || "") + " " + (car.model || "")).trim() || "—",
+      detailName: carName(car),
       detailPageUrl: car.id ? "/cars/" + encodeURIComponent(car.id) : "/cars",
       detailGame: car.game ? gameOf(car.game).label : "—",
       detailGameName: car.game ? gameOf(car.game).name : "",
       detailGameStyle: "padding:3px 9px;border-radius:999px;border:1px solid " + gameOf(car.game).color + ";background:" + tint(gameOf(car.game).color, 14) +
-        ";font-family:" + MONO + ";font-size:11px;font-weight:600;letter-spacing:0.08em;color:var(--ink)",
+        ";font-size:11px;font-weight:600;letter-spacing:0.08em;color:var(--ink)",
       hasAlsoIn: !!(car.alsoIn && car.alsoIn.length),
       detailAlsoIn: (car.alsoIn || []).map(o => ({
         label: (o.game_label || gameOf(o.game).label) + (otherListing(car, o) ? " · listed as " + otherListing(car, o) : ""),
         title: "This car in " + gameOf(o.game).name + (otherListing(car, o) ? ", where it is listed as the " + otherListing(car, o) : ""),
         open: () => this.openCar(o.id),
-        style: "padding:4px 11px;border-radius:999px;border:1px solid " + gameOf(o.game).color + ";background:transparent;color:var(--soft);font-family:" + MONO +
-          ";font-size:11px;font-weight:600;letter-spacing:0.08em;cursor:pointer"
+        style: "padding:4px 11px;border-radius:999px;border:1px solid " + gameOf(o.game).color + ";background:transparent;color:var(--soft);font-size:11px;font-weight:600;letter-spacing:0.08em;cursor:pointer"
       })),
       detailYear: car.year == null ? UNK : String(car.year),
       detailDrivetrain: (car.dt || "—") + " · stock",
       detailClassLabel: (car.cls || "—") + " " + (car.pi == null ? "" : car.pi),
-      detailClassStyle: "padding:3px 9px;background:var(--badge);border:1px solid " + (["S1","S2","R"].includes(car.cls) ? "rgba(232,98,42,0.5)" : "var(--l3)") + ";font-family:" + MONO + ";font-size:11px;color:" + (["S1","S2","R"].includes(car.cls) ? ACCENT : "var(--soft)"),
+      detailClassStyle: "padding:3px 9px;background:var(--badge);border:1px solid " + (["S1","S2","R"].includes(car.cls) ? "rgba(232,98,42,0.5)" : "var(--l3)") + ";font-size:11px;color:" + (["S1","S2","R"].includes(car.cls) ? ACCENT : "var(--soft)"),
       detailHeadline: [
         {label: "Power", value: specVal(car.hp, "hp")},
         {label: "Torque", value: specVal(this.tqOf(car), uCfg.tq.unit)},
         {label: "Weight", value: specVal(this.wtOf(car), uCfg.wt.unit)},
         {label: "Value", value: specVal(car.price, "Cr")},
         {label: "Power/weight", value: specVal(this.pw(car), uCfg.pw.unit)}
-      ].map(h => ({label: h.label, value: h.value, style: "font-family:" + MONO + ";font-size:20px;font-weight:500;color:var(--ink);margin-top:6px"})),
+      ].map(h => ({label: h.label, value: h.value, style: "font-size:20px;font-weight:500;color:var(--ink);margin-top:6px"})),
       detailSpecs: [
         // Year and PI are plain numbers, not quantities: no thousands separator.
         {label: "Year", v: car.year == null ? null : String(car.year)},
@@ -2489,11 +2413,11 @@ class Component extends DCLogic {
         {label: "Value", v: car.price == null ? null : num(car.price) + " Cr"}
       ].map(x => ({label: x.label, value: specVal(x.v), style: specStyle(x.v)})),
       detailProvenance: [
-        {label: "Store", value: connected ? "ForzaHelper API · Supabase Postgres" : "Not connected", color: "var(--soft)"},
+        {label: "Store", value: "ForzaHelper API · Supabase Postgres", color: "var(--soft)"},
         {label: "Source", value: car.source || UNK, color: car.source ? "var(--soft)" : "var(--faint)"},
         {label: "Units shown", value: metric ? "Metric" : "Imperial", color: "var(--soft)"},
         {label: "Row key", value: car.id ? String(car.id) : UNK, color: "var(--dim)"}
-      ].map(p => ({label: p.label, value: p.value, style: "font-family:" + MONO + ";font-size:12px;color:" + p.color})),
+      ].map(p => ({label: p.label, value: p.value, style: "font-size:12px;color:" + p.color})),
       detailToggleCompare: () => this.toggleCompare(car.id),
       detailFindSimilar: () => this.findSimilar(car),
       hasSimilarBack: !!s.similarFrom,
@@ -2508,13 +2432,13 @@ class Component extends DCLogic {
         return {
           label: st.label,
           value: known ? Number(v).toFixed(1) : "—",
-          valueStyle: "font-family:" + MONO + ";font-size:13px;color:" + (known ? "var(--ink)" : "var(--faint)"),
+          valueStyle: "font-size:13px;color:" + (known ? "var(--ink)" : "var(--faint)"),
           barStyle: "height:100%;width:" + (known ? Math.max(0, Math.min(10, v)) * 10 : 0) + "%;background:var(--accent)"
         };
       }),
 
       compareCars: compareCars.map(c => ({
-        name: ((c.make || "") + " " + (c.model || "")).trim(),
+        name: carName(c),
         sub: (c.year == null ? "—" : c.year) + " · " + (c.cls || "—") + " " + (c.pi == null ? "" : c.pi),
         tag: gameOf(c.game).label,
         tagStyle: gameTagStyle(c.game) + ";margin:0 0 6px",
@@ -2524,7 +2448,7 @@ class Component extends DCLogic {
           label: "+ " + (o.game_label || gameOf(o.game).label),
           title: "Add the " + gameOf(o.game).name + " version to compare" + (otherListing(c, o) ? " (listed there as the " + otherListing(c, o) + ")" : ""),
           add: () => this.addCompareVersion(o.id),
-          style: "padding:3px 7px;background:transparent;border:1px solid " + gameOf(o.game).color + ";color:var(--dim);font-family:" + MONO + ";font-size:10px;cursor:pointer"
+          style: "padding:3px 7px;background:transparent;border:1px solid " + gameOf(o.game).color + ";color:var(--dim);font-size:10px;cursor:pointer"
         }))
       })),
       compareRows, hasCompare: compareCars.length > 0, noCompare: compareCars.length === 0,
@@ -2542,7 +2466,7 @@ class Component extends DCLogic {
         {label: "Games", value: this.gameCountsLine(s.gameCounts) || "FH6 · FH5 · FH4"},
         {label: "API", value: this.apiBase()},
         {label: "Access", value: "structured filters via POST /api/cars/search"},
-        {label: "Status", value: connected ? st.label : "apiBaseUrl not set"},
+        {label: "Status", value: statusLabel},
         {label: "Units", value: metric ? "Metric columns" : "Imperial columns"}
       ],
 
@@ -2551,7 +2475,7 @@ class Component extends DCLogic {
         {badge: "CLEANED UP", text: "Obvious typos in the sheets get fixed when the data loads. For example, if a stat was typed as \"4..5\", it's read as 4.5, and different spellings of the same thing are made to match.", color: "var(--warn)"},
         {badge: "LINKED ACROSS GAMES", text: "The \"Also in\" links on a car's page show you which other games it's in. Cars are matched across FH6, FH5 and FH4 by name, or by their in-game ID if the name changed between games.", color: "var(--soft)"},
         {badge: "INFERRED / DERIVED", text: "A few numbers are worked out from the sheets and don't come straight from the game: power-to-weight, and the metric units, which are converted from the imperial figures. These are always labelled ·derived, so you won't mistake them for in-game values.", color: "var(--soft)"}
-      ].map(t => ({badge: t.badge, text: t.text, badgeStyle: "display:inline-block;padding:3px 8px;border:1px solid " + t.color + ";font-family:" + MONO + ";font-size:10px;letter-spacing:0.1em;color:" + t.color}))
+      ].map(t => ({badge: t.badge, text: t.text, badgeStyle: "display:inline-block;padding:3px 8px;border:1px solid " + t.color + ";font-size:10px;letter-spacing:0.1em;color:" + t.color}))
     };
   }
 }

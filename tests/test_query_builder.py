@@ -8,6 +8,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
+from forzahelper import config
 from forzahelper.models import CarFilters, SearchRequest, Sort
 from forzahelper.search import build_order_by, build_search_sql, build_where, fold
 
@@ -156,8 +157,6 @@ def test_bare_environment_variables_configure_the_database(monkeypatch, tmp_path
     The deployed app has no .env file, so the bare keys have to be read from
     real environment variables.
     """
-    import forzahelper.config as config
-
     monkeypatch.setattr(config, "ENV_PATH", tmp_path / "absent.env")
     for key, value in {
         "host": "db.example.com",
@@ -177,8 +176,6 @@ def test_bare_environment_variables_configure_the_database(monkeypatch, tmp_path
 
 def test_a_stray_bare_user_variable_is_ignored(monkeypatch, tmp_path):
     """"user" alone is a plausible system variable and must not be trusted."""
-    import forzahelper.config as config
-
     monkeypatch.setattr(config, "ENV_PATH", tmp_path / "absent.env")
     monkeypatch.setenv("user", "some-login-name")
 
@@ -186,8 +183,6 @@ def test_a_stray_bare_user_variable_is_ignored(monkeypatch, tmp_path):
 
 
 def test_prefixed_variables_win_over_bare_ones(monkeypatch, tmp_path):
-    import forzahelper.config as config
-
     monkeypatch.setattr(config, "ENV_PATH", tmp_path / "absent.env")
     monkeypatch.setenv("host", "bare.example.com")
     monkeypatch.setenv("password", "bare")

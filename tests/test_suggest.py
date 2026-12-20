@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-from fastapi.testclient import TestClient
-
-from forzahelper.api import app
 from forzahelper.search import name_score, rank_suggestions
 
 from .conftest import requires_db
@@ -76,12 +72,6 @@ def test_scores_are_between_zero_and_one():
 
 
 # ------------------------------------------------------------------ endpoint
-
-
-@pytest.fixture(scope="module")
-def client():
-    with TestClient(app) as test_client:
-        yield test_client
 
 
 @requires_db

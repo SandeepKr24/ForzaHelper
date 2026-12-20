@@ -19,20 +19,19 @@ class Game:
     id: str
     label: str
     name: str
-    order: int
     # Games with the same scale have comparable PI numbers. FH6 moved every
     # class band down by 100 PI and added class R.
     pi_scale: str
 
 
+# In display order.
 GAMES: tuple[Game, ...] = (
-    Game("fh6", "FH6", "Forza Horizon 6", 1, "fh6"),
-    Game("fh5", "FH5", "Forza Horizon 5", 2, "fh4-fh5"),
-    Game("fh4", "FH4", "Forza Horizon 4", 3, "fh4-fh5"),
+    Game("fh6", "FH6", "Forza Horizon 6", "fh6"),
+    Game("fh5", "FH5", "Forza Horizon 5", "fh4-fh5"),
+    Game("fh4", "FH4", "Forza Horizon 4", "fh4-fh5"),
 )
 GAME_IDS: tuple[str, ...] = tuple(g.id for g in GAMES)
 BY_ID: dict[str, Game] = {g.id: g for g in GAMES}
-DEFAULT_GAMES: tuple[str, ...] = ("fh6",)
 
 
 def ordered(game_ids) -> list[str]:

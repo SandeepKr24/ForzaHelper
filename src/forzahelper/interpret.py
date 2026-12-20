@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .config import Settings, get_settings
-from .models import CarFilters, RelaxedResultSet, SearchRequest, Sort
+from .models import CarFilters, RelaxedResultSet, Sort
 
 
 def apply_tolerance(
@@ -68,79 +68,61 @@ def _candidates(filters: CarFilters) -> list[_Relaxation]:
     Only one constraint is changed per candidate, so the user can see exactly
     which one was blocking the search.
     """
-    from .search import boundary_value
+    from .search import cheapest_price
 
     out: list[_Relaxation] = []
 
+    def add(field: str, description: str, **update: int | None) -> None:
+        out.append(_Relaxation(field, description, filters.model_copy(update=update)))
+
     if filters.price_cr_max is not None:
-        without_budget = filters.model_copy(update={"price_cr_max": None})
-        cheapest = boundary_value("price_cr", "min", without_budget)
+        cheapest = cheapest_price(filters.model_copy(update={"price_cr_max": None}))
         if cheapest is not None and cheapest > filters.price_cr_max:
-            out.append(
-                _Relaxation(
-                    "price_cr_max",
-                    f"Raise the budget from {filters.price_cr_max:,} to "
-                    f"{int(cheapest):,} CR",
-                    filters.model_copy(update={"price_cr_max": int(cheapest)}),
-                )
+            add(
+                "price_cr_max",
+                f"Raise the budget from {filters.price_cr_max:,} to {cheapest:,} CR",
+                price_cr_max=cheapest,
             )
 
-    if filters.horsepower_min is not None or filters.horsepower_max is not None:
-        low = filters.horsepower_min
-        high = filters.horsepower_max
-        widened_low = max(0, int(low * 0.8)) if low is not None else None
-        widened_high = int(high * 1.2) if high is not None else None
-        span = "-".join(
-            str(v) for v in (widened_low, widened_high) if v is not None
-        )
-        out.append(
-            _Relaxation(
-                "horsepower",
-                f"Widen the horsepower range to {span} HP",
-                filters.model_copy(
-                    update={
-                        "horsepower_min": widened_low,
-                        "horsepower_max": widened_high,
-                    }
-                ),
-            )
+    low, high = filters.horsepower_min, filters.horsepower_max
+    if low is not None or high is not None:
+        low = int(low * 0.8) if low is not None else None
+        high = int(high * 1.2) if high is not None else None
+        span = "-".join(str(v) for v in (low, high) if v is not None)
+        add(
+            "horsepower",
+            f"Widen the horsepower range to {span} HP",
+            horsepower_min=low,
+            horsepower_max=high,
         )
 
     if filters.drivetrain:
-        out.append(
-            _Relaxation(
-                "drivetrain",
-                f"Allow any drivetrain, not just {', '.join(filters.drivetrain)}",
-                filters.model_copy(update={"drivetrain": None}),
-            )
+        add(
+            "drivetrain",
+            f"Allow any drivetrain, not just {', '.join(filters.drivetrain)}",
+            drivetrain=None,
         )
 
     if filters.year_min is not None:
         earlier = filters.year_min - 5
-        out.append(
-            _Relaxation(
-                "year_min",
-                f"Include cars from {earlier} instead of {filters.year_min}",
-                filters.model_copy(update={"year_min": earlier}),
-            )
+        add(
+            "year_min",
+            f"Include cars from {earlier} instead of {filters.year_min}",
+            year_min=earlier,
         )
 
     if filters.pi_class:
-        out.append(
-            _Relaxation(
-                "pi_class",
-                f"Allow any PI class, not just {', '.join(filters.pi_class)}",
-                filters.model_copy(update={"pi_class": None}),
-            )
+        add(
+            "pi_class",
+            f"Allow any PI class, not just {', '.join(filters.pi_class)}",
+            pi_class=None,
         )
 
     if filters.country:
-        out.append(
-            _Relaxation(
-                "country",
-                f"Allow any country, not just {', '.join(filters.country)}",
-                filters.model_copy(update={"country": None}),
-            )
+        add(
+            "country",
+            f"Allow any country, not just {', '.join(filters.country)}",
+            country=None,
         )
 
     return out

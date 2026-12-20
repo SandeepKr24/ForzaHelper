@@ -5,21 +5,11 @@ from __future__ import annotations
 import json
 import re
 
-import pytest
-from fastapi.testclient import TestClient
-
-from forzahelper.api import app
 from forzahelper.pages import _json_ld
 
 from .conftest import requires_db
 
 CAR = "fh6-jaguar-xj220-1993"
-
-
-@pytest.fixture(scope="module")
-def client():
-    with TestClient(app) as test_client:
-        yield test_client
 
 
 def _ld_blocks(html: str) -> list[dict]:

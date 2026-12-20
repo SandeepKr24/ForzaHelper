@@ -19,17 +19,18 @@ JSON-LD blocks) before it is written into a page.
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from html import escape
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .config import Settings, get_settings
 from .db import fetch_all
 from .games import BY_ID, GAME_IDS, GAMES
-from .models import CarResult
-from .search import get_car
+from .models import CarResult, OtherGame
+from .search import game_counts, get_car
 
 router = APIRouter()
 
@@ -65,9 +66,9 @@ def _site(settings: Settings) -> str:
     return settings.site_url.rstrip("/")
 
 
-def _car_title(car: CarResult | dict[str, Any]) -> str:
-    get = car.get if isinstance(car, dict) else lambda k: getattr(car, k)
-    year, name = get("year"), get("full_name")
+def _car_title(car: CarResult | OtherGame | dict[str, Any]) -> str:
+    fields = car if isinstance(car, dict) else vars(car)
+    year, name = fields["year"], fields["full_name"]
     return f"{year} {name}" if year else str(name)
 
 
@@ -153,7 +154,7 @@ def _page(
     title: str,
     description: str,
     body: str,
-    json_ld: list[dict[str, Any]] = (),  # type: ignore[assignment]
+    json_ld: Sequence[dict[str, Any]] = (),
     status: int = 200,
     index: bool = True,
 ) -> HTMLResponse:
@@ -232,13 +233,6 @@ def _not_found(settings: Settings, path: str) -> HTMLResponse:
 # ---------------------------------------------------------------------------
 
 
-def _game_counts(settings: Settings) -> dict[str, int]:
-    rows = fetch_all(
-        f"SELECT game, count(*) AS n FROM {settings.cars_relation} GROUP BY game"
-    )
-    return {r["game"]: int(r["n"]) for r in rows}
-
-
 def _game_cars(game: str, settings: Settings) -> list[dict[str, Any]]:
     return fetch_all(
         f"SELECT id, make, model, full_name, year, pi, pi_class"
@@ -289,10 +283,17 @@ def _car_link(row: dict[str, Any], extra: str = "") -> str:
     )
 
 
+def _links(title: str, items: list[str]) -> str:
+    """A headed list of car links, or nothing when there are none."""
+    if not items:
+        return ""
+    return f"<h2>{_e(title)}</h2><ul class='links'>{''.join(items)}</ul>"
+
+
 def _upgrades(car: CarResult) -> str:
     out: list[str] = []
     swaps = car.engine_swaps or []
-    if swaps and any(s.name for s in swaps):
+    if any(s.name for s in swaps):
         rows = []
         for s in swaps:
             name = (s.name or "") + (" (stock)" if s.stock else "")
@@ -376,36 +377,34 @@ def _render_car(car: CarResult, settings: Settings) -> HTMLResponse:
         )
         stats = f"<h2>Performance stats</h2><table>{bars}</table><p class='lede'><small>In-game ratings out of 10, stock.</small></p>"
 
-    also = ""
-    if car.also_in:
-        items = "".join(
-            f'<li><a href="/cars/{_e(o.id)}">{_e(_car_title(o.model_dump()))} in {_e(BY_ID[o.game].name)}</a></li>'
+    also = _links(
+        "Also in",
+        [
+            f'<li><a href="/cars/{_e(o.id)}">{_e(_car_title(o))} in {_e(BY_ID[o.game].name)}</a></li>'
             for o in car.also_in
             if o.game in BY_ID
-        )
-        also = f"<h2>Also in</h2><ul class='links'>{items}</ul>"
-
-    similar_rows = _similar(car, settings)
-    similar = ""
-    if similar_rows:
-        items = "".join(
+        ],
+    )
+    similar = _links(
+        f"Similar {car.pi_class} class cars in {game.label}",
+        [
             _car_link(r, f" · {r['horsepower']:,} hp" if r.get("horsepower") else "")
-            for r in similar_rows
-        )
-        similar = f"<h2>Similar {_e(car.pi_class)} class cars in {_e(game.label)}</h2><ul class='links'>{items}</ul>"
-
-    make_rows = _same_make(car, settings)
-    more = ""
-    if make_rows:
-        items = "".join(_car_link(r) for r in make_rows)
-        more = f"<h2>More {_e(car.make)} cars in {_e(game.label)}</h2><ul class='links'>{items}</ul>"
+            for r in _similar(car, settings)
+        ],
+    )
+    more = _links(
+        f"More {car.make} cars in {game.label}",
+        [_car_link(r) for r in _same_make(car, settings)],
+    )
 
     badges = [f"<span class='badge'>{_e(game.name)}</span>"]
     if car.pi is not None:
         badges.insert(0, f"<span class='badge pi'>{_e(car.pi_class)} {_e(car.pi)}</span>")
-    for extra in (car.drivetrain, car.car_type, car.rarity):
-        if extra:
-            badges.append(f"<span class='badge'>{_e(extra)}</span>")
+    badges += [
+        f"<span class='badge'>{_e(extra)}</span>"
+        for extra in (car.drivetrain, car.car_type, car.rarity)
+        if extra
+    ]
 
     summary_bits = [
         f"{car.horsepower:,} hp" if car.horsepower else None,
@@ -443,7 +442,7 @@ def _render_car(car: CarResult, settings: Settings) -> HTMLResponse:
     description = (
         f"{name} in {game.name}: "
         + (f"PI {car.pi_class} {car.pi}, " if car.pi is not None else "")
-        + (f"{summary}" if summary else "")
+        + summary
         + (f", {car.price_cr:,} CR" if car.price_cr is not None else "")
         + ". Stock stats, upgrades, engine swaps and similar cars."
     )
@@ -535,7 +534,7 @@ Open any car for its full specifications, performance stats and upgrades. Other 
 def cars_index() -> HTMLResponse:
     settings = get_settings()
     site = _site(settings)
-    counts = _game_counts(settings)
+    counts = game_counts(settings)
     cards = "".join(
         f'<a href="/cars/{g.id}"><b>{_e(g.name)}</b><small>{counts.get(g.id, 0):,} cars</small></a>'
         for g in GAMES
@@ -578,7 +577,7 @@ def car_page(car_id: str) -> Response:
 
 
 @router.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
-def sitemap(request: Request) -> Response:
+def sitemap() -> Response:
     settings = get_settings()
     site = _site(settings)
     rows = fetch_all(f"SELECT id FROM {settings.cars_relation} ORDER BY game, id")

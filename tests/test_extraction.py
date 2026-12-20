@@ -6,6 +6,7 @@ import pytest
 
 from forzahelper.chat.extraction import LangChainExtractor, RuleBasedExtractor
 from forzahelper.config import Settings
+from forzahelper.games import games_named
 from forzahelper.interpret import apply_tolerance
 from forzahelper.models import CarFilters
 
@@ -250,8 +251,6 @@ def test_malformed_model_output_falls_back_instead_of_raising(payload):
     ],
 )
 def test_games_named(message, expected):
-    from forzahelper.games import games_named
-
     assert games_named(message) == expected
 
 

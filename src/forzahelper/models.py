@@ -99,13 +99,13 @@ class CarFilters(BaseModel):
     include_unknown: bool = False
 
     _RANGES = (
-        ("year", "year_min", "year_max"),
-        ("price_cr", "price_cr_min", "price_cr_max"),
-        ("pi", "pi_min", "pi_max"),
-        ("horsepower", "horsepower_min", "horsepower_max"),
-        ("torque_lbft", "torque_lbft_min", "torque_lbft_max"),
-        ("weight_lb", "weight_lb_min", "weight_lb_max"),
-        ("hp_per_tonne", "hp_per_tonne_min", "hp_per_tonne_max"),
+        ("year_min", "year_max"),
+        ("price_cr_min", "price_cr_max"),
+        ("pi_min", "pi_max"),
+        ("horsepower_min", "horsepower_max"),
+        ("torque_lbft_min", "torque_lbft_max"),
+        ("weight_lb_min", "weight_lb_max"),
+        ("hp_per_tonne_min", "hp_per_tonne_max"),
     )
 
     @field_validator("games", mode="before")
@@ -124,7 +124,7 @@ class CarFilters(BaseModel):
 
     @model_validator(mode="after")
     def _check_ranges(self) -> "CarFilters":
-        for label, lo_name, hi_name in self._RANGES:
+        for lo_name, hi_name in self._RANGES:
             lo, hi = getattr(self, lo_name), getattr(self, hi_name)
             if lo is not None and hi is not None and lo > hi:
                 raise ValueError(f"{lo_name} cannot be greater than {hi_name}")
@@ -311,12 +311,3 @@ class ChatResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     conversation: ConversationState
     query_metadata: QueryMetadata | None = None
-
-
-class ErrorDetail(BaseModel):
-    code: str
-    message: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorDetail

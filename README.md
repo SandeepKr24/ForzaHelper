@@ -118,7 +118,7 @@ Expected output (shortened; counts change as the data is updated):
 uv run pytest
 ```
 
-195 tests cover filters, "around" ranges, follow-ups, malformed model output and SQL injection. Database tests skip without a database. The model is only called on request:
+196 tests cover filters, "around" ranges, follow-ups, malformed model output and SQL injection. Database tests skip without a database. The model is only called on request:
 
 ```bash
 FH_LIVE_LLM=1 uv run pytest tests/test_llm_live.py -v

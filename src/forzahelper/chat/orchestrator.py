@@ -46,13 +46,12 @@ def _clarification_for(message: str, filters: CarFilters) -> str | None:
     if filters.constraints():
         return None
     text = message.lower()
-    hits = [need for term, need in _VAGUE_TERMS.items() if term in text]
-    if not hits:
+    need = next((need for term, need in _VAGUE_TERMS.items() if term in text), None)
+    if need is None:
         return None
-    unique = list(dict.fromkeys(hits))
     return (
         "I did not apply a filter for that, because it depends on what you mean. "
-        f"Could you give me {unique[0]}?"
+        f"Could you give me {need}?"
     )
 
 
@@ -61,7 +60,7 @@ def _summarise(
     total: int,
     shown: int,
     relaxed_count: int,
-    unknown_reasons: list[str] | None = None,
+    unknown_reasons: list[str],
 ) -> str:
     if total == 0:
         if unknown_reasons:
@@ -85,12 +84,10 @@ def _summarise(
         )
 
     if not filters.constraints():
-        body = f"Showing {shown} of {total} cars."
-    else:
-        body = f"I found {total} car{'s' if total != 1 else ''} matching your "
-        body += "requirements."
-        if shown < total:
-            body += f" Showing the top {shown}."
+        return f"Showing {shown} of {total} cars."
+    body = f"I found {total} car{'s' if total != 1 else ''} matching your requirements."
+    if shown < total:
+        body += f" Showing the top {shown}."
     return body
 
 
@@ -144,9 +141,7 @@ def chat(
     response = search_cars(search_request, settings)
 
     # 5. Nothing found -> offer labelled alternatives, never silent relaxation.
-    relaxed = []
-    if response.total == 0:
-        relaxed = find_relaxations(filters, state.sort)
+    relaxed = find_relaxations(filters, state.sort) if response.total == 0 else []
 
     clarification = _clarification_for(request.message, filters)
     unknown_reasons = describe_unknown(

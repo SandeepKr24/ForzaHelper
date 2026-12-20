@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -20,9 +20,12 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from .chat.extraction import ConstraintExtractor, get_extractor
+from .chat.orchestrator import chat
 from .config import Settings, get_settings
-from .db import close_pool, fetch_all, get_pool, healthcheck
+from .db import close_pool, get_pool, healthcheck
 from .games import GAMES, GameId
+from .interpret import find_relaxations
 from .models import (
     CarFilters,
     CarResult,
@@ -32,17 +35,16 @@ from .models import (
     SearchResponse,
     Sort,
 )
+from .pages import router as pages_router
 from .search import (
     compare_cars,
     filter_metadata,
+    game_counts,
     get_car,
     models_for_make,
     search_cars,
     suggest_cars,
 )
-
-if TYPE_CHECKING:
-    from .chat.extraction import ConstraintExtractor
 
 logger = logging.getLogger(__name__)
 
@@ -63,10 +65,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-_settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_settings.allowed_origins,
+    allow_origins=get_settings().allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
@@ -84,10 +85,9 @@ async def _validation_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
     """Surface the first validation problem in the agreed error shape."""
-    first = exc.errors()[0] if exc.errors() else {}
-    location = ".".join(str(p) for p in first.get("loc", ()) if p not in ("body",))
-    detail = first.get("msg", "Invalid request.")
-    detail = detail.removeprefix("Value error, ")
+    first = next(iter(exc.errors()), {})
+    location = ".".join(str(p) for p in first.get("loc", ()) if p != "body")
+    detail = first.get("msg", "Invalid request.").removeprefix("Value error, ")
     message = f"{location}: {detail}" if location else detail
     return _error("INVALID_FILTER", message, 422)
 
@@ -110,6 +110,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 # ?games=fh6&games=fh5. Omitted means every game.
 GamesQuery = Annotated[list[GameId] | None, Query()]
 
+
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     ok = healthcheck()
@@ -122,10 +123,7 @@ def health() -> dict[str, Any]:
 
 @app.get("/api/metadata")
 def metadata(settings: SettingsDep) -> dict[str, Any]:
-    rows = fetch_all(
-        f"SELECT game, count(*) AS n FROM {settings.cars_relation} GROUP BY game"
-    )
-    counts = {r["game"]: int(r["n"]) for r in rows}
+    counts = game_counts(settings)
     return {
         "car_count": sum(counts.values()),
         "games": [
@@ -163,11 +161,13 @@ def filters(
     """
     metadata = dict(filter_metadata(settings, games))
     if make:
-        categorical = dict(metadata["categorical"])
-        categorical["model"] = models_for_make(make, settings, games)
-        metadata["categorical"] = categorical
+        metadata["categorical"] = {
+            **metadata["categorical"],
+            "model": models_for_make(make, settings, games),
+        }
         metadata["scoped_to_make"] = make
     return metadata
+
 
 @app.get("/api/cars")
 def list_cars(
@@ -212,16 +212,15 @@ def list_cars(
             horsepower_max=horsepower_max,
             query=q,
         )
-        sort_spec = Sort(field=sort, direction=direction, group_by_game=group_by_game)
+        request = SearchRequest(
+            filters=car_filters,
+            sort=Sort(field=sort, direction=direction, group_by_game=group_by_game),
+            limit=limit,
+            offset=(page - 1) * limit,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    request = SearchRequest(
-        filters=car_filters,
-        sort=sort_spec,
-        limit=limit,
-        offset=(page - 1) * limit,
-    )
     response = search_cars(request, settings)
     return {
         "results": [car.model_dump() for car in response.results],
@@ -258,8 +257,6 @@ def read_car(car_id: str, settings: SettingsDep) -> CarResult:
 def search(request: SearchRequest, settings: SettingsDep) -> SearchResponse:
     response = search_cars(request, settings)
     if response.total == 0:
-        from .interpret import find_relaxations
-
         response.relaxed_results = find_relaxations(request.filters, request.sort)
     return response
 
@@ -295,10 +292,9 @@ def compare(request: CompareRequest, settings: SettingsDep) -> dict[str, Any]:
         ],
     }
 
-def _extractor_dependency(settings: SettingsDep) -> "ConstraintExtractor":
-    """Resolved per request so tests can override it without a live model."""
-    from .chat.extraction import get_extractor
 
+def _extractor_dependency(settings: SettingsDep) -> ConstraintExtractor:
+    """Resolved per request so tests can override it without a live model."""
     return get_extractor(settings)
 
 
@@ -306,11 +302,10 @@ def _extractor_dependency(settings: SettingsDep) -> "ConstraintExtractor":
 def chat_endpoint(
     request: ChatRequest,
     settings: SettingsDep,
-    extractor: Annotated["ConstraintExtractor", Depends(_extractor_dependency)],
+    extractor: Annotated[ConstraintExtractor, Depends(_extractor_dependency)],
 ) -> ChatResponse:
-    from .chat.orchestrator import chat
-
     return chat(request, extractor=extractor, settings=settings)
+
 
 def _find_ui_dir() -> Path | None:
     """Locate ui/ without assuming the deployed layout.
@@ -333,9 +328,7 @@ def _find_ui_dir() -> Path | None:
 
 # Server-rendered car pages and the sitemap. Registered before the static mount
 # below, which would otherwise answer every path.
-from .pages import router as _pages_router  # noqa: E402
-
-app.include_router(_pages_router)
+app.include_router(pages_router)
 
 _UI_DIR = _find_ui_dir()
 if _UI_DIR is not None:

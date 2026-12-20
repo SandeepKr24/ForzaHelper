@@ -17,7 +17,9 @@ fallback when the model is unavailable or returns something invalid.
 from __future__ import annotations
 
 import logging
+import math
 import re
+from collections.abc import Callable
 from typing import Protocol
 
 from ..config import Settings, get_settings
@@ -30,6 +32,7 @@ class ConstraintExtractor(Protocol):
     """Turns a message plus the conversation's current filters into new filters."""
 
     def extract(self, message: str, current: CarFilters) -> CarFilters: ...
+
 
 _COUNTRY_SYNONYMS = {
     "japanese": "Japan",
@@ -88,7 +91,7 @@ _PRICE_RANGE = rf"(?:between\s*)?{_NUMBER}\s*([km])?{_TO}{_NUMBER}\s*([km])?\s*"
 _KG_PER_LB = 0.45359237
 _NM_PER_LBFT = 1.35582
 
-_HP_UNIT = r"(?:hp|horsepower|bhp)\b"
+_HP_WORD = r"hp|horsepower|bhp"
 _TORQUE_UNIT = r"(lb[- ]?ft|ft[- ]?lbs?|lbs?[- ]?ft|nm|newton[- ]?met(?:er|re)s?)\b"
 # "lb" in "lb-ft" is torque, not weight.
 _WEIGHT_UNIT = r"(kg|kgs|kilos?|kilograms?|lbs?|pounds?)\b(?![- ]?ft)"
@@ -109,31 +112,38 @@ _LOWER_AFTER = r"(?:\+|or\s+more|or\s+above|or\s+over|min(?:imum)?\b|at\s+least)
 _UPPER_AFTER = r"(?:or\s+less|or\s+under|or\s+below|max(?:imum)?\b|at\s+most)"
 
 
+def _num(text: str) -> float:
+    return float(text.replace(",", ""))
+
+
+def _find(text: str, *patterns: str) -> tuple[float, str] | None:
+    """The (number, unit) captured by the first pattern that matches."""
+    for pattern in patterns:
+        m = re.search(pattern, text)
+        if m:
+            return _num(m.group(1)), m.group(2)
+    return None
+
+
 def _bounded(text: str, unit: str) -> dict[str, tuple[float, str] | None]:
     """The lower bound, upper bound and rough target given for one quantity.
 
     `unit` must capture the unit word, so a value can be converted by it. Each
     entry is (number, unit) or None.
     """
-
-    def find(*patterns: str) -> tuple[float, str] | None:
-        for pattern in patterns:
-            m = re.search(pattern, text)
-            if m:
-                return float(m.group(1).replace(",", "")), m.group(2)
-        return None
-
     return {
-        "low": find(
+        "low": _find(
+            text,
             rf"{_LOWER}\s*{_NUMBER}\s*{unit}",
             rf"{_NUMBER}\s*\+\s*{unit}",
             rf"{_NUMBER}\s*{unit}\s*{_LOWER_AFTER}",
         ),
-        "high": find(
+        "high": _find(
+            text,
             rf"{_UPPER}\s*{_NUMBER}\s*{unit}",
             rf"{_NUMBER}\s*{unit}\s*{_UPPER_AFTER}",
         ),
-        "approx": find(rf"{_APPROX}\s*{_NUMBER}\s*{unit}"),
+        "approx": _find(text, rf"{_APPROX}\s*{_NUMBER}\s*{unit}"),
     }
 
 
@@ -168,14 +178,13 @@ def approximate_ranges(
     ):
         found = _bounded(text, unit)["approx"]
         if not found and bare:
-            m = re.search(rf"{_NUMBER}\s*{unit}", text)
-            found = (float(m.group(1).replace(",", "")), m.group(2)) if m else None
+            found = _find(text, rf"{_NUMBER}\s*{unit}")
         if not found:
             continue
         value, written = found
         low_w, high_w = value * (1 - pct), value * (1 + pct)
         update[f"{key}_min"] = int(to_base(low_w, written))
-        update[f"{key}_max"] = -int(-to_base(high_w, written) // 1)
+        update[f"{key}_max"] = math.ceil(to_base(high_w, written))
         shown = "kg" if written.startswith("k") else "Nm" if written.startswith(("nm", "newton")) else base_unit
         notes.append(
             f"Around {value:,.0f} {shown} was interpreted as {low_w:,.0f}-{high_w:,.0f} "
@@ -201,27 +210,27 @@ def explicit_ranges(message: str) -> dict[str, int | None]:
     text = message.lower()
     update: dict[str, int | None] = {}
 
-    def num(s: str) -> float:
-        return float(s.replace(",", ""))
+    def bounds(
+        m: re.Match[str], to_base: Callable[[float, str], float] | None = None
+    ) -> tuple[int, int]:
+        low, high = sorted((_num(m.group(1)), _num(m.group(2))))
+        if to_base:
+            low, high = to_base(low, m.group(3)), to_base(high, m.group(3))
+        return int(low), math.ceil(high)
 
-    def bounds(m, scale: float = 1.0) -> tuple[int, int]:
-        low, high = sorted((num(m.group(1)) * scale, num(m.group(2)) * scale))
-        return int(low), -int(-high // 1)
-
-    m = re.search(_RANGE + _HP_UNIT, text)
+    m = re.search(_RANGE + rf"(?:{_HP_WORD})\b", text)
     if m:
         low, high = bounds(m)
         update.update(horsepower_min=low, horsepower_max=high, horsepower_target=None)
 
     m = re.search(_RANGE + _WEIGHT_UNIT, text)
     if m:
-        low, high = bounds(m, 1 / _KG_PER_LB if m.group(3).startswith("k") else 1.0)
+        low, high = bounds(m, _to_lb)
         update.update(weight_lb_min=low, weight_lb_max=high)
 
     m = re.search(_RANGE + _TORQUE_UNIT, text)
     if m:
-        metric = m.group(3).startswith(("nm", "newton"))
-        low, high = bounds(m, 1 / _NM_PER_LBFT if metric else 1.0)
+        low, high = bounds(m, _to_lbft)
         update.update(torque_lbft_min=low, torque_lbft_max=high)
 
     m = re.search(rf"\bpi\s*(?:of\s*|from\s*)?{_RANGE}", text) or re.search(_RANGE + r"pi\b", text)
@@ -240,10 +249,18 @@ def explicit_ranges(message: str) -> dict[str, int | None]:
 
 
 def _parse_amount(number: str, suffix: str | None) -> int:
-    value = float(number.replace(",", ""))
-    if suffix:
-        value *= _MULTIPLIERS[suffix.lower()]
-    return int(value)
+    return int(_num(number) * (_MULTIPLIERS[suffix] if suffix else 1))
+
+
+def _canonical(text: str, synonyms: dict[str, str]) -> list[str]:
+    """The canonical values of every synonym the text contains."""
+    return sorted(
+        {
+            canonical
+            for phrase, canonical in synonyms.items()
+            if re.search(rf"\b{re.escape(phrase)}\b", text)
+        }
+    )
 
 
 class RuleBasedExtractor:
@@ -286,18 +303,15 @@ class RuleBasedExtractor:
         # A bound ("minimum of 250 hp", "under 1200 kg") or a rough target
         # ("around 500 hp"); a plain "500 hp" is a target too. Each quantity is
         # read on its own, so one sentence can constrain all three.
-        hp = _bounded(text, r"(hp|horsepower|bhp)\b")
-        if hp["low"] or hp["high"]:
-            if hp["low"]:
-                update["horsepower_min"] = int(hp["low"][0])
-            if hp["high"]:
-                update["horsepower_max"] = -int(-hp["high"][0] // 1)
-        elif hp["approx"]:
-            update["horsepower_target"] = int(hp["approx"][0])
-        else:
-            m = re.search(rf"{_NUMBER}\s*(?:hp|horsepower|bhp)\b", text)
-            if m:
-                update["horsepower_target"] = int(float(m.group(1).replace(",", "")))
+        hp = _bounded(text, rf"({_HP_WORD})\b")
+        if hp["low"]:
+            update["horsepower_min"] = int(hp["low"][0])
+        if hp["high"]:
+            update["horsepower_max"] = math.ceil(hp["high"][0])
+        if not (hp["low"] or hp["high"]):
+            target = hp["approx"] or _find(text, rf"{_NUMBER}\s*({_HP_WORD})\b")
+            if target:
+                update["horsepower_target"] = int(target[0])
 
         approx, _ = approximate_ranges(message, bare=True)
         update.update(approx)
@@ -315,7 +329,7 @@ class RuleBasedExtractor:
             if found["low"]:
                 update[f"{key}_min"] = int(to_base(*found["low"]))
             if found["high"]:
-                update[f"{key}_max"] = -int(-to_base(*found["high"]) // 1)
+                update[f"{key}_max"] = math.ceil(to_base(*found["high"]))
 
         # --- year --------------------------------------------------------
         # Four digits starting 19 or 20 and not followed by a unit, so "up to
@@ -336,25 +350,15 @@ class RuleBasedExtractor:
             update["year_max"] = int(m.group(2))
 
         # --- drivetrain --------------------------------------------------
-        drivetrains = {
-            canonical
-            for phrase, canonical in _DRIVETRAIN_SYNONYMS.items()
-            if re.search(rf"\b{re.escape(phrase)}\b", text)
-        }
-        if drivetrains:
-            update["drivetrain"] = sorted(drivetrains)
+        if drivetrains := _canonical(text, _DRIVETRAIN_SYNONYMS):
+            update["drivetrain"] = drivetrains
 
         # --- country -----------------------------------------------------
-        countries = {
-            canonical
-            for word, canonical in _COUNTRY_SYNONYMS.items()
-            if re.search(rf"\b{re.escape(word)}\b", text)
-        }
-        if countries:
-            update["country"] = sorted(countries)
+        if countries := _canonical(text, _COUNTRY_SYNONYMS):
+            update["country"] = countries
 
         # --- PI class ----------------------------------------------------
-        classes = re.findall(r"\b(?:class\s+)?(s1|s2|[abcdr])\s+class\b", text)
+        classes = re.findall(r"\b(s1|s2|[abcdr])\s+class\b", text)
         classes += re.findall(r"\bclass\s+(s1|s2|[abcdr])\b", text)
         if classes:
             update["pi_class"] = sorted({c.upper() for c in classes})
@@ -457,10 +461,8 @@ class LangChainExtractor:
         from ..search import filter_metadata
 
         meta = filter_metadata()["categorical"]
-        lines = []
-        for key in ("drivetrain", "pi_class", "country", "rarity", "acquisition_methods"):
-            lines.append(f"- {key}: {', '.join(meta[key])}")
-        lines.append(f"- car_type: {', '.join(meta['car_type'])}")
+        listed = ("drivetrain", "pi_class", "country", "rarity", "acquisition_methods", "car_type")
+        lines = [f"- {key}: {', '.join(meta[key])}" for key in listed]
         lines.append(f"- make: {len(meta['make'])} manufacturers, matched exactly")
         return "\n".join(lines)
 

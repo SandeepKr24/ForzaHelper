@@ -8,8 +8,6 @@ values via the params mapping, never by string formatting.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import Any
 
 from psycopg.rows import dict_row
@@ -49,19 +47,13 @@ def close_pool() -> None:
         _pool = None
 
 
-@contextmanager
-def connection() -> Iterator[Any]:
-    with get_pool().connection() as conn:
-        yield conn
-
-
 def fetch_all(sql: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-    with connection() as conn:
+    with get_pool().connection() as conn:
         return conn.execute(sql, params or {}).fetchall()
 
 
 def fetch_one(sql: str, params: dict[str, Any] | None = None) -> dict[str, Any] | None:
-    with connection() as conn:
+    with get_pool().connection() as conn:
         return conn.execute(sql, params or {}).fetchone()
 
 

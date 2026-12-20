@@ -43,7 +43,6 @@ class Settings(BaseSettings):
         default_factory=lambda: bool(os.environ.get("VERCEL"))
     )
 
-    default_limit: int = 50
     max_limit: int = 200
 
     default_tolerance_pct: float = 0.10

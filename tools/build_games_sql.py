@@ -60,13 +60,12 @@ GAMES = [
     ("fh4", "FH4", "Forza Horizon 4", 3, "fh4-fh5"),
 ]
 
-# Per workbook: file, the column marking cars in this game, the core fields
-# found by header name, and the ones whose header cell is a formula (and so
-# has no usable name) found by position instead.
+# Per workbook: file, the core fields found by header name, and the ones whose
+# header cell is a formula (and so has no usable name) found by position
+# instead. The column marking cars in a game is headed with its short name.
 SOURCES = {
     "fh6": {
         "file": "car_details_fh6.xlsx",
-        "flag": "FH6",
         "positions": {"full_name": 1, "nickname": 2, "year": 3, "make": 4, "model": 5},
         "headers": {
             "car_type": "Car Type", "price_cr": "CR Value", "rarity": "Rarity",
@@ -76,11 +75,9 @@ SOURCES = {
             "engine_swaps": "Eng Swaps", "aspiration_swaps": "Asp Swaps",
             "aero_kits": "Bodykits & Presets & Aero",
         },
-        "out": "fh6_load",
     },
     "fh5": {
         "file": "car_details_fh5.xlsx",
-        "flag": "FH5",
         "positions": {"full_name": 1, "nickname": 2, "year": 4, "make": 5, "model": 6},
         "headers": {
             "car_type": "Car Type", "price_cr": "Car Value", "rarity": "Rarity",
@@ -90,11 +87,9 @@ SOURCES = {
             "engine_swaps": "Engine Conversions (hp)", "aspiration_swaps": "Aspiration Options",
             "aero_kits": "Aero or kit Options",
         },
-        "out": "fh5_load",
     },
     "fh4": {
         "file": "car_details_fh4.xlsx",
-        "flag": "FH4",
         "positions": {"car_type": 1, "nickname": 2, "full_name": 3, "year": 4, "make": 5, "model": 6},
         "headers": {
             "price_cr": "Car Value", "rarity": "Rarity",
@@ -104,7 +99,6 @@ SOURCES = {
             "engine_swaps": "Engine Conversions (hp)", "aspiration_swaps": "Aspiration Options",
             "aero_kits": "Aero or kit Options",
         },
-        "out": "fh4_load",
     },
 }
 
@@ -209,11 +203,11 @@ def engine_swaps(raw, where: str, notes: list[str]):
     Each entry is {"hp": int, "marker": str} ("marker" only when the sheet
     has one), or {"name": "Electric motor"} for the battery swap.
     """
-    if raw is None or (isinstance(raw, str) and not raw.strip()):
-        return None
     if isinstance(raw, (int, float)):
         return [{"hp": int(raw)}]
-    text = " ".join(str(raw).split())
+    text = clean_text(raw)
+    if not text:
+        return None
     if text.lower() in NONE_WORDS:
         return []
     out = []
@@ -568,7 +562,7 @@ def read_game(game: str, notes: list[str]) -> list[dict]:
         except ValueError:
             sys.exit(f"{src['file']}: no column headed {name!r}")
 
-    flag = index_of(src["flag"])
+    flag = index_of(game.upper())
     idx = {field: index_of(h) for field, h in src["headers"].items()}
     # A game without a stat (FH4 has no Offroad) simply leaves it NULL.
     idx.update({field: names.index(h) for field, h in STAT_HEADERS.items() if h in names})
@@ -586,7 +580,7 @@ def read_game(game: str, notes: list[str]) -> list[dict]:
         seen[name] = seen.get(name, 0) + 1
         extra_keys[i] = name if seen[name] == 1 else f"{name} ({seen[name]})"
 
-    cars, by_name = [], {}
+    cars, name_keys = [], set()
     for line_no, raw in enumerate(rows, start=2):
         raw = list(raw) + [None] * (len(header) - len(raw))
         if not raw[flag]:
@@ -602,16 +596,13 @@ def read_game(game: str, notes: list[str]) -> list[dict]:
             continue
 
         make, model, year = clean_text(get("make")), clean_text(get("model")), clean_int(get("year"))
-        name_key = slug(full) if full else slug(f"{year} {make} {model}")
-        if name_key in by_name:
-            kept = by_name[name_key]
-            if kept["model"] and model:
+        plain_key = slug(f"{year} {make} {model}")
+        name_key = slug(full) if full else plain_key
+        if name_key in name_keys:
+            if model:
                 sys.exit(f"{where}: two rows for the same car in {game}")
             notes.append(f"{where}: skipped, duplicate of an earlier row for the same car")
-            if not kept["model"] and model:
-                cars.remove(kept)
-            else:
-                continue
+            continue
         if not make or not model:
             notes.append(f"{where}: skipped, no make or model")
             continue
@@ -651,7 +642,7 @@ def read_game(game: str, notes: list[str]) -> list[dict]:
             "drivetrain": DRIVETRAINS.get(drivetrain, drivetrain),
             "engine_swaps": named_engines(
                 engine_swaps(get("engine_swaps"), where, notes),
-                engines_by_name.get(slug(full) if full else slug(f"{year} {make} {model}"))
+                engines_by_name.get(name_key)
                 or (engines_by_vin.get(vin) if vin not in VIN_PLACEHOLDERS else None),
                 engines_by_hp, where, notes,
             ),
@@ -660,10 +651,10 @@ def read_game(game: str, notes: list[str]) -> list[dict]:
             "aero_options": aero_options,
             **{field: stat_value(get(field), where, notes) for field in STAT_HEADERS},
             "extra": extra,
-            "_name_key": slug(f"{year} {make} {model}"),
+            "_name_key": plain_key,
         }
         cars.append(car)
-        by_name[name_key] = car
+        name_keys.add(name_key)
 
     ids = [c["id"] for c in cars]
     if len(ids) != len(set(ids)):
@@ -753,7 +744,7 @@ def assign_car_keys(cars: list[dict], notes: list[str]) -> None:
     notes.extend("    " + pair for pair in renamed)
 
     order = {g[0]: g[3] for g in GAMES}
-    for root, group in members.items():
+    for group in members.values():
         anchor = min(group, key=lambda c: (order[c["game_id"]], c["id"]))
         for car in group:
             car["car_key"] = anchor["_name_key"]
@@ -981,7 +972,7 @@ def main() -> int:
 
     # Files from earlier runs, which may have had more parts or none.
     for game, *_ in GAMES:
-        for old in OUT_DIR.glob(SOURCES[game]["out"] + "*.sql"):
+        for old in OUT_DIR.glob(f"{game}_load*.sql"):
             old.unlink()
 
     written: list[str] = []
@@ -1012,7 +1003,7 @@ def main() -> int:
             chunks[-1].append(line)
             size += len(line) + 2
         for n, chunk in enumerate(chunks, start=1):
-            name = f"{SOURCES[game]['out']}_part{n}.sql"
+            name = f"{game}_load_part{n}.sql"
             sql = LOAD.format(
                 out=name, label=label, file=SOURCES[game]["file"], game=game,
                 part=n, parts=len(chunks), rows=len(chunk), count=len(rows),

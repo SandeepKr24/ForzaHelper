@@ -66,6 +66,7 @@ SELECT_COLUMNS = (
     "stat_braking",
     "stat_offroad",
 )
+_COLUMNS_SQL = ", ".join(SELECT_COLUMNS)
 
 _RANGE_FILTERS: dict[str, tuple[str, str]] = {
     "year_min": ("year", ">="),
@@ -84,43 +85,44 @@ _RANGE_FILTERS: dict[str, tuple[str, str]] = {
     "hp_per_tonne_max": ("hp_per_tonne", "<="),
 }
 
-_CATEGORICAL_FILTERS: dict[str, str] = {
-    "drivetrain": "drivetrain",
-    "pi_class": "pi_class",
-    "model": "model",
-    "country": "country",
-    "car_type": "car_type",
-    "make": "make",
-    "rarity": "rarity",
-}
+# Filter fields that are also the names of the columns they match.
+_CATEGORICAL_FILTERS = (
+    "drivetrain",
+    "pi_class",
+    "country",
+    "car_type",
+    "make",
+    "model",
+    "rarity",
+)
 
-_SORT_COLUMNS: dict[str, str] = {
-    "price_cr": "price_cr",
-    "horsepower": "horsepower",
-    "pi": "pi",
-    "year": "year",
-    "weight_lb": "weight_lb",
-    "weight_kg": "weight_kg",
-    "torque_lbft": "torque_lbft",
-    "torque_nm": "torque_nm",
-    "hp_per_tonne": "hp_per_tonne",
-    "price_per_hp": "price_per_hp",
-    "full_name": "full_name",
-    "make": "make",
-    "model": "model",
-    "car_type": "car_type",
-    "pi_class": "pi_class",
-    "country": "country",
-    "rarity": "rarity",
-    "drivetrain": "drivetrain",
-}
+_NUMERIC_COLUMNS = (
+    "year",
+    "price_cr",
+    "pi",
+    "horsepower",
+    "torque_lbft",
+    "weight_lb",
+    "hp_per_tonne",
+)
+
+_SORT_COLUMNS = frozenset(
+    (
+        *_NUMERIC_COLUMNS,
+        *_CATEGORICAL_FILTERS,
+        "weight_kg",
+        "torque_nm",
+        "price_per_hp",
+        "full_name",
+    )
+)
 
 _LIKE_ESCAPE = "ESCAPE '\\'"
 
 _SQL_FOLD_FROM = "áéÁÉ‘’"
 _SQL_FOLD_TO = "aeAE''"
 
-_ACCENTED_COLUMNS = {"model", "full_name"}
+_FOLD_PARAMS = {"fold_from": _SQL_FOLD_FROM, "fold_to": _SQL_FOLD_TO}
 
 assert len(_SQL_FOLD_FROM) == len(_SQL_FOLD_TO)
 
@@ -135,6 +137,11 @@ def fold(value: str) -> str:
     decomposed = unicodedata.normalize("NFD", value)
     stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
     return stripped.replace("‘", "'").replace("’", "'")
+
+
+def _normalised(value: Any) -> str:
+    """A value as it is compared: folded, trimmed and lowercase."""
+    return fold(str(value)).strip().lower()
 
 
 def _escape_like(value: str) -> str:
@@ -162,18 +169,17 @@ def build_where(filters: CarFilters) -> tuple[list[str], dict[str, Any]]:
             params[field] = value
             add(column, f"{column} {op} %({field})s")
 
-    for field, column in _CATEGORICAL_FILTERS.items():
-        values = getattr(filters, field)
+    for column in _CATEGORICAL_FILTERS:
+        values = getattr(filters, column)
         if not values:
             continue
-        if column in _ACCENTED_COLUMNS:
-            params[field] = [fold(v).strip().lower() for v in values]
-            params.setdefault("fold_from", _SQL_FOLD_FROM)
-            params.setdefault("fold_to", _SQL_FOLD_TO)
-            add(column, f"lower({_folded(column)}) = ANY(%({field})s)")
+        if column == "model":  # the only one with accented values
+            params[column] = [_normalised(v) for v in values]
+            params.update(_FOLD_PARAMS)
+            add(column, f"lower({_folded(column)}) = ANY(%({column})s)")
         else:
-            params[field] = [v.strip().lower() for v in values]
-            add(column, f"lower({column}) = ANY(%({field})s)")
+            params[column] = [v.strip().lower() for v in values]
+            add(column, f"lower({column}) = ANY(%({column})s)")
 
     if filters.acquisition_methods:
         params["acquisition_methods"] = [
@@ -187,11 +193,14 @@ def build_where(filters: CarFilters) -> tuple[list[str], dict[str, Any]]:
 
     if filters.query:
         params["query"] = f"%{_escape_like(fold(filters.query.strip()))}%"
-        params.setdefault("fold_from", _SQL_FOLD_FROM)
-        params.setdefault("fold_to", _SQL_FOLD_TO)
+        params.update(_FOLD_PARAMS)
         clauses.append(f"{_folded('full_name')} ILIKE %(query)s {_LIKE_ESCAPE}")
 
     return clauses, params
+
+
+def _where_sql(clauses: list[str]) -> str:
+    return f"WHERE {' AND '.join(clauses)}" if clauses else ""
 
 
 def build_order_by(sort: Sort, filters: CarFilters) -> str:
@@ -211,22 +220,19 @@ def build_order_by(sort: Sort, filters: CarFilters) -> str:
             terms.append("abs(horsepower - %(horsepower_target)s) ASC NULLS LAST")
         if filters.price_cr_max is not None:
             terms.append("(%(price_cr_max)s - price_cr) ASC NULLS LAST")
-        terms.append("pi DESC NULLS LAST")
-        terms.append("id ASC")
+        terms += ["pi DESC NULLS LAST", "id ASC"]
         return group + ", ".join(terms)
 
-    column = _SORT_COLUMNS[sort.field]
+    if sort.field not in _SORT_COLUMNS:
+        raise ValueError(f"column not sortable: {sort.field}")
     direction = "ASC" if sort.direction == "asc" else "DESC"
-    return f"{group}{column} {direction} NULLS LAST, id ASC"
+    return f"{group}{sort.field} {direction} NULLS LAST, id ASC"
 
 
 def _relevance_params(filters: CarFilters) -> dict[str, Any]:
-    extra: dict[str, Any] = {}
-    if filters.horsepower_target is not None:
-        extra["horsepower_target"] = filters.horsepower_target
-    if filters.price_cr_max is not None:
-        extra["price_cr_max"] = filters.price_cr_max
-    return extra
+    """Values the relevance ordering refers to."""
+    values = {k: getattr(filters, k) for k in ("horsepower_target", "price_cr_max")}
+    return {k: v for k, v in values.items() if v is not None}
 
 
 def build_search_sql(
@@ -237,15 +243,14 @@ def build_search_sql(
     relation = settings.cars_relation
 
     clauses, params = build_where(request.filters)
-    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    where = _where_sql(clauses)
 
     params.update(_relevance_params(request.filters))
     params["limit"] = min(request.limit, settings.max_limit)
     params["offset"] = request.offset
 
-    columns = ", ".join(SELECT_COLUMNS)
     rows_sql = (
-        f"SELECT {columns}, count(*) OVER () AS _total,"
+        f"SELECT {_COLUMNS_SQL}, count(*) OVER () AS _total,"
         f" count(*) OVER (PARTITION BY game) AS _game_total FROM {relation} {where}"
         f" ORDER BY {build_order_by(request.sort, request.filters)}"
         f" LIMIT %(limit)s OFFSET %(offset)s"
@@ -265,19 +270,16 @@ def search_cars(
     rows = fetch_all(rows_sql, params)
     if rows:
         total = int(rows[0]["_total"])
+    elif request.offset:
+        # Past the last page: there are no rows to carry the total.
+        total = int((fetch_one(count_sql, params) or {}).get("total", 0))
     else:
-        total = 0 if not request.offset else int((fetch_one(count_sql, params) or {}).get("total", 0))
+        total = 0
     duration_ms = (time.perf_counter() - started) * 1000
 
     results = [CarResult.model_validate(row) for row in rows]
-    game_totals: dict[str, int] = {}
-    for row in rows:
-        game_totals.setdefault(row["game"], int(row["_game_total"]))
-    warnings: list[str] = []
-    warnings.extend(
-        describe_unknown(
-            unknown_filter_values(request.filters, settings), request.filters.games
-        )
+    warnings = describe_unknown(
+        unknown_filter_values(request.filters, settings), request.filters.games
     )
     warnings.extend(pi_scale_warning(request.filters, request.sort))
     if not request.filters.include_unknown:
@@ -287,7 +289,7 @@ def search_cars(
         filters_applied=request.filters.active(),
         count=len(results),
         total=total,
-        game_totals=game_totals,
+        game_totals={row["game"]: int(row["_game_total"]) for row in rows},
         results=results,
         warnings=warnings,
         query_metadata=QueryMetadata(
@@ -313,8 +315,6 @@ _NULLABLE_COLUMNS = (
     "hp_per_tonne",
 )
 
-_null_counts_cache: dict[tuple[str, ...], dict[str, int]] = {}
-
 
 def _games_key(games: list[str] | None) -> tuple[str, ...]:
     """Cache key for a game selection; every game when none is given."""
@@ -330,50 +330,23 @@ def _games_where(games: list[str] | None, params: dict[str, Any]) -> str:
     return "game = ANY(%(games)s)"
 
 
-def null_counts(
-    settings: Settings | None = None, games: list[str] | None = None
-) -> dict[str, int]:
-    """How many rows have no value for each nullable column, among `games`.
-
-    Cached per process and game selection.
-    """
-    key = _games_key(games)
-    if key not in _null_counts_cache:
-        settings = settings or get_settings()
-        params: dict[str, Any] = {}
-        cond = _games_where(games, params)
-        selects = ", ".join(
-            f"count(*) FILTER (WHERE {col} IS NULL) AS {col}"
-            for col in _NULLABLE_COLUMNS
-        )
-        row = fetch_one(
-            f"SELECT {selects} FROM {settings.cars_relation}"
-            + (f" WHERE {cond}" if cond else ""),
-            params,
-        ) or {}
-        _null_counts_cache[key] = {k: int(v) for k, v in row.items() if v}
-    return _null_counts_cache[key]
-
-
 def reset_caches() -> None:
     """Drop cached dataset facts. Call after the underlying data changes."""
     global _suggest_names_cache
-    _null_counts_cache.clear()
     _filter_metadata_cache.clear()
     _suggest_names_cache = None
 
 
 def _null_warnings(filters: CarFilters) -> list[str]:
-    touched: set[str] = set()
-    for field, (column, _) in _RANGE_FILTERS.items():
-        if getattr(filters, field) is not None:
-            touched.add(column)
-    for field, column in _CATEGORICAL_FILTERS.items():
-        if getattr(filters, field):
-            touched.add(column)
+    touched = {
+        column
+        for field, (column, _) in _RANGE_FILTERS.items()
+        if getattr(filters, field) is not None
+    }
+    touched.update(c for c in _CATEGORICAL_FILTERS if getattr(filters, c))
 
     try:
-        counts = null_counts(games=filters.games)
+        counts = filter_metadata(games=filters.games)["null_counts"]
     except Exception:
         return []
 
@@ -435,30 +408,11 @@ def filter_metadata(
     and_cond = f" AND {cond}" if cond else ""
     where_cond = f" WHERE {cond}" if cond else ""
 
-    facet_columns = (
-        "drivetrain",
-        "pi_class",
-        "country",
-        "car_type",
-        "make",
-        "model",
-        "rarity",
-    )
-    numeric_columns = (
-        "year",
-        "price_cr",
-        "pi",
-        "horsepower",
-        "torque_lbft",
-        "weight_lb",
-        "hp_per_tonne",
-    )
-
     facet_selects = [
         f"(SELECT coalesce(json_agg(v ORDER BY v), '[]'::json) FROM"
         f" (SELECT DISTINCT {c} AS v FROM {relation} WHERE {c} IS NOT NULL{and_cond}) s)"
         f" AS facet_{c}"
-        for c in facet_columns
+        for c in _CATEGORICAL_FILTERS
     ]
     facet_selects.append(
         f"(SELECT coalesce(json_agg(v ORDER BY v), '[]'::json) FROM"
@@ -466,7 +420,7 @@ def filter_metadata(
         f"  WHERE acquisition_methods IS NOT NULL{and_cond}) s) AS facet_acquisition_methods"
     )
     range_selects = [
-        f"min({c}) AS {c}_min, max({c}) AS {c}_max" for c in numeric_columns
+        f"min({c}) AS {c}_min, max({c}) AS {c}_max" for c in _NUMERIC_COLUMNS
     ]
     null_selects = [
         f"count(*) FILTER (WHERE {c} IS NULL) AS null_{c}" for c in _NULLABLE_COLUMNS
@@ -498,7 +452,7 @@ def filter_metadata(
 
     categorical = {
         c: row.get(f"facet_{c}") or []
-        for c in (*facet_columns, "acquisition_methods")
+        for c in (*_CATEGORICAL_FILTERS, "acquisition_methods")
     }
     categorical["pi_class"] = sorted(
         categorical["pi_class"],
@@ -509,15 +463,13 @@ def filter_metadata(
             "min": _as_number(row.get(f"{c}_min")),
             "max": _as_number(row.get(f"{c}_max")),
         }
-        for c in numeric_columns
+        for c in _NUMERIC_COLUMNS
     }
-    counts = {
+    null_counts = {
         c: int(row[f"null_{c}"])
         for c in _NULLABLE_COLUMNS
         if row.get(f"null_{c}")
     }
-
-    _null_counts_cache[key] = counts
 
     game_counts = row.get("game_counts") or {}
     _filter_metadata_cache[key] = {
@@ -536,20 +488,28 @@ def filter_metadata(
         "ranges": ranges,
         "pi_class_bands": row.get("pi_class_bands") or [],
         "sortable_fields": ["relevance", *sorted(_SORT_COLUMNS)],
-        "null_counts": counts,
+        "null_counts": null_counts,
     }
     return _filter_metadata_cache[key]
 
-_VALIDATED_FIELDS: dict[str, tuple[str, str]] = {
-    "country": ("country", "cars from {value}"),
-    "make": ("make", "cars made by {value}"),
-    "car_type": ("car_type", "cars of type {value}"),
-    "pi_class": ("pi_class", "cars in class {value}"),
-    "rarity": ("rarity", "cars with rarity {value}"),
-    "drivetrain": ("drivetrain", "{value} cars"),
-    "model": ("model", "a model called {value}"),
-    "acquisition_methods": ("acquisition_methods", "cars acquired via {value}"),
+
+# Filters checked against the data, and how a missing value is described.
+_VALIDATED_FIELDS = {
+    "country": "cars from {value}",
+    "make": "cars made by {value}",
+    "car_type": "cars of type {value}",
+    "pi_class": "cars in class {value}",
+    "rarity": "cars with rarity {value}",
+    "drivetrain": "{value} cars",
+    "model": "a model called {value}",
+    "acquisition_methods": "cars acquired via {value}",
 }
+
+
+def _absent(vocabulary: dict[str, list[str]], field: str, values: list[str]) -> list[str]:
+    """The `values` that do not occur in the data's values for `field`."""
+    known = {_normalised(v) for v in vocabulary.get(field, [])}
+    return [v for v in values if _normalised(v) not in known]
 
 
 def unknown_filter_values(
@@ -568,10 +528,8 @@ def unknown_filter_values(
         return {}
 
     unknown: dict[str, list[str]] = {}
-    for field, (key, _) in _VALIDATED_FIELDS.items():
-        wanted = getattr(filters, field, None) or []
-        known = {fold(str(v)).strip().lower() for v in vocabulary.get(key, [])}
-        missing = [v for v in wanted if fold(str(v)).strip().lower() not in known]
+    for field in _VALIDATED_FIELDS:
+        missing = _absent(vocabulary, field, getattr(filters, field) or [])
         if missing:
             unknown[field] = missing
     return unknown
@@ -590,22 +548,21 @@ def describe_unknown(
     selected = _games_key(games)
     subject = "The data" if selected == GAME_IDS else labels(selected)
     elsewhere: dict[str, list[str]] = {}
-    if selected != GAME_IDS:
-        for g in GAME_IDS:
-            if g in selected:
-                continue
-            try:
-                vocab = filter_metadata(None, [g])["categorical"]
-            except Exception:
-                continue
-            for field, values in unknown.items():
-                known = {fold(str(v)).strip().lower() for v in vocab.get(_VALIDATED_FIELDS[field][0], [])}
-                for value in values:
-                    if fold(str(value)).strip().lower() in known:
-                        elsewhere.setdefault(value, []).append(g)
+    for g in GAME_IDS:
+        if g in selected:
+            continue
+        try:
+            vocabulary = filter_metadata(games=[g])["categorical"]
+        except Exception:
+            continue
+        for field, values in unknown.items():
+            absent = _absent(vocabulary, field, values)
+            for value in values:
+                if value not in absent:
+                    elsewhere.setdefault(value, []).append(g)
     out = []
     for field, values in unknown.items():
-        phrase = _VALIDATED_FIELDS[field][1]
+        phrase = _VALIDATED_FIELDS[field]
         for value in values:
             text = f"{subject} contains no " + phrase.format(value=value) + "."
             if value in elsewhere:
@@ -615,23 +572,20 @@ def describe_unknown(
 
 
 def models_for_make(
-    make: str | None = None,
+    make: str,
     settings: Settings | None = None,
     games: list[str] | None = None,
 ) -> list[str]:
-    """Model names in the selected games, optionally narrowed to one make.
+    """One make's model names in the selected games.
 
     Backs the Model dropdown, which is repopulated when the Make changes.
     """
     settings = settings or get_settings()
-    params: dict[str, Any] = {}
-    conds = ["model IS NOT NULL"]
+    params: dict[str, Any] = {"make": make.strip().lower()}
+    conds = ["model IS NOT NULL", "lower(make) = %(make)s"]
     cond = _games_where(games, params)
     if cond:
         conds.append(cond)
-    if make:
-        params["make"] = make.strip().lower()
-        conds.append("lower(make) = %(make)s")
     rows = fetch_all(
         f"SELECT DISTINCT model AS value FROM {settings.cars_relation}"
         f" WHERE {' AND '.join(conds)} ORDER BY value",
@@ -647,16 +601,13 @@ def _as_number(value: Any) -> float | int | None:
 
 
 def _namespaced(
-    clauses: list[str], params: dict[str, Any], prefix: str
-) -> tuple[list[str], dict[str, Any]]:
-    """Rename a filter's placeholders so several can share one statement."""
-    renamed = {f"{prefix}{k}": v for k, v in params.items()}
-    out = []
-    for clause in clauses:
-        for key in sorted(params, key=len, reverse=True):
-            clause = clause.replace(f"%({key})s", f"%({prefix}{key})s")
-        out.append(clause)
-    return out, renamed
+    sql: str, params: dict[str, Any], prefix: str
+) -> tuple[str, dict[str, Any]]:
+    """Prefix a query's placeholders so several can share one statement."""
+    return (
+        re.sub(r"%\((\w+)\)s", rf"%({prefix}\1)s", sql),
+        {f"{prefix}{k}": v for k, v in params.items()},
+    )
 
 
 def count_many(
@@ -673,15 +624,16 @@ def count_many(
     branches, params = [], {}
     for i, filters in enumerate(filter_sets):
         clauses, branch_params = build_where(filters)
-        clauses, branch_params = _namespaced(clauses, branch_params, f"c{i}_")
-        params.update(branch_params)
-        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-        branches.append(
-            f"SELECT {i} AS idx, count(*) AS n FROM {settings.cars_relation} {where}"
+        branch, branch_params = _namespaced(
+            f"SELECT {i} AS idx, count(*) AS n FROM {settings.cars_relation}"
+            f" {_where_sql(clauses)}",
+            branch_params,
+            f"c{i}_",
         )
-    rows = fetch_all(" UNION ALL ".join(branches), params)
-    by_idx = {int(r["idx"]): int(r["n"]) for r in rows}
-    return [by_idx.get(i, 0) for i in range(len(filter_sets))]
+        branches.append(branch)
+        params.update(branch_params)
+    by_idx = {r["idx"]: int(r["n"]) for r in fetch_all(" UNION ALL ".join(branches), params)}
+    return [by_idx[i] for i in range(len(filter_sets))]
 
 
 def rows_many(
@@ -694,63 +646,49 @@ def rows_many(
     if not filter_sets:
         return []
     settings = settings or get_settings()
-    columns = ", ".join(SELECT_COLUMNS)
     branches, params = [], {}
     for i, filters in enumerate(filter_sets):
         clauses, branch_params = build_where(filters)
-        branch_params.update(_relevance_params(filters))
-        clauses, branch_params = _namespaced(clauses, branch_params, f"c{i}_")
-        params.update(branch_params)
-        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-        order = build_order_by(sort, filters)
-        for key in sorted(_relevance_params(filters), key=len, reverse=True):
-            order = order.replace(f"%({key})s", f"%(c{i}_{key})s")
-        branches.append(
-            f"(SELECT {i} AS idx, {columns} FROM {settings.cars_relation} {where}"
-            f" ORDER BY {order} LIMIT {int(limit)})"
+        branch, branch_params = _namespaced(
+            f"(SELECT {i} AS idx, {_COLUMNS_SQL} FROM {settings.cars_relation}"
+            f" {_where_sql(clauses)}"
+            f" ORDER BY {build_order_by(sort, filters)} LIMIT {int(limit)})",
+            {**branch_params, **_relevance_params(filters)},
+            f"c{i}_",
         )
-    rows = fetch_all(" UNION ALL ".join(branches), params)
+        branches.append(branch)
+        params.update(branch_params)
     out: list[list[CarResult]] = [[] for _ in filter_sets]
-    for row in rows:
-        out[int(row["idx"])].append(CarResult.model_validate(row))
+    for row in fetch_all(" UNION ALL ".join(branches), params):
+        out[row["idx"]].append(CarResult.model_validate(row))
     return out
 
 
-_AGGREGATABLE = {
-    "price_cr",
-    "horsepower",
-    "pi",
-    "year",
-    "weight_lb",
-    "torque_lbft",
-    "hp_per_tonne",
-}
+def cheapest_price(
+    filters: CarFilters, settings: Settings | None = None
+) -> int | None:
+    """The lowest price among cars matching `filters`.
 
-
-def boundary_value(
-    column: str,
-    agg: str,
-    filters: CarFilters,
-    settings: Settings | None = None,
-) -> Any:
-    """min/max of a column among rows matching `filters`.
-
-    Used to propose a relaxation threshold that actually works, instead of an
-    arbitrary percentage bump. Both `column` and `agg` are whitelisted here.
+    Used to propose a budget that actually works, instead of an arbitrary
+    percentage bump.
     """
-    if column not in _AGGREGATABLE:
-        raise ValueError(f"column not aggregatable: {column}")
-    if agg not in ("min", "max"):
-        raise ValueError(f"unsupported aggregate: {agg}")
-
     settings = settings or get_settings()
     clauses, params = build_where(filters)
-    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     row = fetch_one(
-        f"SELECT {agg}({column}) AS value FROM {settings.cars_relation} {where}",
+        f"SELECT min(price_cr) AS value FROM {settings.cars_relation}"
+        f" {_where_sql(clauses)}",
         params,
     )
     return row["value"] if row else None
+
+
+def game_counts(settings: Settings | None = None) -> dict[str, int]:
+    """How many cars each game has."""
+    settings = settings or get_settings()
+    rows = fetch_all(
+        f"SELECT game, count(*) AS n FROM {settings.cars_relation} GROUP BY game"
+    )
+    return {r["game"]: int(r["n"]) for r in rows}
 
 
 _suggest_names_cache: list[dict[str, Any]] | None = None
@@ -843,12 +781,11 @@ def get_car(car_id: str, settings: Settings | None = None) -> CarResult | None:
     cars, so an unprefixed id is looked up as the FH6 car of that name.
     """
     settings = settings or get_settings()
-    columns = ", ".join(SELECT_COLUMNS)
     ids = [car_id]
     if not any(car_id.startswith(g + "-") for g in GAME_IDS):
         ids.append("fh6-" + car_id)
     row = fetch_one(
-        f"SELECT {columns} FROM {settings.cars_relation} WHERE id = ANY(%(ids)s)"
+        f"SELECT {_COLUMNS_SQL} FROM {settings.cars_relation} WHERE id = ANY(%(ids)s)"
         f" ORDER BY id = %(id)s DESC LIMIT 1",
         {"ids": ids, "id": car_id},
     )
@@ -860,9 +797,8 @@ def compare_cars(
 ) -> list[CarResult]:
     """Fetch several cars, preserving the caller's ordering."""
     settings = settings or get_settings()
-    columns = ", ".join(SELECT_COLUMNS)
     rows = fetch_all(
-        f"SELECT {columns} FROM {settings.cars_relation} WHERE id = ANY(%(ids)s)",
+        f"SELECT {_COLUMNS_SQL} FROM {settings.cars_relation} WHERE id = ANY(%(ids)s)",
         {"ids": car_ids},
     )
     by_id = {row["id"]: CarResult.model_validate(row) for row in rows}

@@ -5,10 +5,21 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from forzahelper.api import app
+from forzahelper import search
+from forzahelper.api import _extractor_dependency, app
 from forzahelper.chat.extraction import RuleBasedExtractor
+from forzahelper.chat.orchestrator import chat
+from forzahelper.db import fetch_one
+from forzahelper.interpret import find_relaxations
 from forzahelper.models import CarFilters, ChatRequest, SearchRequest, Sort
-from forzahelper.search import search_cars
+from forzahelper.search import (
+    build_search_sql,
+    count_many,
+    describe_unknown,
+    rows_many,
+    search_cars,
+    unknown_filter_values,
+)
 
 from .conftest import requires_db
 
@@ -22,8 +33,6 @@ def client():
     A default `pytest` run must not depend on a configured model, and must not
     spend money on API calls.
     """
-    from forzahelper.api import _extractor_dependency
-
     app.dependency_overrides[_extractor_dependency] = RuleBasedExtractor
     try:
         with TestClient(app) as test_client:
@@ -129,8 +138,6 @@ def test_no_results_returns_zero_not_a_silent_relaxation():
 
 
 def test_relaxation_suggests_a_threshold_that_actually_works():
-    from forzahelper.interpret import find_relaxations
-
     filters = CarFilters(
         year_min=2015,
         price_cr_max=20000,
@@ -153,8 +160,6 @@ def test_relaxation_suggests_a_threshold_that_actually_works():
 
 
 def test_chat_end_to_end_matches_the_doc_example():
-    from forzahelper.chat.orchestrator import chat
-
     response = chat(
         ChatRequest(
             message="I want a car built 2000 or later, under 90k CR, AWD stock, "
@@ -175,8 +180,6 @@ def test_chat_end_to_end_matches_the_doc_example():
 
 
 def test_chat_preserves_constraints_across_turns():
-    from forzahelper.chat.orchestrator import chat
-
     extractor = RuleBasedExtractor()
     first = chat(
         ChatRequest(message="AWD cars under 100k with around 500 hp"), extractor
@@ -191,8 +194,6 @@ def test_chat_preserves_constraints_across_turns():
 
 
 def test_chat_asks_rather_than_guessing_a_threshold():
-    from forzahelper.chat.orchestrator import chat
-
     response = chat(
         ChatRequest(message="I want something cheap"), RuleBasedExtractor()
     )
@@ -249,6 +250,12 @@ def test_list_cars_pagination(client):
     assert body["pagination"] == {"page": 1, "limit": 5, "total": TOTAL_CARS}
 
 
+def test_paging_beyond_the_offset_limit_is_a_bad_request(client):
+    response = client.get("/api/cars", params={"page": 900})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "BAD_REQUEST"
+
+
 def test_list_cars_by_game(client):
     body = client.get("/api/cars", params={"limit": 5, "games": ["fh5"]}).json()
     assert body["pagination"]["total"] == 902
@@ -266,7 +273,6 @@ def test_car_detail_and_404(client):
 
 def test_accented_names_survive_the_round_trip(client):
     """The 28 repaired rows must come back with their accents intact."""
-    body = client.get("/api/cars", params={"q": "Huracan", "limit": 50}).json()
     hits = client.get("/api/cars", params={"q": "Hurac", "limit": 50}).json()["results"]
     assert hits, "expected Lamborghini Huracan entries"
     assert any("á" in car["full_name"] for car in hits)
@@ -324,9 +330,6 @@ def test_chat_endpoint_returns_structured_rows_not_prose(client):
 
 def test_search_returns_the_total_without_a_second_query():
     """count(*) OVER () must give the same total as a separate count."""
-    from forzahelper.search import build_search_sql
-    from forzahelper.db import fetch_one
-
     request = SearchRequest(filters=CarFilters(drivetrain=["AWD"]), limit=5)
     response = search_cars(request)
     _, count_sql, params = build_search_sql(request)
@@ -342,8 +345,6 @@ def test_paging_past_the_end_still_reports_the_total():
 
 
 def test_count_many_matches_individual_counts():
-    from forzahelper.search import count_many
-
     sets = [
         CarFilters(drivetrain=["AWD"]),
         CarFilters(country=["Japan"], year_min=2015),
@@ -356,8 +357,6 @@ def test_count_many_matches_individual_counts():
 
 
 def test_rows_many_keeps_each_filter_sets_rows_separate():
-    from forzahelper.search import rows_many
-
     sets = [CarFilters(country=["Japan"]), CarFilters(country=["Italy"])]
     japan, italy = rows_many(sets, Sort(field="pi", direction="desc"), limit=3)
 
@@ -368,25 +367,19 @@ def test_rows_many_keeps_each_filter_sets_rows_separate():
     assert [c.pi for c in japan] == sorted((c.pi for c in japan), reverse=True)
 
 
-def test_filter_metadata_is_one_query():
+def test_filter_metadata_is_one_query(monkeypatch):
     """Regression: this was eleven round trips on the page's first load."""
-    from forzahelper import search as module
-
-    module.reset_caches()
-    calls = {"n": 0}
-    original = module.fetch_one
+    search.reset_caches()
+    calls = []
 
     def counted(sql, params=None):
-        calls["n"] += 1
-        return original(sql, params)
+        calls.append(sql)
+        return fetch_one(sql, params)
 
-    module.fetch_one = counted
-    try:
-        metadata = module.filter_metadata()
-    finally:
-        module.fetch_one = original
+    monkeypatch.setattr(search, "fetch_one", counted)
+    metadata = search.filter_metadata()
 
-    assert calls["n"] == 1
+    assert len(calls) == 1
     assert len(metadata["categorical"]["make"]) == 161
     assert metadata["categorical"]["drivetrain"] == ["AWD", "FWD", "RWD"]
     assert metadata["ranges"]["price_cr"]["max"] == 143_000_000
@@ -400,8 +393,6 @@ def test_filter_metadata_is_one_query():
 
 
 def test_unknown_values_are_detected():
-    from forzahelper.search import unknown_filter_values
-
     unknown = unknown_filter_values(
         CarFilters(
             games=["fh6"],
@@ -414,8 +405,6 @@ def test_unknown_values_are_detected():
 
 
 def test_unknown_values_are_judged_against_the_selected_games():
-    from forzahelper.search import describe_unknown, unknown_filter_values
-
     # FH4 has one Indian car; FH6 has none.
     assert unknown_filter_values(CarFilters(country=["India"])) == {}
     fh6 = CarFilters(games=["fh6"], country=["India"])
@@ -424,8 +413,6 @@ def test_unknown_values_are_judged_against_the_selected_games():
 
 
 def test_known_values_are_not_flagged():
-    from forzahelper.search import unknown_filter_values
-
     filters = CarFilters(
         country=["Japan"], make=["Audi"], drivetrain=["AWD"], pi_class=["S1"]
     )
@@ -433,8 +420,6 @@ def test_known_values_are_not_flagged():
 
 
 def test_unknown_values_are_matched_accent_insensitively():
-    from forzahelper.search import unknown_filter_values
-
     # "Coupe" exists only as "Coupé"; it must not be reported as absent.
     assert unknown_filter_values(CarFilters(model=["M4 Coupe"])) == {}
 
@@ -450,8 +435,6 @@ def test_search_warns_about_values_the_data_lacks():
 
 
 def test_chat_says_no_eligible_cars_for_an_absent_value():
-    from forzahelper.chat.orchestrator import chat
-
     class _Stub:
         """Stands in for a model that kept the unfamiliar value, as instructed."""
 
@@ -474,8 +457,6 @@ def test_chat_says_no_eligible_cars_for_an_absent_value():
 
 
 def test_a_satisfiable_request_is_unaffected():
-    from forzahelper.chat.orchestrator import chat
-
     class _Stub:
         def extract(self, message, current):
             return CarFilters(country=["Japan"], drivetrain=["AWD"])
