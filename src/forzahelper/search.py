@@ -300,6 +300,33 @@ def search_cars(
     )
 
 
+# What the explorer's map draws and names: enough for a dot and its card.
+POINT_FIELDS = (
+    "id", "game", "full_name", "year", "car_type", "pi", "pi_class",
+    "price_cr", "horsepower", "weight_lb", "weight_kg",
+)  # fmt: skip
+
+
+def car_points(
+    filters: CarFilters, settings: Settings | None = None
+) -> list[list[Any]]:
+    """Every matching car as a row of POINT_FIELDS, unpaged.
+
+    The whole roster is a few thousand short rows, so one reply holds it.
+    """
+    settings = settings or get_settings()
+    clauses, params = build_where(filters)
+    rows = fetch_all(
+        f"SELECT {', '.join(POINT_FIELDS)} FROM {settings.cars_relation}"
+        f" {_where_sql(clauses)} ORDER BY id",
+        params,
+    )
+    return [
+        [_as_number(row[k]) if k == "weight_kg" else row[k] for k in POINT_FIELDS]
+        for row in rows
+    ]
+
+
 _NULLABLE_COLUMNS = (
     "year",
     "price_cr",

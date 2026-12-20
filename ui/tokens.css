@@ -1,0 +1,32 @@
+/* Colours, type and spacing for every page: the app and the /cars lists.
+ * Light is the default. [data-theme="dark"] on <html> switches the colours. */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --text-say: clamp(2.2rem, 6vw, 5.5rem); --text-poster: clamp(2.5rem, 5vw, 4.75rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --dur-micro: 120ms; --dur-short: 220ms;
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px;
+  --z-raised: 10; --z-dropdown: 100; --z-sticky-nav: 300; --z-toast: 500;
+  --font-display: "Big Shoulders Display", Impact, sans-serif; --font-body: "Golos Text", system-ui, sans-serif;
+  --radius-card: 2px; --rule-bar: 2px; --shadow-card: 4px 4px 0 var(--color-ink); --shadow-press: 1px 1px 0 var(--color-ink);
+
+  --color-paper: oklch(94% 0.040 85); --color-paper-2: oklch(90% 0.045 85); --color-paper-3: oklch(84% 0.055 85);
+  --color-ink: oklch(20% 0.07 145); --color-muted: oklch(42% 0.045 145); --color-dot: oklch(74% 0.045 85);
+  --color-accent: oklch(82% 0.20 130); --color-accent-ink: oklch(20% 0.07 145);
+  --color-accent-2: oklch(42% 0.2 350); --color-focus: oklch(42% 0.2 350);
+  --color-band: oklch(42% 0.2 350); --color-band-ink: oklch(94% 0.040 85);
+  --color-foot: oklch(82% 0.20 130); --color-foot-ink: oklch(20% 0.07 145);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(18% 0.030 145); --color-paper-2: oklch(22% 0.034 145); --color-paper-3: oklch(30% 0.036 145);
+  --color-ink: oklch(93% 0.035 85); --color-muted: oklch(74% 0.035 100); --color-dot: oklch(44% 0.035 145);
+  --color-accent: oklch(82% 0.20 130); --color-accent-ink: oklch(18% 0.06 145);
+  --color-accent-2: oklch(70% 0.19 350); --color-focus: oklch(78% 0.16 350);
+  --color-band: oklch(38% 0.17 350); --color-band-ink: oklch(94% 0.035 85);
+  --color-foot: oklch(22% 0.034 145); --color-foot-ink: oklch(82% 0.20 130);
+}
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --gap-columns: 16px; --text-say: 8.6vw; } }

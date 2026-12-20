@@ -16,11 +16,7 @@
 carlist/
 *.xlsx
 
-# Source artwork for the logo. The site serves the cropped copies in ui/icons/,
-# which stay tracked; the leading slash limits this to the root folder.
-/icons/
-
-# Developer tools (tracing, Playwright checks) and their output. Only the
+# Developer tools (tracing, API checks) and their output. Only the
 # script that builds the database SQL is published.
 tools/*
 !tools/build_games_sql.py

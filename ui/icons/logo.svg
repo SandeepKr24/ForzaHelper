@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 52 52">
+  <!-- The tab icon. No background; its colours (tokens.css) follow the
+       browser's light or dark scheme. The pages draw the same shapes inline,
+       so there they follow the site's own theme switch. -->
+  <style>
+    path { fill: none; stroke: #001d01; stroke-width: 9; }
+    circle { fill: #001d01; }
+    .needle { stroke-width: 7; }
+    .red { stroke: #92005c; }
+    @media (prefers-color-scheme: dark) {
+      path { stroke: #f3e7ce; }
+      circle { fill: #f3e7ce; }
+      .red { stroke: #f163af; }
+    }
+  </style>
+  <path d="M17.2 50.8A21 21 0 0 1 43.7 18.6"/>
+  <path class="needle" d="M32 36L44 24"/>
+  <path class="red" d="M48.1 22.5A21 21 0 0 1 46.8 50.8"/>
+  <circle cx="32" cy="36" r="6.5"/>
+</svg>

@@ -37,6 +37,8 @@ from .models import (
 )
 from .pages import router as pages_router
 from .search import (
+    POINT_FIELDS,
+    car_points,
     compare_cars,
     filter_metadata,
     game_counts,
@@ -259,6 +261,18 @@ def search(request: SearchRequest, settings: SettingsDep) -> SearchResponse:
     if response.total == 0:
         response.relaxed_results = find_relaxations(request.filters, request.sort)
     return response
+
+
+class PointsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    filters: CarFilters = Field(default_factory=CarFilters)
+
+
+@app.post("/api/cars/points")
+def points(request: PointsRequest, settings: SettingsDep) -> dict[str, Any]:
+    """Every matching car in a compact form, for the explorer's map."""
+    return {"fields": POINT_FIELDS, "rows": car_points(request.filters, settings)}
 
 
 class CompareRequest(BaseModel):

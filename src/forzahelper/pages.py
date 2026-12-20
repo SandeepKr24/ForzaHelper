@@ -94,56 +94,59 @@ def _breadcrumbs(site: str, items: list[tuple[str, str]]) -> dict[str, Any]:
 # Page shell
 # ---------------------------------------------------------------------------
 
+# Colours, type and spacing come from ui/tokens.css, shared with the app.
 _CSS = """
-:root{--bg:#0a0b0c;--panel:#0d0e0f;--l2:#1d1f22;--l3:#2a2d31;--ink:#f2f0ed;--text:#e9e7e4;
---muted:#a9a29a;--dim:#8a8177;--accent:#df4605;--accentHi:#ff7a41;--onAccent:#120a06;color-scheme:dark}
-@media (prefers-color-scheme:light){:root{--bg:#f6f5f2;--panel:#fff;--l2:#e6e3de;--l3:#d6d1ca;
---ink:#111213;--text:#1e2022;--muted:#5c564f;--dim:#736b62;--accent:#c74a16;--accentHi:#e8622a;
---onAccent:#fffaf6;color-scheme:light}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 'Kumbh Sans',system-ui,sans-serif}
-a{color:var(--accentHi)}a:hover{color:var(--accent)}
-header,main,footer{max-width:1100px;margin:0 auto;padding:0 20px}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:18px;padding-bottom:18px;border-bottom:1px solid var(--l2)}
-.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:600 19px 'Montserrat Alternates',sans-serif}
-.brand img{width:26px;height:26px}
-.brand .light{display:none}@media (prefers-color-scheme:light){.brand .dark{display:none}.brand .light{display:inline}}
-header nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:15px}header nav a:hover{color:var(--ink)}
-main{padding-top:28px;padding-bottom:70px}
-.crumbs{font-size:14px;color:var(--dim)}.crumbs a{color:var(--muted);text-decoration:none}.crumbs a:hover{color:var(--ink)}
-h1{margin:14px 0 6px;color:var(--ink);font-size:clamp(28px,4vw,46px);line-height:1.05;letter-spacing:-.02em}
-h2{margin:40px 0 14px;color:var(--ink);font-size:20px}
-h3{margin:26px 0 8px;color:var(--ink);font-size:17px}
-.lede{color:var(--muted);max-width:70ch;margin:10px 0 0}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.badge{border:1px solid var(--l3);padding:3px 10px;font-size:13px;color:var(--muted)}
-.badge.pi{background:var(--accent);border-color:var(--accent);color:var(--onAccent);font-weight:700}
-.cta{display:inline-block;margin-top:22px;padding:12px 20px;background:var(--accent);color:var(--onAccent);text-decoration:none;font-weight:600}
-.cta:hover{background:var(--accentHi);color:var(--onAccent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 40px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:9px 0;border-bottom:1px solid var(--l2);vertical-align:top}
-th{color:var(--muted);font-weight:500;width:45%}
-td{color:var(--text)}
-.swaps th,.swaps td{padding:8px 10px 8px 0;width:auto}
-.swaps thead th{color:var(--dim);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
-.scroll{overflow-x:auto}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--color-paper);color:var(--color-ink);font:16px/1.55 var(--font-body)}
+a{color:inherit;text-decoration-color:var(--color-accent-2);text-decoration-thickness:2px;text-underline-offset:.16em}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+main,footer>div{max-width:var(--container);margin:0 auto;padding:0 var(--gutter)}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 24px;min-height:72px;padding:8px var(--gutter);border-bottom:2px solid var(--color-ink)}
+.brand,h1,h2,h3,.cta,.badge.pi,.games b,.bar b{font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.015em;line-height:1}
+.brand{display:flex;align-items:center;gap:.22em;font-size:var(--text-3xl);text-decoration:none}
+.logo{width:.9em;height:.9em;fill:none;stroke:currentColor;stroke-width:9}
+.logo circle{fill:currentColor;stroke:none}
+.logo__needle{stroke-width:7}
+.logo__red{stroke:var(--color-accent-2)}
+header nav{display:flex;flex-wrap:wrap;gap:0 24px}
+header nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:500}
+main{padding-top:40px;padding-bottom:96px}
+.crumbs{font-size:14px;color:var(--color-muted)}
+h1{margin:16px 0 12px;max-width:20ch;font-size:var(--text-poster);overflow-wrap:break-word}
+h2{margin:56px 0 12px;font-size:var(--text-2xl);scroll-margin-top:24px}
+h2 small{font:400 14px/1 var(--font-body);letter-spacing:0;color:var(--color-muted)}
+h3{margin:28px 0 8px;font-size:var(--text-xl)}
+.lede{max-width:65ch;margin:12px 0 0}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.badge{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:2px solid var(--color-ink);border-radius:2px;font-size:14px;font-weight:500}
+.badge.pi{background:var(--color-ink);color:var(--color-paper);font-size:18px}
+.cta{display:inline-flex;align-items:center;min-height:52px;margin-top:24px;padding:0 24px;border:2px solid var(--color-ink);border-radius:2px;box-shadow:var(--shadow-card);background:var(--color-accent);color:var(--color-accent-ink);font-size:20px;text-decoration:none}
+.cta:hover{background:var(--color-ink);color:var(--color-paper)}
+.cta:active{transform:translate(3px,3px);box-shadow:var(--shadow-press)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 48px}
+table{width:100%;border-collapse:collapse;border-top:2px solid var(--color-ink)}
+th,td{text-align:left;padding:10px 0;border-bottom:1px solid var(--color-accent-2);vertical-align:top}
+th{width:45%;color:var(--color-muted);font-weight:400}
+td{font-weight:500}
+.swaps th,.swaps td{width:auto;padding-right:12px}
+.swaps thead th{font-size:14px}
+.scroll{position:relative;overflow-x:auto}
 .bar{display:flex;align-items:center;gap:12px}
-.bar span{flex:1;height:6px;background:var(--l2);position:relative}
-.bar span i{position:absolute;inset:0 auto 0 0;background:var(--accent)}
-.bar b{min-width:2.5em;text-align:right;font-weight:600}
-ul.links{list-style:none;padding:0;margin:0;columns:2 280px;column-gap:40px}
-ul.links li{padding:5px 0;break-inside:avoid}
-ul.links small{color:var(--dim)}
-ul.links a{text-decoration:none}ul.links a:hover{text-decoration:underline}
-.makes{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:18px 0 0}
-.makes a{color:var(--muted);text-decoration:none}.makes a:hover{color:var(--ink)}
-.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:24px}
-.games a{display:block;padding:22px;border:1px solid var(--l3);background:var(--panel);color:var(--ink);text-decoration:none}
-.games a:hover{border-color:var(--accent)}
-.games b{display:block;font-size:20px}.games small{color:var(--muted)}
-footer{padding-top:24px;padding-bottom:40px;border-top:1px solid var(--l2);color:var(--dim);font-size:13px}
-footer a{color:var(--muted)}
+.bar span{position:relative;flex:1;height:12px;border:2px solid var(--color-ink)}
+.bar span i{position:absolute;inset:0 auto 0 0;background:var(--color-accent)}
+.bar b{min-width:2.5em;text-align:right;font-size:20px}
+ul.links{list-style:none;margin:0;padding:0;columns:2 280px;column-gap:48px}
+ul.links li{padding:6px 0;break-inside:avoid}
+ul.links small{color:var(--color-muted)}
+.makes{display:flex;flex-wrap:wrap;gap:4px 16px;margin:24px 0 0}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:32px}
+.games a{display:block;padding:24px;border:2px solid var(--color-ink);border-radius:2px;box-shadow:var(--shadow-card);text-decoration:none}
+.games a:hover{background:var(--color-accent);color:var(--color-accent-ink)}
+.games b{display:block;font-size:var(--text-2xl)}
+footer{padding:40px 0;border-top:2px solid var(--color-ink);background:var(--color-foot);color:var(--color-foot-ink);font-size:14px}
+footer a{text-decoration-color:currentColor}
 """
 
 
@@ -172,7 +175,7 @@ def _page(
 <meta name="robots" content="{robots}, noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <link rel="canonical" href="{_e(url)}">
-<meta name="theme-color" content="#0a0b0c">
+<meta name="theme-color" content="#f7ead2">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Forza Helper">
 <meta property="og:url" content="{_e(url)}">
@@ -185,26 +188,30 @@ def _page(
 <meta name="twitter:title" content="{_e(title)}">
 <meta name="twitter:description" content="{_e(description)}">
 <meta name="twitter:image" content="{site}/og-image.png">
-<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-dark-32.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32-dark.png" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/icons/logo.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat+Alternates:wght@600&family=Kumbh+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Golos+Text:wght@400;500&display=swap" rel="stylesheet">
+<script>try{{if(localStorage.getItem("fh6-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}}catch(e){{}}</script>
+<link rel="stylesheet" href="/tokens.css">
 <style>{_CSS}</style>
 {head_ld}
 </head>
 <body>
 <header>
-  <a class="brand" href="/"><img class="dark" src="/icons/logo-dark.png" alt=""><img class="light" src="/icons/logo-light.png" alt="">Forza Helper</a>
+  <a class="brand" href="/"><svg class="logo" viewBox="6 6 52 52" aria-hidden="true"><path d="M17.2 50.8A21 21 0 0 1 43.7 18.6"></path><path class="logo__needle" d="M32 36L44 24"></path><path class="logo__red" d="M48.1 22.5A21 21 0 0 1 46.8 50.8"></path><circle cx="32" cy="36" r="6.5"></circle></svg>Forza Helper</a>
   <nav><a href="/">Explorer</a><a href="/cars">All cars</a><a href="/?view=chat">Car Finder</a></nav>
 </header>
 <main>
 {body}
 </main>
-<footer>
+<footer><div>
   Car data from <a href="https://www.manteomax.com/" rel="noreferrer">ManteoMax's Forza Spreadsheets</a>.
   Forza Helper is a fan-made site and is not affiliated with Microsoft, Xbox Game Studios or Playground Games.
   Forza and Forza Horizon are trademarks of Microsoft.
-</footer>
+</div></footer>
 </body>
 </html>"""
     response = HTMLResponse(html, status_code=status)
@@ -495,7 +502,7 @@ def _render_game(game_id: str, settings: Settings) -> HTMLResponse:
 
     jump = "".join(f'<a href="#{anchor(m)}">{_e(m)}</a>' for m in by_make)
     sections = "".join(
-        f'<h2 id="{anchor(make)}">{_e(make)} <small style="color:var(--dim);font-weight:400">({len(cars)})</small></h2>'
+        f'<h2 id="{anchor(make)}">{_e(make)} <small>({len(cars)})</small></h2>'
         f"<ul class='links'>{''.join(_car_link(c) for c in cars)}</ul>"
         for make, cars in by_make.items()
     )

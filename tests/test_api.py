@@ -296,6 +296,16 @@ def test_unknown_filter_field_is_rejected_by_the_api(client):
     assert response.status_code == 422
 
 
+def test_points_returns_every_match_unpaged(client):
+    """The map needs the same cars the search finds, all at once."""
+    filters = {"games": ["fh6"], "country": ["Japan"], "horsepower_min": 300}
+    found = client.post("/api/cars/search", json={"filters": filters, "limit": 1}).json()
+    points = client.post("/api/cars/points", json={"filters": filters}).json()
+    assert len(points["rows"]) == found["total"] > 1
+    cars = [dict(zip(points["fields"], row, strict=True)) for row in points["rows"]]
+    assert all(c["game"] == "fh6" and c["horsepower"] >= 300 for c in cars)
+
+
 def test_limit_is_enforced(client):
     response = client.post("/api/cars/search", json={"filters": {}, "limit": 5000})
     assert response.status_code == 422

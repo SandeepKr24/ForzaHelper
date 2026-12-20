@@ -9,7 +9,7 @@
 <meta name="tdm-reservation" content="1">
 <meta name="description" content="Search and compare 2,347 cars from Forza Horizon 6, 5 and 4. Filter by class, PI, power, weight, price and more, compare cars side by side, or describe what you want in plain English.">
 <link rel="canonical" href="https://forzahelper-fh6.vercel.app/">
-<meta name="theme-color" content="#0a0b0c">
+<meta name="theme-color" content="#f7ead2">
 <!-- Link previews (Discord, Reddit, X, WhatsApp, Facebook...). -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Forza Helper">
@@ -51,6 +51,13 @@
   ]
 }
 </script>
+<!-- The saved theme goes on before anything is drawn, so a dark page never
+     opens light. Light is the default. -->
+<script>
+  try { if (localStorage.getItem("fh6-theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}
+</script>
+<link rel="stylesheet" href="./style.css">
+<script src="./map.js"></script>
 <script src="./support.js"></script>
 <script src="./config.js"></script>
 <title>Forza Horizon 6, 5 & 4 Car List, Stats & Compare | Forza Helper</title>
@@ -59,71 +66,33 @@
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
-<!-- Tab icon. It follows the browser's colour scheme, not the site's theme
-     toggle; the first link is the default for browsers that ignore media. -->
-<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-dark-32.png">
-<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
-<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-light-32.png" media="(prefers-color-scheme: light)">
-<link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-dark-48.png" media="(prefers-color-scheme: dark)">
-<link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-light-48.png" media="(prefers-color-scheme: light)">
+<!-- Tab icon. The SVG follows the browser's light or dark scheme by itself; the
+     PNGs are for browsers that do not take an SVG. -->
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32-dark.png" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./icons/logo.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 <!-- Loaded here rather than in the app, so the intro's text is in its real font
      from the first frame. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link id="fh6-fonts" href="https://fonts.googleapis.com/css2?family=Montserrat+Alternates:wght@400;500;600;700&family=Bungee+Tint&family=Kumbh+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-  /* Intro: a dark screen where the logo and name fade in, then drift into the
-     header's logo while the page fades in beneath. Sizes are the header
-     brand's scaled by 68/26, so the shrink lands exactly on it. */
-  #fh6-intro { position:fixed; inset:0; z-index:10000; display:flex; align-items:center; justify-content:center; cursor:pointer; }
-  #fh6-intro::before { content:""; position:absolute; inset:0; background:#0a0b0c; transition:opacity .9s ease .15s; }
-  #fh6-intro.fh6-reveal::before { opacity:0; }
-  #fh6-intro.fh6-reveal { pointer-events:none; }
-  .fh6-intro-brand {
-    position:relative; display:flex; align-items:center; gap:26.15px;
-    color:#e9e7e4; font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif; font-weight:600;
-    font-size:31.38px; line-height:1.45; letter-spacing:0.16em; text-transform:uppercase; white-space:nowrap;
-    opacity:0; filter:blur(8px); translate:0 12px; transform-origin:0 0;
-    transition:opacity 1s cubic-bezier(.2,.7,.3,1), filter 1s ease, translate 1s cubic-bezier(.2,.7,.3,1);
-  }
-  .fh6-intro-logo { position:relative; width:68px; height:68px; flex:0 0 auto; }
-  .fh6-intro-logo img { position:absolute; inset:0; width:100%; height:100%; transition:opacity .3s ease .6s; }
-  .fh6-intro-logo img + img { opacity:0; }
-  .fh6-intro-brand.fh6-in { opacity:1; filter:blur(0); translate:0 0; }
-  .fh6-intro-brand.fh6-drift { transition:transform .9s cubic-bezier(.65,0,.25,1), opacity .35s ease, color .3s ease .6s; }
-  /* Light theme: on the way to the header, take on its dark text and light
-     logo, so the name stays legible as the light page fades in behind it.
-     The switch waits until the dark backdrop has mostly faded (0.6s in), then
-     happens quickly; switching earlier puts dark text on a dark screen. */
-  .fh6-intro-brand.fh6-light { color:#1e2022; }
-  .fh6-intro-brand.fh6-light .fh6-intro-logo img + img { opacity:1; }
-  .fh6-intro-brand.fh6-out { opacity:0; }
-  /* The real header brand waits hidden until the intro copy arrives on it. */
-  header > div:first-child > a { transition:opacity .35s ease; }
-  html.fh6-intro-on header > div:first-child > a { opacity:0; }
-  @media (max-width: 560px) {
-    .fh6-intro-brand { font-size:22px; gap:18.3px; }
-    .fh6-intro-logo { width:48px; height:48px; }
-  }
-</style>
+<link id="fh6-fonts" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Golos+Text:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="fh6-intro" aria-hidden="true">
-  <div class="fh6-intro-brand"><span class="fh6-intro-logo"><img src="./icons/logo-dark.png" alt=""><img src="./icons/logo-light.png" alt=""></span>Forza Helper</div>
-</div>
+<div id="fh6-intro" aria-hidden="true"><div class="intro__name"><svg class="logo" viewBox="6 6 52 52" aria-hidden="true"><path d="M17.2 50.8A21 21 0 0 1 43.7 18.6"></path><path class="logo__needle" d="M32 36L44 24"></path><path class="logo__red" d="M48.1 22.5A21 21 0 0 1 46.8 50.8"></path><circle cx="32" cy="36" r="6.5"></circle></svg>Forza Helper</div></div>
 <script>
   // Plays once per browser tab. Skipped for links that carry filters or a view,
   // and when reduced motion is requested. A click or key press skips ahead.
   (function () {
     var intro = document.getElementById("fh6-intro");
     var root = document.documentElement;
-    var brand = intro.querySelector(".fh6-intro-brand");
+    var brand = intro.querySelector(".intro__name");
     var removed = false, revealed = false;
     function remove() {
       if (removed) return;
       removed = true;
-      root.classList.remove("fh6-intro-on");
+      root.classList.remove("intro-on");
       if (intro.parentNode) intro.parentNode.removeChild(intro);
     }
     var skip = false;
@@ -133,15 +102,13 @@
       sessionStorage.setItem("fh6-intro-seen", "1");
     } catch (e) {}
     if (skip) { remove(); return; }
-    root.classList.add("fh6-intro-on");
+    root.classList.add("intro-on");
 
     var started = Date.now();
     function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-    function headerBrand() { return document.querySelector("header > div:first-child > a"); }
-    function visibleImg(el) {
-      var imgs = el ? el.querySelectorAll("img") : [];
-      for (var i = 0; i < imgs.length; i++) if (imgs[i].getBoundingClientRect().width) return imgs[i];
-      return null;
+    function headerBrand() {
+      var el = document.querySelector(".mast__name");
+      return el && el.getBoundingClientRect().width ? el : null;
     }
     function fontsReady() {
       var link = document.getElementById("fh6-fonts");
@@ -150,620 +117,512 @@
         else { link.addEventListener("load", r); link.addEventListener("error", r); }
       });
       var face = sheet.then(function () {
-        return document.fonts ? document.fonts.load("600 31px 'Montserrat Alternates'") : null;
+        return document.fonts ? document.fonts.load("800 48px 'Big Shoulders Display'") : null;
       });
       return Promise.race([face, wait(1500)]).catch(function () {});
     }
     function untilHeader(limit) {
       return new Promise(function (r) {
         (function poll() {
-          var img = visibleImg(headerBrand());
-          if (img || Date.now() - started > limit) r(img);
+          var el = headerBrand();
+          if (el || Date.now() - started > limit) r(el);
           else requestAnimationFrame(poll);
         })();
       });
     }
 
+    // The green sheet splits into one band per green box in the hero's sentence,
+    // and each band shrinks into its box while the name shrinks into the header.
+    // Everything shares one duration and one curve, so it all lands together.
     function reveal(target) {
       if (revealed) return;
       revealed = true;
-      var app = document.querySelector("[data-theme]");
-      if (app && app.getAttribute("data-theme") === "light") brand.classList.add("fh6-light");
-      if (target) {
-        // Move and shrink the intro brand so its logo sits on the header logo.
-        var from = brand.getBoundingClientRect(), logo = brand.querySelector("img").getBoundingClientRect();
-        var to = target.getBoundingClientRect();
-        var s = to.width / logo.width;
-        var dx = to.left - from.left - (logo.left - from.left) * s;
-        var dy = (to.top + to.height / 2) - from.top - (logo.top + logo.height / 2 - from.top) * s;
-        brand.classList.add("fh6-drift");
-        brand.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + s + ")";
+      var go = { duration: 700, easing: "cubic-bezier(0.65, 0, 0.25, 1)", fill: "both" };
+      var boxes = [].map.call(document.querySelectorAll(".say .blank"), function (el) { return el.getBoundingClientRect(); });
+      setTimeout(remove, 1000); // in case the animation never reports its end
+      if (!target || !boxes.length) {
+        intro.animate([{ opacity: 1 }, { opacity: 0 }], go).onfinish = remove;
+        return;
       }
-      intro.classList.add("fh6-reveal");
-      setTimeout(function () { root.classList.remove("fh6-intro-on"); brand.classList.add("fh6-out"); }, target ? 850 : 0);
-      setTimeout(remove, 1300);
+      intro.classList.add("is-leaving");
+      var from = brand.getBoundingClientRect(), to = target.getBoundingClientRect();
+      var width = root.clientWidth, height = window.innerHeight / boxes.length;
+      boxes.forEach(function (box, i) {
+        var band = document.createElement("div");
+        band.className = "intro__band";
+        band.style.cssText = "left:" + box.left + "px;top:" + box.top + "px;width:" + box.width + "px;height:" + box.height + "px";
+        intro.insertBefore(band, brand);
+        // Two pixels over on every side, so no seam shows between bands.
+        band.animate([{ transform: "translate(" + (-2 - box.left) + "px," + (i * height - 2 - box.top) + "px) scale(" + (width + 4) / box.width + "," + (height + 4) / box.height + ")" },
+          { transform: "none" }], go);
+        // The box's own words come through as the band settles on it.
+        band.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: go.duration, fill: "both" });
+      });
+      brand.animate([{ color: getComputedStyle(brand).color }, { color: getComputedStyle(target).color }], go);
+      var red = brand.querySelector(".logo__red");
+      red.animate([{ stroke: getComputedStyle(red).stroke }, { stroke: getComputedStyle(target.querySelector(".logo__red")).stroke }], go);
+      brand.animate([{ transform: "none" },
+        { transform: "translate(" + (to.left - from.left) + "px," + (to.top - from.top) + "px) scale(" + to.height / from.height + ")" }], go).onfinish = remove;
     }
 
     fontsReady().then(function () {
-      brand.classList.add("fh6-in");
-      return Promise.all([untilHeader(6000), wait(1400)]);
+      return Promise.all([untilHeader(6000), wait(1000)]);
     }).then(function (res) { reveal(res[0]); });
 
-    function hurry() { brand.classList.add("fh6-in"); reveal(visibleImg(headerBrand())); }
+    function hurry() { reveal(headerBrand()); }
     intro.addEventListener("click", hurry);
     window.addEventListener("keydown", hurry, { once: true });
   })();
 </script>
 <x-dc>
-<helmet>
-<style>
-  :root {
-    --bg:#0a0b0c; --panel:#0d0e0f; --input:#101112; --thead:#121314; --hover:#15171a; --badge:#17191b;
-    --headerBg:rgba(10,11,12,0.92); --stripe:rgba(255,255,255,0.015);
-    --l1:rgba(255,255,255,0.07); --l2:rgba(255,255,255,0.11); --l3:rgba(255,255,255,0.17); --l4:rgba(255,255,255,0.38);
-    --ink:#f2f0ed; --text:#e9e7e4; --soft:#c8bfb8; --muted:#a9a29a; --dim:#8a8177; --dim2:#7d756c;
-    --faint:#6f675f; --faint2:#5f5850; --disabled:#4d4741;
-    --accent:#df4605; --accentHi:#ff7a41; --accentSoft:#f0b79c; --onAccent:#120a06;
-    --warn:#e8c17a; --ok:#8fd6a4; --ph1:#111213; --ph2:#151719;
-  }
-  [data-theme="light"] {
-    --bg:#f6f5f2; --panel:#ffffff; --input:#ffffff; --thead:#efedea; --hover:#f1efeb; --badge:#f3f1ee;
-    --headerBg:rgba(246,245,242,0.94); --stripe:rgba(0,0,0,0.02);
-    --l1:rgba(0,0,0,0.08); --l2:rgba(0,0,0,0.13); --l3:rgba(0,0,0,0.2); --l4:rgba(0,0,0,0.42);
-    --ink:#111213; --text:#1e2022; --soft:#4a453f; --muted:#5c564f; --dim:#736b62; --dim2:#8a8177;
-    --faint:#9a9187; --faint2:#a8a096; --disabled:#c2bbb3;
-    --accent:#c74a16; --accentHi:#e8622a; --accentSoft:#8a3a12; --onAccent:#fffaf6;
-    --warn:#8a6410; --ok:#276b3d; --ph1:#eceae6; --ph2:#e3e0db;
-  }
-  /* One colour per game: the selector, group headers, row stripes and badges.
-     Each is tinted with color-mix where a background is needed. */
-  :root { --g-fh6:#ff7a41; --g-fh5:#3cc6cf; --g-fh4:#a98bff; }
-  [data-theme="light"] { --g-fh6:#c74a16; --g-fh5:#0c7f89; --g-fh4:#6a4cc4; }
-  .fh6-games { display:flex; flex:0 0 auto; gap:2px; padding:3px; border:1px solid var(--l3); border-radius:999px; background:var(--panel); box-shadow:0 8px 22px -10px var(--btnDrop), inset 0 1px 0 var(--btnHi); }
-  /* Bungee Tint is a colour font: its own palette (a red fill, entry 0, and a
-     pale highlight, entry 1) wins over `color`, so the hero title is recoloured
-     here. Palettes cannot read var(), hence one per theme. */
-  @font-palette-values --fh6-ink-dark {
-    font-family: 'Bungee Tint';
-    override-colors: 0 #df4605, 1 #ffb28f;
-  }
-  @font-palette-values --fh6-ink-light {
-    font-family: 'Bungee Tint';
-    override-colors: 0 #c74a16, 1 #f29a6e;
-  }
-  .fh6-title { font-family:'Bungee Tint','Montserrat Alternates',Helvetica,Arial,sans-serif; color:var(--accent); font-palette:--fh6-ink-dark; }
-  [data-theme="light"] .fh6-title { font-palette:--fh6-ink-light; }
-  /* The About / Data page alone uses Kumbh Sans. */
-  .fh6-about { font-family:'Kumbh Sans',Helvetica,Arial,sans-serif; }
-  /* Header logo: one image per theme, only the matching one is shown. */
-  .fh6-logo-light { display:none; }
-  [data-theme="light"] .fh6-logo-dark { display:none; }
-  [data-theme="light"] .fh6-logo-light { display:block; }
-  /* Buttons: rounded, with a raised look (a top highlight, a darker lower edge
-     and a soft drop shadow) that lifts on hover and presses in on click. It is
-     all box-shadow, so it works over whatever background a button sets inline.
-     Tabs, text-style buttons and the pieces of grouped controls opt out with
-     .fh6-flat; their group carries the effect instead. */
-  :root { --btnHi:rgba(255,255,255,0.10); --btnLo:rgba(0,0,0,0.45); --btnDrop:rgba(0,0,0,0.6); }
-  [data-theme="light"] { --btnHi:rgba(255,255,255,0.75); --btnLo:rgba(0,0,0,0.13); --btnDrop:rgba(70,45,20,0.25); }
-  button:not(.fh6-flat), .fh6-seg {
-    border-radius:8px;
-    box-shadow:inset 0 1px 0 var(--btnHi), inset 0 -2px 0 var(--btnLo), 0 2px 0 var(--btnLo), 0 4px 10px -3px var(--btnDrop);
-  }
-  button:not(.fh6-flat):hover {
-    transform:translateY(-1px);
-    box-shadow:inset 0 1px 0 var(--btnHi), inset 0 -2px 0 var(--btnLo), 0 3px 0 var(--btnLo), 0 8px 16px -4px var(--btnDrop);
-  }
-  button:not(.fh6-flat):active {
-    transform:translateY(2px);
-    box-shadow:inset 0 1px 0 var(--btnHi), inset 0 1px 3px var(--btnLo), 0 0 0 var(--btnLo), 0 1px 3px -1px var(--btnDrop);
-  }
-  .fh6-seg { overflow:hidden; }
-  /* An input and its button fused into one bar: the bar is rounded and the
-     button keeps its bevel but not its own corners. */
-  .fh6-joined { border-radius:10px; overflow:hidden; box-shadow:0 6px 18px -8px var(--btnDrop); }
-  .fh6-joined > button { box-shadow:inset 0 1px 0 var(--btnHi), inset 0 -2px 0 var(--btnLo); }
-  .fh6-joined > button:active { transform:none; box-shadow:inset 0 2px 5px var(--btnLo); }
+<div class="app">
+  <a class="skip" href="#fh6-main">Skip to the page</a>
 
-  /* Page entrance, matching the hero: each section of a page rises in turn.
-     Fill mode is backwards, not both: sections wait hidden during their delay,
-     and once finished no leftover transform stays on them (a lingering one
-     would change how fixed and sticky content inside them behaves). */
-  .fh6-page > * { animation:fh6rise .6s cubic-bezier(.2,.7,.3,1) backwards; }
-  .fh6-page > :nth-child(2) { animation-delay:.07s; }
-  .fh6-page > :nth-child(3) { animation-delay:.14s; }
-  .fh6-page > :nth-child(4) { animation-delay:.21s; }
-  .fh6-page > :nth-child(n+5) { animation-delay:.28s; }
-  /* Cards in a grid follow one after another. */
-  .fh6-stagger > :not(sc-for), .fh6-stagger > sc-for > * { animation:fh6rise .55s cubic-bezier(.2,.7,.3,1) backwards; }
-  .fh6-stagger > :nth-child(1), .fh6-stagger > sc-for > :nth-child(1) { animation-delay:.2s; }
-  .fh6-stagger > :nth-child(2), .fh6-stagger > sc-for > :nth-child(2) { animation-delay:.27s; }
-  .fh6-stagger > :nth-child(3), .fh6-stagger > sc-for > :nth-child(3) { animation-delay:.34s; }
-  .fh6-stagger > :nth-child(n+4), .fh6-stagger > sc-for > :nth-child(n+4) { animation-delay:.41s; }
-
-  html, body { margin:0; padding:0; background:var(--bg); }
-  html { scroll-padding-top: 60px; }
-  * { box-sizing: border-box; }
-  a { color:var(--accent); text-decoration:none; }
-  a:hover { color:var(--accentHi); }
-  input, select, button { font-family: inherit; }
-  ::selection { background:var(--accent); color:var(--bg); }
-  table { border-collapse: collapse; }
-  input[type=checkbox] { accent-color:#e8622a; }
-  input[type=range].fh6r { -webkit-appearance:none; appearance:none; background:transparent; }
-  input[type=range].fh6r::-webkit-slider-runnable-track { height:24px; background:transparent; border:0; }
-  input[type=range].fh6r::-webkit-slider-thumb { -webkit-appearance:none; pointer-events:auto; width:14px; height:14px; margin-top:5px; border-radius:50%; background:var(--accent); border:2px solid var(--bg); cursor:grab; }
-  input[type=range].fh6r::-moz-range-track { height:24px; background:transparent; border:0; }
-  input[type=range].fh6r::-moz-range-thumb { pointer-events:auto; width:14px; height:14px; border-radius:50%; background:var(--accent); border:2px solid var(--bg); cursor:grab; }
-  input[type=range].fh6r:focus-visible::-webkit-slider-thumb { outline:2px solid var(--accentHi); }
-  @keyframes fh6in { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform:none; } }
-  @keyframes fh6rise { from { opacity:0; transform: translateY(18px); } to { opacity:1; transform:none; } }
-  @keyframes fh6row { from { opacity:0; transform: translateY(5px); } to { opacity:1; transform:none; } }
-  @keyframes fh6bob { 0%,100% { transform: translateY(0); opacity:.75; } 50% { transform: translateY(5px); opacity:1; } }
-  @keyframes fh6pulse { 0% { opacity:.35; } 50% { opacity:1; } 100% { opacity:.35; } }
-  button, select, a, tr, input { transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease; }
-  button:active { transform: translateY(1px); }
-  /* The car detail view has three columns on a wide screen. Below 1100px the
-     in-game stats move under the left column; below 760px all of them stack. */
-  @media (max-width: 1100px) {
-    .fh6-detail-cols { grid-template-columns: minmax(280px,1fr) minmax(0,1.5fr) !important; }
-  }
-  @media (max-width: 760px) {
-    .fh6-detail-cols { grid-template-columns: minmax(0, 1fr) !important; gap: 24px !important; }
-  }
-
-  /* Phones: the header's logo, nav and control cluster cannot fit on one row,
-     so they wrap. Tightening padding, gaps and control size keeps that to two
-     rows instead of four, and keeps the sticky header out of the way. */
-  @media (max-width: 560px) {
-    header { padding:6px 12px !important; gap:6px 10px !important; }
-    header nav button { padding-left:8px !important; padding-right:8px !important; }
-    header nav { gap:0 !important; }
-    /* The control cluster needs 383px of a 366px row; trimming the gap and the
-       button padding fits it on one line instead of two. */
-    header > div:last-child { gap:6px !important; }
-    header > div:last-child > button { padding-left:9px !important; padding-right:9px !important; }
-    /* Montserrat Alternates runs wider than the monospace these were sized for;
-       without this the Car Finder button drops to a third row at 400px. */
-    header > div:last-child button { letter-spacing:0 !important; }
-    header [role=group] button { padding-left:8px !important; padding-right:8px !important; }
-    /* The game selector takes a row of its own, centred. */
-    header .fh6-games { order:3; margin:0 auto !important; }
-    /* About page contact tiles stack. */
-    .fh6-contact { grid-template-columns:minmax(0,1fr) !important; }
-    /* The search box shares its row with Filters on a phone, so a suggestion's
-       year and type go under the name rather than squeezing in beside it. */
-    #fh6-suggest [role="option"] { flex-direction:column !important; align-items:flex-start !important; gap:2px !important; }
-  }
-  @media (max-width: 400px) {
-    header nav button { font-size:13px !important; }
-    header > div:last-child { gap:4px !important; }
-    header > div:last-child button { padding-left:7px !important; padding-right:7px !important; }
-    header [role=group] button { padding-left:6px !important; padding-right:6px !important; font-size:9px !important; }
-    header > div:last-child > button[aria-label] { width:30px !important; }
-    header > div:last-child > button { gap:5px !important; }
-  }
-
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; } }
-</style>
-</helmet>
-<div data-theme="{{ theme }}" style="min-height:100vh;background:var(--bg);color:var(--text);font-family:'Montserrat Alternates',Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased">
-
-  <header style="position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:8px 20px;min-height:60px;background:var(--headerBg);backdrop-filter:blur(10px);border-bottom:1px solid var(--l2)">
-    <div style="display:flex;align-items:center;gap:10px;min-width:0">
-      <a href="./" style="display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;font-weight:600;white-space:nowrap" style-hover="color:var(--accent)">
-        <img class="fh6-logo-dark" src="icons/logo-dark.png" alt="" width="26" height="26" style="width:26px;height:26px;flex:0 0 auto">
-        <img class="fh6-logo-light" src="icons/logo-light.png" alt="" width="26" height="26" style="width:26px;height:26px;flex:0 0 auto">
-        Forza Helper
-      </a>
-    </div>
-    <nav style="display:flex;flex-wrap:wrap;gap:2px;flex:0 1 auto;min-width:0">
-      <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="2">
-        <button class="fh6-flat" onClick="{{ item.go }}" style="{{ item.style }}" style-hover="color:var(--ink)">{{ item.label }}</button>
-      </sc-for>
-    </nav>
-    <!-- Game selector: any combination of FH6, FH5 and FH4; never none. -->
-    <div class="fh6-games" role="group" aria-label="Games to show" style="margin-left:auto">
-      <sc-for list="{{ gameOptions }}" as="g" hint-placeholder-count="3">
-        <button class="fh6-flat" onClick="{{ g.toggle }}" aria-pressed="{{ g.pressed }}" title="{{ g.title }}" style="{{ g.style }}"><span style="{{ g.dotStyle }}"></span>{{ g.label }}</button>
-      </sc-for>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px 10px;margin-left:auto;flex:0 1 auto;min-width:0">
-      <div class="fh6-seg" style="display:flex;flex:0 0 auto;border:1px solid var(--l3)" role="group" aria-label="Measurement units">
-        <sc-for list="{{ unitOptions }}" as="u" hint-placeholder-count="2">
-          <button class="fh6-flat" onClick="{{ u.onClick }}" style="{{ u.style }}">{{ u.label }}</button>
-        </sc-for>
+  <header class="mast">
+    <div class="mast__in">
+      <div class="mast__sets">
+        <!-- Any combination of FH6, FH5 and FH4; never none. -->
+        <div class="toggles" role="group" aria-label="Games to show">
+          <sc-for list="{{ gameOptions }}" as="g" hint-placeholder-count="3">
+            <button type="button" class="toggle" onClick="{{ g.toggle }}" aria-pressed="{{ g.pressed }}" title="{{ g.title }}">{{ g.label }}</button>
+          </sc-for>
+        </div>
+        <div class="toggles toggles--joined" role="group" aria-label="Measurement units">
+          <sc-for list="{{ unitOptions }}" as="u" hint-placeholder-count="2">
+            <button type="button" class="toggle" onClick="{{ u.onClick }}" aria-pressed="{{ u.pressed }}">{{ u.label }}</button>
+          </sc-for>
+        </div>
       </div>
-      <button onClick="{{ toggleTheme }}" aria-label="Toggle colour theme" style="width:34px;height:32px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--l3);color:var(--soft);font-size:13px;cursor:pointer" style-hover="border-color:var(--accent);color:var(--ink)">{{ themeGlyph }}</button>
-      <button onClick="{{ goCompare }}" style="display:flex;align-items:center;gap:8px;flex:0 0 auto;white-space:nowrap;padding:7px 12px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:12px;letter-spacing:0.04em;cursor:pointer" style-hover="border-color:var(--accent)">
-        Compare
-        <span style="font-size:11px;color:var(--accent)">{{ compareCount }}</span>
-      </button>
-      <button onClick="{{ goChat }}" style="flex:0 0 auto;white-space:nowrap;padding:8px 14px;background:var(--accent);border:1px solid var(--accent);color:var(--onAccent);font-size:12px;font-weight:600;letter-spacing:0.04em;cursor:pointer" style-hover="background:var(--accentHi)">Car Finder</button>
+      <a class="mast__name" href="./" aria-label="Forza Helper, home"><svg class="logo" viewBox="6 6 52 52" aria-hidden="true"><path d="M17.2 50.8A21 21 0 0 1 43.7 18.6"></path><path class="logo__needle" d="M32 36L44 24"></path><path class="logo__red" d="M48.1 22.5A21 21 0 0 1 46.8 50.8"></path><circle cx="32" cy="36" r="6.5"></circle></svg>Forza Helper</a>
+      <nav class="mast__nav" aria-label="Pages">
+        <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="2">
+          <button type="button" class="link" onClick="{{ item.go }}" aria-current="{{ item.current }}">{{ item.label }}</button>
+        </sc-for>
+        <button type="button" class="link" onClick="{{ toggleTheme }}" aria-label="{{ themeAria }}">{{ themeLabel }}</button>
+      </nav>
+      <div class="mast__acts">
+        <button type="button" class="btn btn--small" onClick="{{ goCompare }}" aria-current="{{ compareCurrent }}">Compare ({{ compareCount }})</button>
+        <button type="button" class="btn btn--small btn--primary" onClick="{{ goChat }}" aria-current="{{ chatCurrent }}">Car Finder</button>
+      </div>
     </div>
   </header>
 
   <sc-if value="{{ isExplorer }}" hint-placeholder-val="{{ true }}">
-    <main style="max-width:1560px;margin:0 auto;padding:0 20px 80px">
-
-      <section id="fh6-hero" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:calc(100vh - 60px);padding:60px 0 72px;border-bottom:1px solid var(--l1)">
-        <div style="max-width:900px;width:100%">
-          <div style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--dim);margin-bottom:22px;animation:fh6rise .55s cubic-bezier(.2,.7,.3,1) both">Forza Horizon 6 · 5 · 4 · Car intelligence</div>
-          <h1 class="fh6-title" style="margin:0;font-size:clamp(42px,6.6vw,92px);line-height:0.94;font-weight:400;letter-spacing:0;text-wrap:balance;animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .07s both">Every car, every stat,<br>one query away.</h1>
-          <p style="margin:26px auto 0;max-width:56ch;color:var(--muted);font-size:17px;text-wrap:pretty;animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .16s both">Filter the roster on stock specifications, compare upto 4 cars side by side, or describe what you want in English and let the Car Finder work its magic.</p>
-          <div class="fh6-joined" style="display:flex;gap:0;margin:38px auto 0;max-width:720px;border:1px solid var(--l3);background:var(--input);animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .25s both">
-            <input value="{{ searchText }}" onChange="{{ onSearchInput }}" onKeyDown="{{ onSearchKey }}" placeholder="e.g. AWD cars around 500 hp under 100k" style="flex:1;min-width:0;padding:18px 20px;background:transparent;border:0;color:var(--text);font-size:16px;outline:none" />
-            <button class="fh6-flat" onClick="{{ runSearch }}" style="padding:0 26px;background:var(--accent);border:0;color:var(--onAccent);font-size:14px;font-weight:600;letter-spacing:0.04em;cursor:pointer;white-space:nowrap" style-hover="background:var(--accentHi)">Find a car</button>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px auto 0;max-width:720px;animation:fh6rise .65s cubic-bezier(.2,.7,.3,1) .34s both">
-            <sc-for list="{{ examples }}" as="ex" hint-placeholder-count="3">
-              <button onClick="{{ ex.go }}" style="padding:5px 10px;background:transparent;border:1px dashed var(--l3);color:var(--dim);font-size:11px;cursor:pointer" style-hover="color:var(--text);border-color:var(--l4)">{{ ex.label }}</button>
-            </sc-for>
-          </div>
-        </div>
-        <div style="margin-top:auto;padding-top:56px;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--faint2);animation:fh6bob 2.4s ease-in-out 1s infinite">Scroll for the full roster ↓</div>
-      </section>
-
-      <div style="min-height:calc(100vh - 60px);display:flex;flex-direction:column">
-      <section style="display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;padding:20px 0">
-        <div style="position:relative;display:flex;align-items:center;gap:10px;flex:1;min-width:240px;padding:0 14px;background:var(--input);border:1px solid var(--l3)">
-          <span style="font-size:13px;color:var(--faint2)">⌕</span>
-          <input value="{{ tableQuery }}" onChange="{{ onTableQuery }}" onKeyDown="{{ onTableQueryKey }}" onFocus="{{ onTableQueryFocus }}" onBlur="{{ onTableQueryBlur }}" role="combobox" aria-autocomplete="list" aria-expanded="{{ suggestOpen }}" aria-controls="fh6-suggest" placeholder="Search make, model or car type" style="flex:1;min-width:0;padding:11px 0;background:transparent;border:0;color:var(--text);font-size:14px;outline:none" />
-          <sc-if value="{{ hasTableQuery }}" hint-placeholder-val="{{ false }}">
-            <button class="fh6-flat" onClick="{{ clearTableQuery }}" aria-label="Clear search" style="background:transparent;border:0;color:var(--dim);font-size:14px;cursor:pointer;padding:0" style-hover="color:var(--ink)">×</button>
-          </sc-if>
-          <!-- Typo-tolerant suggestions, two at most, from GET /api/cars/suggest. -->
-          <sc-if value="{{ suggestOpen }}" hint-placeholder-val="{{ false }}">
-            <div id="fh6-suggest" role="listbox" aria-label="Suggested cars" style="position:absolute;left:-1px;right:-1px;top:calc(100% + 6px);z-index:40;padding:6px;background:var(--panel);border:1px solid var(--l3);border-radius:10px;box-shadow:0 14px 30px -12px var(--btnDrop);animation:fh6in .16s ease both">
-              <div style="padding:4px 10px 6px;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">Suggestions</div>
-              <sc-for list="{{ suggestions }}" as="sg" hint-placeholder-count="2">
-                <div role="option" id="{{ sg.domId }}" aria-selected="{{ sg.selected }}" onMouseDown="{{ sg.pick }}" onMouseEnter="{{ sg.hover }}" style="{{ sg.style }}">
-                  <span style="font-size:14px;color:var(--ink)">{{ sg.name }}</span>
-                  <span style="font-size:11px;color:var(--dim)">{{ sg.meta }}</span>
-                </div>
-              </sc-for>
-            </div>
-          </sc-if>
-        </div>
-        <button onClick="{{ toggleFilters }}" style="{{ filterBtnStyle }}" style-hover="border-color:var(--l4);color:var(--ink)">
-          Filters
-          <sc-if value="{{ hasFilterCount }}" hint-placeholder-val="{{ false }}">
-            <span style="display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;background:var(--accent);color:var(--onAccent);font-size:10px;font-weight:600">{{ filterCount }}</span>
-          </sc-if>
-          <span style="{{ filterCaretStyle }}">▾</span>
-        </button>
-        <sc-if value="{{ showGroupToggle }}" hint-placeholder-val="{{ false }}">
-          <button onClick="{{ toggleGroup }}" aria-pressed="{{ groupPressed }}" title="On: each game's cars stay together, sorted within the game. Off: every game in one sorted list." style="{{ groupBtnStyle }}" style-hover="color:var(--ink);border-color:var(--l4)">{{ groupLabel }}</button>
-        </sc-if>
-        <button onClick="{{ toggleColumns }}" style="padding:0 14px;background:transparent;border:1px solid var(--l3);color:var(--muted);font-size:13px;cursor:pointer" style-hover="color:var(--ink);border-color:var(--l4)">Columns</button>
-        <button onClick="{{ resetFilters }}" style="padding:0 14px;background:transparent;border:1px solid var(--l3);color:var(--muted);font-size:13px;cursor:pointer" style-hover="color:var(--ink);border-color:var(--l4)">Reset</button>
-      </section>
-
-      <sc-if value="{{ filtersOpen }}" hint-placeholder-val="{{ false }}">
-        <section style="padding:20px;margin-bottom:14px;background:var(--panel);border:1px solid var(--l2);animation:fh6rise .28s cubic-bezier(.2,.8,.3,1) both">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px">
-            <sc-for list="{{ selectFilters }}" as="f" hint-placeholder-count="7">
-              <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
-                <span style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">{{ f.label }}</span>
-                <sc-if value="{{ f.single }}" hint-placeholder-val="{{ true }}">
-                  <select value="{{ f.value }}" onChange="{{ f.onChange }}" aria-label="{{ f.label }}" style="width:100%;padding:9px 10px;background:var(--input);border:1px solid var(--l3);color:var(--text);font-size:13px;outline:none">
-                    <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
+    <main id="fh6-main">
+      <section class="hero" id="fh6-hero">
+        <div class="container hero__in">
+          <h1 class="visually-hidden">Say which Forza car you want</h1>
+          <div class="say" role="group" aria-label="Build your search">
+            <sc-for list="{{ sayLines }}" as="line" hint-placeholder-count="4">
+              <p>
+                <span>{{ line.before }}</span>
+                <label class="blank">
+                  <span aria-hidden="true">{{ line.text }}</span>
+                  <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 2h10L5 9z"></path></svg>
+                  <select value="{{ line.value }}" onChange="{{ line.onChange }}" aria-label="{{ line.label }}">
+                    <sc-for list="{{ line.options }}" as="o" hint-placeholder-count="3">
                       <option value="{{ o.value }}">{{ o.label }}</option>
                     </sc-for>
                   </select>
+                </label>
+                <sc-if value="{{ line.after }}" hint-placeholder-val="{{ false }}"><span>{{ line.after }}</span></sc-if>
+              </p>
+            </sc-for>
+          </div>
+          <div class="hero__acts">
+            <button type="button" class="btn btn--primary" onClick="{{ seeCars }}">{{ seeCarsLabel }}</button>
+            <button type="button" class="btn" onClick="{{ toggleMap }}" aria-expanded="{{ mapExpanded }}">{{ mapLabel }}</button>
+            <button type="button" class="btn" onClick="{{ clearFilters }}" disabled="{{ nothingToClear }}">Clear filters</button>
+            <div class="starts">
+              <button type="button" class="btn" id="fh6-starts" onClick="{{ toggleStarts }}" aria-expanded="{{ startsExpanded }}">Start with one of these</button>
+              <sc-if value="{{ startsOpen }}" hint-placeholder-val="{{ false }}">
+                <div class="pop starts__pop" role="group" aria-label="Example searches">
+                  <sc-for list="{{ examples }}" as="ex" hint-placeholder-count="3">
+                    <button type="button" class="pop__row" onClick="{{ ex.go }}">{{ ex.label }}</button>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </div>
+        <div class="type">
+          <div class="container type__in">
+            <label for="fh6-ask">Or type it</label>
+            <input id="fh6-ask" class="field" type="text" value="{{ searchText }}" onChange="{{ onSearchInput }}" onKeyDown="{{ onSearchKey }}" autoComplete="off" placeholder="AWD cars around 500 hp under 100k">
+            <button type="button" class="btn btn--primary" onClick="{{ runSearch }}">Find cars</button>
+          </div>
+        </div>
+      </section>
+
+      <sc-if value="{{ mapOpen }}" hint-placeholder-val="{{ false }}">
+        <section class="map" id="fh6-map" aria-label="Map of the cars">
+          <div class="container">
+            <div class="map__head">
+              <div><h2>The map.</h2><p class="lead" role="status">{{ mapNote }}</p></div>
+              <div class="tools">
+                <label>Across
+                  <select class="field" value="{{ mapX }}" onChange="{{ onMapX }}">
+                    <sc-for list="{{ mapAxes }}" as="o" hint-placeholder-count="5"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
+                  </select>
+                </label>
+                <label>Up
+                  <select class="field" value="{{ mapY }}" onChange="{{ onMapY }}">
+                    <sc-for list="{{ mapAxes }}" as="o" hint-placeholder-count="5"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
+                  </select>
+                </label>
+                <sc-if value="{{ mapHasBox }}" hint-placeholder-val="{{ false }}">
+                  <button type="button" class="btn btn--small" onClick="{{ clearBox }}">Clear the box</button>
                 </sc-if>
-                <!-- Multi-select: a checklist that stays open while values are ticked. -->
-                <sc-if value="{{ f.multi }}" hint-placeholder-val="{{ false }}">
-                  <div class="fh6-multi" style="position:relative">
-                    <button type="button" class="fh6-flat" onClick="{{ f.toggle }}" aria-haspopup="listbox" aria-expanded="{{ f.open }}" aria-label="{{ f.label }}" style="{{ f.triggerStyle }}" style-hover="border-color:var(--l4)">
-                      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.summary }}</span>
-                      <span style="{{ f.caretStyle }}">▾</span>
-                    </button>
-                    <sc-if value="{{ f.open }}" hint-placeholder-val="{{ false }}">
-                      <div role="listbox" aria-multiselectable="true" aria-label="{{ f.label }}" style="position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;max-height:280px;overflow-y:auto;padding:4px;background:var(--panel);border:1px solid var(--l3);box-shadow:0 14px 30px -12px var(--btnDrop);animation:fh6in .16s ease both">
-                        <sc-if value="{{ f.hasPicked }}" hint-placeholder-val="{{ false }}">
-                          <button type="button" class="fh6-flat" onClick="{{ f.clear }}" style="display:block;width:100%;padding:7px 8px;background:transparent;border:0;border-bottom:1px solid var(--l1);color:var(--dim);font-size:12px;text-align:left;cursor:pointer" style-hover="color:var(--accent)">Clear selection</button>
-                        </sc-if>
-                        <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
-                          <button type="button" class="fh6-flat" role="option" aria-selected="{{ o.selected }}" onClick="{{ o.toggle }}" style="display:flex;align-items:center;gap:9px;width:100%;padding:7px 8px;background:transparent;border:0;color:var(--text);font-size:13px;text-align:left;cursor:pointer" style-hover="background:var(--input);color:var(--ink)">
-                            <span style="{{ o.boxStyle }}">{{ o.mark }}</span>
-                            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ o.label }}</span>
-                          </button>
-                        </sc-for>
+                <button type="button" class="btn btn--small" onClick="{{ toggleMap }}">Hide the map</button>
+              </div>
+            </div>
+            <div class="map__well">
+              <div class="map__stage">
+                <div class="map__bar">
+                  <div class="toggles toggles--joined" role="group" aria-label="What a drag does">
+                    <button type="button" class="toggle" onClick="{{ mapBoxMode }}" aria-pressed="{{ mapIsBox }}" title="Drag a box to filter the cars inside it">Select</button>
+                    <button type="button" class="toggle" onClick="{{ mapMoveMode }}" aria-pressed="{{ mapIsMove }}" disabled="{{ mapWhole }}" title="Drag to move around once zoomed in">Move</button>
+                  </div>
+                  <div class="toggles" role="group" aria-label="Zoom">
+                    <button type="button" class="toggle map__zoom" onClick="{{ mapZoomIn }}" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10"></path></svg></button>
+                    <button type="button" class="toggle map__zoom" onClick="{{ mapZoomOut }}" aria-label="Zoom out" title="Zoom out" disabled="{{ mapWhole }}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10"></path></svg></button>
+                    <button type="button" class="toggle" onClick="{{ mapZoomReset }}" disabled="{{ mapWhole }}">Reset zoom</button>
+                  </div>
+                </div>
+                <div class="map__plot"><canvas id="fh6-chart" role="img" aria-label="Scatter map of the cars. The table below lists the cars that match."></canvas></div>
+              </div>
+              <aside class="map__car" aria-label="Chosen car">
+                <sc-if value="{{ mapCar }}" hint-placeholder-val="{{ false }}">
+                  <div><h3>{{ mapCar.name }}</h3><p>{{ mapCar.sub }}</p></div>
+                  <dl>
+                    <sc-for list="{{ mapCar.figures }}" as="fig" hint-placeholder-count="4">
+                      <div><dt>{{ fig.label }}</dt><dd>{{ fig.value }}</dd></div>
+                    </sc-for>
+                  </dl>
+                  <div class="map__acts">
+                    <button type="button" class="btn btn--small" onClick="{{ mapCar.toggle }}" aria-pressed="{{ mapCar.pressed }}">{{ mapCar.toggleLabel }}</button>
+                    <button type="button" class="btn btn--small" onClick="{{ mapCar.open }}">Open the car</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ noMapCar }}" hint-placeholder-val="{{ true }}"><p>{{ noMapCarText }}</p></sc-if>
+              </aside>
+            </div>
+          </div>
+        </section>
+      </sc-if>
+
+      <section class="container results" id="fh6-table">
+        <div class="results__head">
+          <h2 role="status">{{ tally }}</h2>
+          <p>{{ resultSummary }}. Stock values only.</p>
+        </div>
+
+        <div class="bar">
+          <div class="search">
+            <input class="field" type="text" value="{{ tableQuery }}" onChange="{{ onTableQuery }}" onKeyDown="{{ onTableQueryKey }}" onFocus="{{ onTableQueryFocus }}" onBlur="{{ onTableQueryBlur }}" role="combobox" aria-label="Search the table" aria-autoComplete="list" aria-expanded="{{ suggestOpen }}" aria-controls="fh6-suggest" autoComplete="off" placeholder="Search make, model or car type">
+            <sc-if value="{{ hasTableQuery }}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="search__x" onClick="{{ clearTableQuery }}" aria-label="Clear search"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"></path></svg></button>
+            </sc-if>
+            <!-- Typo-tolerant suggestions, two at most, from GET /api/cars/suggest. -->
+            <sc-if value="{{ suggestOpen }}" hint-placeholder-val="{{ false }}">
+              <div id="fh6-suggest" class="pop" role="listbox" aria-label="Suggested cars">
+                <sc-for list="{{ suggestions }}" as="sg" hint-placeholder-count="2">
+                  <div class="pop__row" role="option" id="{{ sg.domId }}" aria-selected="{{ sg.selected }}" onMouseDown="{{ sg.pick }}" onMouseEnter="{{ sg.hover }}">
+                    <span>{{ sg.name }}</span><small>{{ sg.meta }}</small>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+          <button type="button" class="btn btn--small" onClick="{{ toggleFilters }}" aria-expanded="{{ filtersExpanded }}">{{ filtersLabel }}</button>
+          <sc-if value="{{ showGroupToggle }}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="btn btn--small" onClick="{{ toggleGroup }}" aria-pressed="{{ groupPressed }}" title="On: each game's cars stay together, sorted within the game. Off: every game in one sorted list.">Group by game</button>
+          </sc-if>
+          <button type="button" class="btn btn--small" onClick="{{ toggleColumns }}" aria-expanded="{{ columnsExpanded }}">Columns</button>
+          <button type="button" class="btn btn--small" onClick="{{ clearFilters }}" disabled="{{ nothingToClear }}">Clear filters</button>
+        </div>
+
+        <sc-if value="{{ filtersOpen }}" hint-placeholder-val="{{ false }}">
+          <div class="panel" role="group" aria-label="Filters">
+            <div class="picks">
+              <sc-for list="{{ selectFilters }}" as="f" hint-placeholder-count="7">
+                <div class="pick">
+                  <span class="pick__label">{{ f.label }}</span>
+                  <sc-if value="{{ f.single }}" hint-placeholder-val="{{ true }}">
+                    <select class="field" value="{{ f.value }}" onChange="{{ f.onChange }}" aria-label="{{ f.label }}">
+                      <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
+                        <option value="{{ o.value }}">{{ o.label }}</option>
+                      </sc-for>
+                    </select>
+                  </sc-if>
+                  <!-- Multi-select: a checklist that stays open while values are ticked. -->
+                  <sc-if value="{{ f.multi }}" hint-placeholder-val="{{ false }}">
+                    <div class="fh6-multi">
+                      <button type="button" class="field multi" onClick="{{ f.toggle }}" aria-haspopup="listbox" aria-expanded="{{ f.expanded }}" aria-label="{{ f.aria }}">
+                        <span>{{ f.summary }}</span>
+                        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 2h10L5 9z"></path></svg>
+                      </button>
+                      <sc-if value="{{ f.open }}" hint-placeholder-val="{{ false }}">
+                        <div class="pop pop--list" role="listbox" aria-multiselectable="true" aria-label="{{ f.label }}">
+                          <sc-if value="{{ f.hasPicked }}" hint-placeholder-val="{{ false }}">
+                            <button type="button" class="pop__row" onClick="{{ f.clear }}">Clear selection</button>
+                          </sc-if>
+                          <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3">
+                            <button type="button" class="pop__row pop__row--tick" role="option" aria-selected="{{ o.selected }}" onClick="{{ o.toggle }}">
+                              <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.5l3 3 5-7"></path></svg>
+                              <span>{{ o.label }}</span>
+                            </button>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+            <div class="ranges">
+              <sc-for list="{{ sliderFilters }}" as="sl" hint-placeholder-count="6">
+                <div class="range">
+                  <div class="range__top"><span class="pick__label">{{ sl.label }}</span><span class="{{ sl.readoutClass }}">{{ sl.readout }}</span></div>
+                  <div class="range__rail">
+                    <div class="range__fill" style="{{ sl.fillStyle }}"></div>
+                    <input type="range" class="{{ sl.minClass }}" min="{{ sl.lo }}" max="{{ sl.hi }}" step="{{ sl.step }}" value="{{ sl.vMin }}" onChange="{{ sl.onMin }}" disabled="{{ sl.disabled }}" aria-label="{{ sl.minAria }}">
+                    <input type="range" class="fh6r" min="{{ sl.lo }}" max="{{ sl.hi }}" step="{{ sl.step }}" value="{{ sl.vMax }}" onChange="{{ sl.onMax }}" disabled="{{ sl.disabled }}" aria-label="{{ sl.maxAria }}">
+                  </div>
+                  <div class="range__boxes">
+                    <sc-for list="{{ sl.boxes }}" as="b" hint-placeholder-count="2">
+                      <div class="{{ b.cls }}">
+                        <input class="field" type="text" inputMode="numeric" value="{{ b.value }}" placeholder="{{ b.placeholder }}" onChange="{{ b.onChange }}" onFocus="{{ b.onFocus }}" onBlur="{{ b.onBlur }}" onKeyDown="{{ b.onKey }}" disabled="{{ b.disabled }}" aria-label="{{ b.aria }}">
+                        <sc-if value="{{ b.hasTip }}" hint-placeholder-val="{{ false }}"><div class="tip" role="alert">{{ b.tip }}</div></sc-if>
                       </div>
-                    </sc-if>
+                    </sc-for>
                   </div>
-                </sc-if>
-              </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ columnsOpen }}" hint-placeholder-val="{{ false }}">
+          <div class="panel columns" role="group" aria-label="Columns to show">
+            <sc-for list="{{ allColumns }}" as="c" hint-placeholder-count="14">
+              <button type="button" class="toggle" onClick="{{ c.toggle }}" aria-pressed="{{ c.pressed }}" disabled="{{ c.always }}">{{ c.label }}</button>
+            </sc-for>
+            <button type="button" class="link" onClick="{{ resetColumns }}">Reset columns</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ chipsVisible }}" hint-placeholder-val="{{ false }}">
+          <div class="chips" role="group" aria-label="Active filters">
+            <sc-for list="{{ activeChips }}" as="chip" hint-placeholder-count="2">
+              <button type="button" class="chip" onClick="{{ chip.clear }}" aria-label="{{ chip.aria }}"><span>{{ chip.label }}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"></path></svg></button>
             </sc-for>
           </div>
-          <div style="height:1px;background:var(--l1);margin:20px 0"></div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px 28px">
-            <sc-for list="{{ sliderFilters }}" as="sl" hint-placeholder-count="5">
-              <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
-                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
-                  <span style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">{{ sl.label }}</span>
-                  <span style="{{ sl.readoutStyle }}">{{ sl.readout }}</span>
-                </div>
-                <div style="position:relative;height:24px">
-                  <div style="position:absolute;top:11px;left:0;right:0;height:2px;background:var(--l3)"></div>
-                  <div style="{{ sl.fillStyle }}"></div>
-                  <input type="range" class="fh6r" min="{{ sl.lo }}" max="{{ sl.hi }}" step="{{ sl.step }}" value="{{ sl.vMin }}" onChange="{{ sl.onMin }}" disabled="{{ sl.disabled }}" aria-label="{{ sl.minAria }}" style="{{ sl.minStyle }}" />
-                  <input type="range" class="fh6r" min="{{ sl.lo }}" max="{{ sl.hi }}" step="{{ sl.step }}" value="{{ sl.vMax }}" onChange="{{ sl.onMax }}" disabled="{{ sl.disabled }}" aria-label="{{ sl.maxAria }}" style="{{ sl.maxStyle }}" />
-                </div>
-                <div style="display:flex;justify-content:space-between;gap:10px;margin-top:2px">
-                  <div style="{{ sl.minBox.wrapStyle }}">
-                    <input type="text" inputmode="numeric" value="{{ sl.minBox.value }}" placeholder="{{ sl.minBox.placeholder }}" onChange="{{ sl.minBox.onChange }}" onFocus="{{ sl.minBox.onFocus }}" onBlur="{{ sl.minBox.onBlur }}" onKeyDown="{{ sl.minBox.onKey }}" disabled="{{ sl.minBox.disabled }}" aria-label="{{ sl.minBox.aria }}" style="{{ sl.minBox.inputStyle }}" />
-                    <sc-if value="{{ sl.minBox.hasTip }}" hint-placeholder-val="{{ false }}">
-                      <div role="alert" style="{{ sl.minBox.tipStyle }}">{{ sl.minBox.tip }}</div>
-                    </sc-if>
-                  </div>
-                  <div style="{{ sl.maxBox.wrapStyle }}">
-                    <input type="text" inputmode="numeric" value="{{ sl.maxBox.value }}" placeholder="{{ sl.maxBox.placeholder }}" onChange="{{ sl.maxBox.onChange }}" onFocus="{{ sl.maxBox.onFocus }}" onBlur="{{ sl.maxBox.onBlur }}" onKeyDown="{{ sl.maxBox.onKey }}" disabled="{{ sl.maxBox.disabled }}" aria-label="{{ sl.maxBox.aria }}" style="{{ sl.maxBox.inputStyle }}" />
-                    <sc-if value="{{ sl.maxBox.hasTip }}" hint-placeholder-val="{{ false }}">
-                      <div role="alert" style="{{ sl.maxBox.tipStyle }}">{{ sl.maxBox.tip }}</div>
-                    </sc-if>
-                  </div>
-                </div>
-              </div>
-            </sc-for>
+        </sc-if>
+
+        <sc-if value="{{ hasPiNote }}" hint-placeholder-val="{{ false }}"><p class="note">{{ piNote }}</p></sc-if>
+
+        <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+          <div class="panel panel--wait" role="status">{{ loadingLabel }}</div>
+        </sc-if>
+
+        <sc-if value="{{ hasResults }}" hint-placeholder-val="{{ false }}">
+          <div class="scroll" tabIndex="0" role="region" aria-label="Cars table">
+            <table class="cars">
+              <caption class="visually-hidden">Forza Horizon cars, stock specifications</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="cars__tick">Compare</th>
+                  <sc-for list="{{ columns }}" as="col" hint-placeholder-count="10">
+                    <th scope="col" class="{{ col.cls }}" aria-sort="{{ col.ariaSort }}"><button type="button" onClick="{{ col.onSort }}">{{ col.label }}<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 2h10L5 9z"></path></svg></button></th>
+                  </sc-for>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{ rows }}" as="row" hint-placeholder-count="12">
+                  <!-- With several games selected and grouping on, each game's cars start with a header row. -->
+                  <sc-if value="{{ row.isGroup }}" hint-placeholder-val="{{ false }}">
+                    <tr class="cars__group"><th scope="colgroup" colSpan="{{ row.span }}"><span><b>{{ row.label }}</b> {{ row.count }}</span></th></tr>
+                  </sc-if>
+                  <sc-if value="{{ row.isCar }}" hint-placeholder-val="{{ true }}">
+                    <tr class="{{ row.cls }}" onClick="{{ row.open }}">
+                      <td class="cars__tick" onClick="{{ row.stop }}"><label><input type="checkbox" checked="{{ row.selected }}" onChange="{{ row.toggle }}" aria-label="{{ row.tickAria }}"></label></td>
+                      <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="10">
+                        <td class="{{ cell.cls }}">
+                          <sc-if value="{{ cell.isCar }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ row.openKey }}">{{ cell.text }}</button><sc-if value="{{ cell.tag }}" hint-placeholder-val="{{ false }}"><small class="tag">{{ cell.tag }}</small></sc-if></sc-if>
+                          <sc-if value="{{ cell.isPlain }}" hint-placeholder-val="{{ true }}">{{ cell.text }}</sc-if>
+                        </td>
+                      </sc-for>
+                    </tr>
+                  </sc-if>
+                </sc-for>
+              </tbody>
+            </table>
           </div>
-        </section>
-      </sc-if>
+          <div class="pager">
+            <p>{{ pageLabel }}</p>
+            <button type="button" class="btn btn--small" onClick="{{ prevPage }}" disabled="{{ noPrev }}">Previous</button>
+            <button type="button" class="btn btn--small" onClick="{{ nextPage }}" disabled="{{ noNext }}">Next</button>
+          </div>
+        </sc-if>
 
-      <sc-if value="{{ columnsOpen }}" hint-placeholder-val="{{ false }}">
-        <section style="display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;margin-bottom:14px;background:var(--input);border:1px solid var(--l2)">
-          <sc-for list="{{ allColumns }}" as="c" hint-placeholder-count="8">
-            <button onClick="{{ c.toggle }}" style="{{ c.style }}">{{ c.label }}</button>
-          </sc-for>
-        </section>
-      </sc-if>
+        <sc-if value="{{ isDisconnected }}" hint-placeholder-val="{{ false }}">
+          <div class="panel panel--say">
+            <h3>The cars could not be loaded</h3>
+            <p>The server turned the search down or did not answer, so nothing is shown. Your filters are still set.</p>
+            <div class="panel__acts"><button type="button" class="btn btn--small" onClick="{{ retry }}">Try again</button></div>
+          </div>
+        </sc-if>
 
-      <sc-if value="{{ chipsVisible }}" hint-placeholder-val="{{ false }}">
-        <section style="display:flex;flex-wrap:wrap;gap:6px;padding-bottom:14px">
-          <sc-for list="{{ activeChips }}" as="chip" hint-placeholder-count="2">
-            <button onClick="{{ chip.clear }}" style="animation:fh6in .22s ease both;display:flex;align-items:center;gap:8px;padding:5px 9px;background:rgba(232,98,42,0.12);border:1px solid rgba(232,98,42,0.4);color:var(--accentSoft);font-size:11px;cursor:pointer">{{ chip.label }} <span style="color:var(--accent)">×</span></button>
-          </sc-for>
-        </section>
-      </sc-if>
-
-      <section style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;padding-bottom:10px">
-        <div style="font-size:12px;color:var(--dim)">{{ resultSummary }}</div>
-        <div style="font-size:11px;color:var(--faint2)">*Stock values only</div>
-        <sc-if value="{{ hasPiNote }}" hint-placeholder-val="{{ false }}">
-          <div style="flex-basis:100%;font-size:12px;color:var(--warn)">{{ piNote }}</div>
+        <sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}">
+          <div class="panel panel--say">
+            <h3>{{ noResultsTitle }}</h3>
+            <p>{{ noResultsBody }}</p>
+            <p>Most restrictive constraint: {{ bottleneck }}</p>
+            <div class="panel__acts">
+              <sc-for list="{{ relaxOptions }}" as="r" hint-placeholder-count="3">
+                <button type="button" class="btn btn--small" onClick="{{ r.apply }}">{{ r.label }}</button>
+              </sc-for>
+            </div>
+          </div>
         </sc-if>
       </section>
 
-      <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
-        <div style="padding:40px;border:1px solid var(--l2);background:var(--panel);font-size:12px;color:var(--dim);animation:fh6pulse 1.4s ease-in-out infinite">{{ loadingLabel }}</div>
-      </sc-if>
-
-      <sc-if value="{{ hasResults }}" hint-placeholder-val="{{ false }}">
-        <div style="border:1px solid var(--l2);background:var(--panel);overflow-x:auto">
-          <table style="width:100%;min-width:900px;font-size:13px">
-            <caption style="text-align:left;padding:0;height:0;overflow:hidden;position:absolute;clip:rect(0 0 0 0)">Forza Horizon cars, stock specifications</caption>
-            <thead>
-              <tr style="background:var(--thead)">
-                <th scope="col" style="width:38px;padding:11px 12px;border-bottom:1px solid var(--l2)"><span style="font-size:10px;color:var(--dim2)">CMP</span></th>
-                <sc-for list="{{ columns }}" as="col" hint-placeholder-count="8">
-                  <th scope="col" onClick="{{ col.onSort }}" style="{{ col.style }}" style-hover="color:var(--ink)">{{ col.label }}{{ col.arrow }}</th>
-                </sc-for>
-              </tr>
-            </thead>
-            <tbody>
-              <sc-for list="{{ rows }}" as="row" hint-placeholder-count="8">
-                <!-- With several games selected and grouping on, each game's cars start with a header row. -->
-                <sc-if value="{{ row.isGroup }}" hint-placeholder-val="{{ false }}">
-                  <tr>
-                    <th scope="colgroup" colSpan="{{ row.span }}" style="{{ row.groupStyle }}"><span style="{{ row.dotStyle }}"></span>{{ row.label }}<span style="{{ row.countStyle }}">{{ row.count }}</span></th>
-                  </tr>
-                </sc-if>
-                <sc-if value="{{ row.isCar }}" hint-placeholder-val="{{ true }}">
-                  <tr onClick="{{ row.open }}" style="{{ row.style }}" style-hover="background:var(--hover)">
-                    <td style="{{ row.cellPad }}"><input type="checkbox" checked="{{ row.selected }}" onChange="{{ row.toggle }}" onClick="{{ row.stop }}" aria-label="Add to compare" style="cursor:pointer" /></td>
-                    <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="8">
-                      <td style="{{ cell.tdStyle }}"><span style="{{ cell.tagStyle }}">{{ cell.tag }}</span><span style="{{ cell.spanStyle }}">{{ cell.text }}</span></td>
+      <sc-if value="{{ hasSide }}" hint-placeholder-val="{{ false }}">
+        <section class="band" aria-label="Side by side">
+          <div class="container">
+            <div class="band__head">
+              <h2>{{ sideTitle }}</h2>
+              <div><p class="lead">{{ sideNote }}</p>
+                <sc-if value="{{ hasCompare }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ goCompare }}">Open the full comparison</button></sc-if>
+              </div>
+            </div>
+            <div class="scroll" tabIndex="0" role="region" aria-label="Cars side by side">
+              <div class="side">
+                <sc-for list="{{ sideCars }}" as="c" hint-placeholder-count="3">
+                  <article>
+                    <h3>{{ c.name }}</h3>
+                    <p>{{ c.sub }}</p>
+                    <sc-for list="{{ c.figures }}" as="fig" hint-placeholder-count="4">
+                      <div class="{{ fig.cls }}"><b>{{ fig.value }}</b><small>{{ fig.label }}</small></div>
                     </sc-for>
-                  </tr>
-                </sc-if>
-              </sc-for>
-            </tbody>
-          </table>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:16px 0">
-          <div style="font-size:11px;color:var(--dim2)">{{ pageLabel }}</div>
-          <div style="display:flex;gap:8px">
-            <button onClick="{{ prevPage }}" style="{{ prevStyle }}">Previous</button>
-            <button onClick="{{ nextPage }}" style="{{ nextStyle }}">Next</button>
+                  </article>
+                </sc-for>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
       </sc-if>
-
-      <sc-if value="{{ isDisconnected }}" hint-placeholder-val="{{ true }}">
-        <div style="padding:44px;border:1px dashed var(--l3);background:var(--panel)">
-          <h2 style="margin:0 0 8px;font-size:20px;font-weight:600">The API returned an error</h2>
-          <p style="margin:0;max-width:66ch;color:var(--muted);text-wrap:pretty">The request below was rejected by the backend. Nothing is displayed from a failed request.</p>
-        </div>
-      </sc-if>
-
-      <sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}">
-        <div style="padding:40px;border:1px solid var(--l2);background:var(--panel)">
-          <h2 style="margin:0 0 8px;font-size:20px;font-weight:600">{{ noResultsTitle }}</h2>
-          <p style="margin:0 0 6px;color:var(--muted);max-width:62ch">{{ noResultsBody }}</p>
-          <p style="margin:0 0 22px;font-size:12px;color:var(--accentSoft)">Most restrictive constraint: {{ bottleneck }}</p>
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <sc-for list="{{ relaxOptions }}" as="r" hint-placeholder-count="3">
-              <button onClick="{{ r.apply }}" style="padding:9px 13px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:12px;cursor:pointer" style-hover="border-color:var(--accent);color:var(--ink)">{{ r.label }}</button>
-            </sc-for>
-          </div>
-        </div>
-      </sc-if>
-      </div>
-      <p style="margin:40px 0 0;text-align:center;font-size:13px;color:var(--dim)">
-        Full car lists, one page per car:
-        <a href="/cars/fh6" style="color:var(--muted)">Forza Horizon 6</a> ·
-        <a href="/cars/fh5" style="color:var(--muted)">Forza Horizon 5</a> ·
-        <a href="/cars/fh4" style="color:var(--muted)">Forza Horizon 4</a>
-      </p>
     </main>
   </sc-if>
 
   <sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
-    <main class="fh6-page" style="max-width:1360px;margin:0 auto;padding:32px 20px 90px">
-      <button class="fh6-flat" onClick="{{ goExplorer }}" style="padding:0;background:transparent;border:0;color:var(--dim);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer" style-hover="color:var(--accent)">← Back to explorer</button>
-      <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:34px;margin-top:22px">
-        <div class="fh6-detail-cols" style="display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.6fr) minmax(210px,0.7fr);gap:34px;align-items:start">
-          <div>
-            <div style="aspect-ratio:16/10;border:1px solid var(--l2);background:repeating-linear-gradient(115deg,var(--ph1) 0 12px,var(--ph2) 12px 24px);display:flex;align-items:flex-end;padding:14px">
-              <span style="font-size:11px;color:var(--faint)">Car photo coming soon</span>
-            </div>
-            <div style="margin-top:16px;border:1px solid var(--l2);background:var(--panel);padding:16px">
-              <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--dim2);margin-bottom:12px">Provenance</div>
-              <sc-for list="{{ detailProvenance }}" as="p" hint-placeholder-count="3">
-                <div style="display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--l1);font-size:12px">
-                  <span style="color:var(--dim)">{{ p.label }}</span>
-                  <span style="{{ p.style }}">{{ p.value }}</span>
-                </div>
+    <main class="container page car" id="fh6-main">
+      <button type="button" class="link" onClick="{{ goExplorer }}">Back to the cars</button>
+      <h1>{{ detailName }}</h1>
+      <p class="lead">{{ detailSub }}</p>
+      <div class="car__acts">
+        <button type="button" class="btn btn--primary" onClick="{{ detailToggleCompare }}">{{ detailCompareLabel }}</button>
+        <button type="button" class="btn" onClick="{{ detailFindSimilar }}" title="{{ detailSimilarText }}">Find similar with Car Finder</button>
+        <a class="link" href="{{ detailPageUrl }}">Car page and share link</a>
+      </div>
+      <sc-if value="{{ hasAlsoIn }}" hint-placeholder-val="{{ false }}">
+        <p class="car__also"><span>Also in</span>
+          <sc-for list="{{ detailAlsoIn }}" as="o" hint-placeholder-count="2">
+            <button type="button" class="link" onClick="{{ o.open }}" title="{{ o.title }}">{{ o.label }}</button>
+          </sc-for>
+        </p>
+      </sc-if>
+      <dl class="car__big">
+        <sc-for list="{{ detailHeadline }}" as="h" hint-placeholder-count="5">
+          <div><dt>{{ h.label }}</dt><dd class="{{ h.cls }}">{{ h.value }}</dd></div>
+        </sc-for>
+      </dl>
+      <div class="car__cols">
+        <div>
+          <section>
+            <div class="car__t"><h2>Stock specifications</h2><p>Upgrades excluded</p></div>
+            <dl class="facts facts--two">
+              <sc-for list="{{ detailSpecs }}" as="s" hint-placeholder-count="11">
+                <div><dt>{{ s.label }}</dt><dd class="{{ s.cls }}">{{ s.value }}</dd></div>
               </sc-for>
-            </div>
-          </div>
-          <div>
-            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-              <span style="{{ detailGameStyle }}" title="{{ detailGameName }}">{{ detailGame }}</span>
-              <span style="font-size:12px;color:var(--dim)">{{ detailYear }}</span>
-              <span style="{{ detailClassStyle }}">{{ detailClassLabel }}</span>
-              <span style="padding:3px 8px;background:var(--badge);border:1px solid var(--l3);font-size:11px;color:var(--soft)">{{ detailDrivetrain }}</span>
-            </div>
-            <h1 style="margin:10px 0 0;font-size:clamp(28px,3.6vw,46px);line-height:1.02;font-weight:700;letter-spacing:-0.02em">{{ detailName }}</h1>
-            <a href="{{ detailPageUrl }}" style="display:inline-block;margin-top:8px;font-size:12px;color:var(--dim);text-decoration:none" style-hover="color:var(--accent)">Car page and share link ↗</a>
-            <sc-if value="{{ hasAlsoIn }}" hint-placeholder-val="{{ false }}">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px">
-                <span style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">Also in</span>
-                <sc-for list="{{ detailAlsoIn }}" as="o" hint-placeholder-count="2">
-                  <button class="fh6-flat" onClick="{{ o.open }}" title="{{ o.title }}" style="{{ o.style }}" style-hover="color:var(--ink)">{{ o.label }}</button>
-                </sc-for>
-              </div>
-            </sc-if>
-            <div style="display:flex;flex-wrap:wrap;gap:28px;margin:26px 0 30px;padding:20px;border:1px solid var(--l2);background:var(--panel)">
-              <sc-for list="{{ detailHeadline }}" as="h" hint-placeholder-count="3">
-                <div>
-                  <div style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2)">{{ h.label }}</div>
-                  <div style="{{ h.style }}">{{ h.value }}</div>
-                </div>
-              </sc-for>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-              <span style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Stock specifications</span>
-              <span style="flex:1;height:1px;background:var(--l2)"></span>
-              <span style="font-size:10px;color:var(--faint)">upgrades excluded</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 24px">
-              <sc-for list="{{ detailSpecs }}" as="s" hint-placeholder-count="12">
-                <div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--l1)">
-                  <span style="color:var(--dim);font-size:13px">{{ s.label }}</span>
-                  <span style="{{ s.style }}">{{ s.value }}</span>
-                </div>
-              </sc-for>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;margin:30px 0 14px">
-              <span style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Upgrade options</span>
-              <span style="flex:1;height:1px;background:var(--l2)"></span>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px">
+            </dl>
+          </section>
+          <section>
+            <h2>Upgrade options</h2>
+            <div class="ups">
               <sc-for list="{{ upgradeButtons }}" as="u" hint-placeholder-count="4">
                 <sc-if value="{{ u.isButton }}" hint-placeholder-val="{{ true }}">
-                  <button onClick="{{ u.toggle }}" aria-pressed="{{ u.pressed }}" style="{{ u.style }}" style-hover="border-color:var(--accent)">{{ u.label }}</button>
+                  <button type="button" class="toggle" onClick="{{ u.toggle }}" aria-pressed="{{ u.pressed }}">{{ u.label }}</button>
                 </sc-if>
-                <sc-if value="{{ u.isStatic }}" hint-placeholder-val="{{ false }}">
-                  <span style="{{ u.style }}">{{ u.label }}</span>
-                </sc-if>
+                <sc-if value="{{ u.isStatic }}" hint-placeholder-val="{{ false }}"><span class="{{ u.cls }}">{{ u.label }}</span></sc-if>
               </sc-for>
             </div>
             <sc-if value="{{ hasUpgradePanel }}" hint-placeholder-val="{{ false }}">
-              <div style="margin-top:12px;padding:16px 18px;border:1px solid var(--l2);background:var(--panel)">
-                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:baseline">
-                  <span style="font-size:15px;font-weight:600;color:var(--ink)">{{ upgradeTitle }}</span>
-                  <span style="font-size:10px;color:var(--faint)">{{ upgradeWhere }}</span>
-                </div>
+              <div class="panel up">
+                <h3>{{ upgradeTitle }}</h3>
+                <p>{{ upgradeWhere }}</p>
                 <sc-if value="{{ hasEngineCards }}" hint-placeholder-val="{{ false }}">
-                  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:12px">
+                  <ul class="engines">
                     <sc-for list="{{ engineCards }}" as="en" hint-placeholder-count="3">
-                      <div style="padding:10px 12px;background:var(--badge);border:1px solid var(--l3)">
-                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-                          <span style="font-size:13px;font-weight:600;color:var(--ink)">{{ en.title }}</span>
-                          <sc-if value="{{ en.isStock }}" hint-placeholder-val="{{ false }}">
-                            <span style="font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent)">Stock</span>
-                          </sc-if>
-                        </div>
-                        <sc-if value="{{ en.hasSpec }}" hint-placeholder-val="{{ true }}">
-                          <div style="margin-top:4px;font-size:11px;color:var(--soft)">{{ en.spec }}</div>
-                        </sc-if>
-                        <sc-if value="{{ en.hasExtra }}" hint-placeholder-val="{{ false }}">
-                          <div style="margin-top:4px;font-size:11px;color:var(--dim)">{{ en.extra }}</div>
-                        </sc-if>
-                      </div>
+                      <li>
+                        <b>{{ en.title }}</b><sc-if value="{{ en.isStock }}" hint-placeholder-val="{{ false }}"><small class="tag">Stock</small></sc-if>
+                        <sc-if value="{{ en.hasSpec }}" hint-placeholder-val="{{ true }}"><p>{{ en.spec }}</p></sc-if>
+                        <sc-if value="{{ en.hasExtra }}" hint-placeholder-val="{{ false }}"><p>{{ en.extra }}</p></sc-if>
+                      </li>
                     </sc-for>
-                  </div>
+                  </ul>
                 </sc-if>
                 <sc-if value="{{ hasUpgradeItems }}" hint-placeholder-val="{{ true }}">
-                  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
-                    <sc-for list="{{ upgradeItems }}" as="it" hint-placeholder-count="3">
-                      <span style="padding:5px 10px;background:var(--badge);border:1px solid var(--l3);font-size:12px;color:var(--soft)">{{ it.text }}</span>
-                    </sc-for>
-                  </div>
+                  <ul class="engines"><sc-for list="{{ upgradeItems }}" as="it" hint-placeholder-count="3"><li>{{ it.text }}</li></sc-for></ul>
                 </sc-if>
-                <sc-if value="{{ hasUpgradeEmpty }}" hint-placeholder-val="{{ false }}">
-                  <p style="margin:10px 0 0;font-size:12px;color:var(--muted)">{{ upgradeEmpty }}</p>
-                </sc-if>
-                <sc-if value="{{ hasUpgradeNote }}" hint-placeholder-val="{{ false }}">
-                  <p style="margin:10px 0 0;font-size:11px;color:var(--dim)">{{ upgradeNote }}</p>
-                </sc-if>
+                <sc-if value="{{ hasUpgradeEmpty }}" hint-placeholder-val="{{ false }}"><p>{{ upgradeEmpty }}</p></sc-if>
+                <sc-if value="{{ hasUpgradeNote }}" hint-placeholder-val="{{ false }}"><p>{{ upgradeNote }}</p></sc-if>
               </div>
             </sc-if>
-            <div style="display:flex;gap:10px;margin-top:28px">
-              <button onClick="{{ detailToggleCompare }}" style="padding:11px 16px;background:var(--accent);border:0;color:var(--onAccent);font-size:13px;font-weight:600;cursor:pointer" style-hover="background:var(--accentHi)">{{ detailCompareLabel }}</button>
-              <button onClick="{{ detailFindSimilar }}" title="{{ detailSimilarText }}" style="padding:11px 16px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:13px;cursor:pointer" style-hover="border-color:var(--l4)">Find similar with Car Finder</button>
-            </div>
-          </div>
-          <div style="border:1px solid var(--l2);background:var(--panel);padding:16px">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px">
-              <span style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent)">Performance</span>
-              <span style="font-size:10px;color:var(--faint)">stock · out of 10</span>
-            </div>
-            <sc-for list="{{ detailStats }}" as="st" hint-placeholder-count="6">
-              <div style="padding:9px 0;border-top:1px solid var(--l1)">
-                <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline">
-                  <span style="color:var(--dim);font-size:13px">{{ st.label }}</span>
-                  <span style="{{ st.valueStyle }}">{{ st.value }}</span>
-                </div>
-                <div style="margin-top:6px;height:4px;background:var(--l2)"><div style="{{ st.barStyle }}"></div></div>
-              </div>
-            </sc-for>
-          </div>
+          </section>
         </div>
+        <aside>
+          <div class="photo">Car photo coming soon</div>
+          <section>
+            <div class="car__t"><h2>Performance</h2><p>Stock, out of 10</p></div>
+            <dl class="stats">
+              <sc-for list="{{ detailStats }}" as="st" hint-placeholder-count="6">
+                <div><dt>{{ st.label }}</dt><dd>{{ st.value }}</dd><span class="stats__rail"><span style="{{ st.barStyle }}"></span></span></div>
+              </sc-for>
+            </dl>
+          </section>
+          <section>
+            <h2>Provenance</h2>
+            <dl class="facts">
+              <sc-for list="{{ detailProvenance }}" as="p" hint-placeholder-count="4">
+                <div><dt>{{ p.label }}</dt><dd>{{ p.value }}</dd></div>
+              </sc-for>
+            </dl>
+          </section>
+        </aside>
       </div>
     </main>
   </sc-if>
 
   <sc-if value="{{ isCompare }}" hint-placeholder-val="{{ false }}">
-    <main class="fh6-page" style="max-width:1560px;margin:0 auto;padding:40px 20px 90px">
-      <h1 style="margin:0 0 26px;font-size:clamp(26px,3vw,38px);font-weight:700;letter-spacing:-0.02em">Compare</h1>
+    <main class="container page" id="fh6-main">
+      <button type="button" class="link" onClick="{{ compareBack }}">{{ compareBackLabel }}</button>
+      <h1>Compare</h1>
       <sc-if value="{{ hasCompare }}" hint-placeholder-val="{{ false }}">
-        <div style="overflow-x:auto;border:1px solid var(--l2);background:var(--panel)">
-          <table style="width:100%;min-width:760px;font-size:13px">
+        <div class="scroll" tabIndex="0" role="region" aria-label="Comparison table">
+          <table class="cmp">
             <thead>
-              <tr style="background:var(--thead)">
-                <th scope="col" style="text-align:left;padding:14px;border-bottom:1px solid var(--l2);font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2);position:sticky;left:0;background:var(--thead)">Attribute</th>
+              <tr>
+                <th scope="col">Attribute</th>
                 <sc-for list="{{ compareCars }}" as="c" hint-placeholder-count="3">
-                  <th scope="col" style="text-align:left;padding:14px;border-bottom:1px solid var(--l2);border-left:1px solid var(--l1);vertical-align:top">
-                    <span style="{{ c.tagStyle }}">{{ c.tag }}</span>
-                    <div style="font-size:14px;font-weight:600;line-height:1.2">{{ c.name }}</div>
-                    <div style="font-size:11px;color:var(--dim);margin-top:4px">{{ c.sub }}</div>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
-                      <button onClick="{{ c.remove }}" style="padding:3px 7px;background:transparent;border:1px solid var(--l3);color:var(--dim);font-size:10px;cursor:pointer" style-hover="color:var(--ink);border-color:var(--accent)">Remove</button>
+                  <th scope="col">
+                    <h2><button type="button" onClick="{{ c.open }}">{{ c.name }}</button></h2>
+                    <p>{{ c.sub }}</p>
+                    <div class="cmp__acts">
+                      <button type="button" class="link" onClick="{{ c.remove }}" aria-label="{{ c.removeAria }}">Remove</button>
                       <sc-for list="{{ c.others }}" as="o" hint-placeholder-count="0">
-                        <button onClick="{{ o.add }}" title="{{ o.title }}" style="{{ o.style }}" style-hover="color:var(--ink)">{{ o.label }}</button>
+                        <button type="button" class="link" onClick="{{ o.add }}" title="{{ o.title }}">{{ o.label }}</button>
                       </sc-for>
                     </div>
                   </th>
@@ -771,11 +630,11 @@
               </tr>
             </thead>
             <tbody>
-              <sc-for list="{{ compareRows }}" as="row" hint-placeholder-count="10">
-                <tr style="{{ row.style }}">
-                  <th scope="row" style="{{ row.labelStyle }}">{{ row.label }}</th>
+              <sc-for list="{{ compareRows }}" as="row" hint-placeholder-count="12">
+                <tr>
+                  <th scope="row" class="{{ row.cls }}">{{ row.label }}</th>
                   <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="3">
-                    <td style="{{ cell.tdStyle }}"><span style="{{ cell.spanStyle }}">{{ cell.text }}</span><span style="{{ cell.markStyle }}">{{ cell.mark }}</span></td>
+                    <td class="{{ cell.cls }}"><span>{{ cell.text }}</span><sc-if value="{{ cell.mark }}" hint-placeholder-val="{{ false }}"><small>{{ cell.mark }}</small></sc-if></td>
                   </sc-for>
                 </tr>
               </sc-for>
@@ -784,111 +643,83 @@
         </div>
       </sc-if>
       <sc-if value="{{ noCompare }}" hint-placeholder-val="{{ true }}">
-        <div style="padding:40px;border:1px dashed var(--l3);background:var(--panel)">
-          <p style="margin:0 0 18px;color:var(--muted)">No cars selected. Tick the compare box on any row in the explorer, or add a car from its detail page.</p>
-          <button onClick="{{ goExplorer }}" style="padding:10px 15px;background:var(--accent);border:0;color:var(--onAccent);font-size:13px;font-weight:600;cursor:pointer" style-hover="background:var(--accentHi)">Open explorer</button>
+        <div class="panel panel--say">
+          <p class="lead">No cars selected. Tick the compare box on any row in the table, or add a car from its detail page. Up to four fit side by side.</p>
+          <div class="panel__acts"><button type="button" class="btn btn--primary" onClick="{{ goCars }}">Pick some cars</button></div>
         </div>
       </sc-if>
     </main>
   </sc-if>
 
   <sc-if value="{{ isChat }}" hint-placeholder-val="{{ false }}">
-    <main class="fh6-page" style="max-width:1180px;margin:0 auto;padding:40px 20px 120px">
+    <main class="container page chat" id="fh6-main">
       <sc-if value="{{ hasSimilarBack }}" hint-placeholder-val="{{ false }}">
-        <button class="fh6-flat" onClick="{{ backToSimilar }}" style="display:block;margin:0 0 22px;padding:0;background:transparent;border:0;color:var(--dim);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer" style-hover="color:var(--accent)">{{ similarBackLabel }}</button>
+        <button type="button" class="link" onClick="{{ backToSimilar }}">{{ similarBackLabel }}</button>
       </sc-if>
-      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;justify-content:space-between">
-        <div>
-          <h1 style="margin:0;font-size:clamp(26px,3vw,38px);font-weight:700;letter-spacing:-0.02em">Car Finder</h1>
-          <p style="margin:8px 0 0;color:var(--muted);max-width:64ch">So, what type of car are you looking for?</p>
-        </div>
-        <button onClick="{{ clearChat }}" style="padding:8px 12px;background:transparent;border:1px solid var(--l3);color:var(--dim);font-size:12px;cursor:pointer" style-hover="color:var(--ink)">Clear session</button>
+      <div class="chat__head">
+        <div><h1>Car Finder</h1><p class="lead">So, what type of car are you looking for?</p></div>
+        <button type="button" class="btn btn--small" onClick="{{ clearChat }}">Clear session</button>
       </div>
-
-      <div style="display:flex;flex-direction:column;gap:22px;margin:30px 0">
-        <sc-for list="{{ messages }}" as="msg" hint-placeholder-count="2">
-          <div style="{{ msg.wrapStyle }}">
+      <div class="chat__log" role="log" aria-label="Your requests and the cars found">
+        <sc-for list="{{ messages }}" as="msg" hint-placeholder-count="0">
+          <div>
             <sc-if value="{{ msg.isUser }}" hint-placeholder-val="{{ false }}">
-              <div style="display:flex;gap:12px;align-items:flex-start">
-                <span style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--dim2);padding-top:3px">You</span>
-                <span style="font-size:15px;color:var(--text)">{{ msg.text }}</span>
-              </div>
+              <p class="chat__you"><span class="visually-hidden">You asked: </span>{{ msg.text }}</p>
             </sc-if>
             <sc-if value="{{ msg.isResult }}" hint-placeholder-val="{{ false }}">
-              <div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;padding:18px;border:1px solid var(--l2);background:var(--panel)">
+              <div class="chat__reply">
+                <div class="panel chat__req">
                   <div>
-                    <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent);margin-bottom:10px">Your request</div>
-                    <sc-for list="{{ msg.filters }}" as="f" hint-placeholder-count="3">
-                      <div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--l1);font-size:13px">
-                        <span style="color:var(--dim)">{{ f.label }}</span>
-                        <span style="color:var(--text)">{{ f.value }}</span>
-                      </div>
-                    </sc-for>
-                    <sc-for list="{{ msg.notes }}" as="n" hint-placeholder-count="0">
-                      <div style="margin-top:8px;font-size:12px;color:var(--accentSoft)">{{ n.text }}</div>
-                    </sc-for>
+                    <h2>Your request</h2>
+                    <dl class="facts">
+                      <sc-for list="{{ msg.filters }}" as="f" hint-placeholder-count="3">
+                        <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
+                      </sc-for>
+                    </dl>
+                    <sc-for list="{{ msg.notes }}" as="n" hint-placeholder-count="0"><p>{{ n.text }}</p></sc-for>
                   </div>
-                  <div>
-                    <button onClick="{{ msg.editFilters }}" style="padding:6px 10px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:12px;cursor:pointer" style-hover="border-color:var(--accent)">Explorer</button>
-                  </div>
+                  <button type="button" class="btn btn--small" onClick="{{ msg.editFilters }}">Open in the table</button>
                 </div>
-
                 <sc-if value="{{ msg.isRunning }}" hint-placeholder-val="{{ false }}">
-                  <div style="margin-top:14px;padding:16px;border:1px solid var(--l2);background:var(--input);font-size:12px;color:var(--dim);animation:fh6pulse 1.4s ease-in-out infinite">{{ msg.runningLabel }}</div>
+                  <div class="panel panel--wait" role="status">{{ msg.runningLabel }}</div>
                 </sc-if>
-
                 <sc-if value="{{ msg.isFailed }}" hint-placeholder-val="{{ false }}">
-                  <div style="margin-top:14px;padding:20px;border:1px solid var(--l3);background:var(--panel)">
-                    <div style="font-size:15px;font-weight:600;margin-bottom:6px">The request failed</div>
-                    <div style="font-size:12px;color:var(--muted);white-space:pre-wrap">{{ msg.failDetail }}</div>
-                  </div>
+                  <div class="panel panel--say"><h3>The request failed</h3><p class="pre">{{ msg.failDetail }}</p></div>
                 </sc-if>
-
                 <sc-if value="{{ msg.hasMatches }}" hint-placeholder-val="{{ false }}">
-                  <div style="margin-top:14px">
-                    <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px">
-                      <span style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--soft)">Matches</span>
-                      <span style="font-size:11px;color:var(--dim2)">{{ msg.matchCount }}</span>
-                    </div>
-                    <div style="overflow-x:auto;border:1px solid var(--l2);background:var(--panel)">
-                      <table style="width:100%;min-width:820px;font-size:13px">
-                        <thead>
-                          <tr style="background:var(--thead)">
-                            <sc-for list="{{ chatColumns }}" as="col" hint-placeholder-count="8">
-                              <th scope="col" style="{{ col.style }}">{{ col.label }}</th>
-                            </sc-for>
-                          </tr>
-                        </thead>
+                  <div class="chat__hits">
+                    <h3>{{ msg.matchCount }}</h3>
+                    <div class="scroll" tabIndex="0" role="region" aria-label="Matching cars">
+                      <table class="cars cars--chat">
+                        <thead><tr><sc-for list="{{ chatColumns }}" as="col" hint-placeholder-count="9"><th scope="col" class="{{ col.cls }}">{{ col.label }}</th></sc-for></tr></thead>
                         <tbody>
                           <sc-for list="{{ msg.matches }}" as="row" hint-placeholder-count="3">
-                            <tr onClick="{{ row.open }}" style="cursor:pointer;border-top:1px solid var(--l1)" style-hover="background:var(--hover)">
-                              <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="8">
-                                <td style="{{ cell.tdStyle }}"><span style="{{ cell.tagStyle }}">{{ cell.tag }}</span><span style="{{ cell.spanStyle }}">{{ cell.text }}</span></td>
+                            <tr class="row" onClick="{{ row.open }}">
+                              <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="9">
+                                <td class="{{ cell.cls }}">
+                                  <sc-if value="{{ cell.isCar }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ row.openKey }}">{{ cell.text }}</button><sc-if value="{{ cell.tag }}" hint-placeholder-val="{{ false }}"><small class="tag">{{ cell.tag }}</small></sc-if></sc-if>
+                                  <sc-if value="{{ cell.isPlain }}" hint-placeholder-val="{{ true }}">{{ cell.text }}</sc-if>
+                                </td>
                               </sc-for>
                             </tr>
                           </sc-for>
                         </tbody>
                       </table>
                     </div>
-                    <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px">
+                    <dl class="facts">
                       <sc-for list="{{ msg.reasons }}" as="r" hint-placeholder-count="3">
-                        <div style="display:flex;gap:10px;font-size:12px;color:var(--dim)">
-                          <span style="color:var(--soft);min-width:180px">{{ r.car }}</span>
-                          <span>{{ r.why }}</span>
-                        </div>
+                        <div><dt>{{ r.car }}</dt><dd>{{ r.why }}</dd></div>
                       </sc-for>
-                    </div>
+                    </dl>
                   </div>
                 </sc-if>
-
                 <sc-if value="{{ msg.isEmpty }}" hint-placeholder-val="{{ false }}">
-                  <div style="margin-top:14px;padding:22px;border:1px solid rgba(232,98,42,0.3);background:var(--badge)">
-                    <div style="font-size:15px;font-weight:600;margin-bottom:6px">{{ msg.emptyTitle }}</div>
-                    <div style="font-size:12px;color:var(--accentSoft);margin-bottom:16px">Most restrictive constraint: {{ msg.bottleneck }}</div>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <div class="panel panel--say">
+                    <h3>{{ msg.emptyTitle }}</h3>
+                    <p>Most restrictive constraint: {{ msg.bottleneck }}</p>
+                    <div class="panel__acts">
                       <sc-for list="{{ msg.relax }}" as="r" hint-placeholder-count="3">
-                        <button onClick="{{ r.apply }}" style="padding:8px 12px;background:transparent;border:1px solid var(--l3);color:var(--text);font-size:12px;cursor:pointer" style-hover="border-color:var(--accent)">{{ r.label }}</button>
+                        <button type="button" class="btn btn--small" onClick="{{ r.apply }}">{{ r.label }}</button>
                       </sc-for>
                     </div>
                   </div>
@@ -898,76 +729,87 @@
           </div>
         </sc-for>
       </div>
-
-      <div class="fh6-joined" style="position:sticky;bottom:24px;display:flex;border:1px solid var(--l3);background:var(--input)">
-        <input value="{{ chatDraft }}" onChange="{{ onChatInput }}" onKeyDown="{{ onChatKey }}" placeholder="I need something from 2000+, AWD stock, under 90k CR, and around 450 HP." style="flex:1;min-width:0;padding:16px 18px;background:transparent;border:0;color:var(--text);font-size:15px;outline:none" />
-        <button class="fh6-flat" onClick="{{ sendChat }}" style="padding:0 24px;background:var(--accent);border:0;color:var(--onAccent);font-size:13px;font-weight:600;cursor:pointer" style-hover="background:var(--accentHi)">Send</button>
+      <div class="chat__ask">
+        <input class="field" type="text" value="{{ chatDraft }}" onChange="{{ onChatInput }}" onKeyDown="{{ onChatKey }}" aria-label="Describe the car you want" autoComplete="off" placeholder="I need something from 2000+, AWD stock, under 90k CR, and around 450 HP.">
+        <button type="button" class="btn btn--primary" onClick="{{ sendChat }}">Send</button>
       </div>
     </main>
   </sc-if>
 
   <sc-if value="{{ isAbout }}" hint-placeholder-val="{{ false }}">
-    <main class="fh6-about fh6-page" style="max-width:900px;margin:0 auto;padding:48px 20px 100px">
-      <h1 style="margin:0;font-size:clamp(26px,3vw,38px);font-weight:700;letter-spacing:-0.02em">About ForzaHelper</h1>
-      <p style="margin:14px 0 0;color:var(--muted);text-wrap:pretty">Hi! I'm Sandeep, but you may know me as waz. I'm a big motorsports fan, and I've been into Forza for a long time.</p>
-      <p style="margin:12px 0 0;color:var(--muted);text-wrap:pretty">I built Forza Helper because I needed it myself. I take part in the community games on AR12's Discord server, where we do all sorts of fun challenges. I know a decent bit about cars, but I couldn't tell you whether a certain 90s Honda shitbox makes over 100 horsepower. The in-game filters work, but they're pretty basic, and scrolling through them takes forever.</p>
-      <p style="margin:12px 0 0;color:var(--muted);text-wrap:pretty">So the next time Beaker posts a Touge challenge that calls for a lightweight, realistic Japanese car under 35K credits, I can just type that into the Car Finder and get a list of options. It covers Forza Horizon 4, 5 and 6, so it works for whichever game the challenge is in.</p>
-      <p style="margin:12px 0 30px;color:var(--muted);text-wrap:pretty">I hope you find it useful! The tiles below have more information about the data.</p>
-      <div class="fh6-stagger" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-        <sc-for list="{{ trustLevels }}" as="t" hint-placeholder-count="3">
-          <div style="padding:20px;background:var(--panel);border:1px solid var(--l2)">
-            <span style="{{ t.badgeStyle }}">{{ t.badge }}</span>
-            <p style="margin:12px 0 0;font-size:13px;color:var(--muted)">{{ t.text }}</p>
-          </div>
+    <main class="container page about" id="fh6-main">
+      <h1>About ForzaHelper</h1>
+      <div class="about__intro">
+        <p class="lead">Hi! I'm Sandeep, but you may know me as waz. I'm a big motorsports fan, and I've been into Forza for a long time.</p>
+        <p>I built Forza Helper because I needed it myself. I take part in the community games on AR12's Discord server, where we do all sorts of fun challenges. I know a decent bit about cars, but I couldn't tell you whether a certain 90s Honda shitbox makes over 100 horsepower. The in-game filters work, but they're pretty basic, and scrolling through them takes forever.</p>
+        <p>So the next time Beaker posts a Touge challenge that calls for a lightweight, realistic Japanese car under 35K credits, I can just type that into the Car Finder and get a list of options. It covers Forza Horizon 4, 5 and 6, so it works for whichever game the challenge is in.</p>
+        <p>I hope you find it useful! The tiles below have more information about the data.</p>
+      </div>
+      <div class="about__tiles">
+        <sc-for list="{{ trustLevels }}" as="t" hint-placeholder-count="4">
+          <div><h3>{{ t.badge }}</h3><p>{{ t.text }}</p></div>
         </sc-for>
       </div>
-      <h2 style="margin:38px 0 12px;font-size:18px;font-weight:600">Where the data comes from</h2>
-      <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">{{ dataSourceText }}</p>
-      <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">There's no public official API for the car lists, so I used ManteoMax's Forza Spreadsheets, which the community copies over from the games. I loaded in each game's sheet, cleaned up the spelling and naming, and gave all three the same field names. That way, search works the same whichever games you pick.</p>
-      <p style="margin:0 0 10px;color:var(--muted);font-size:13px;text-wrap:pretty">You'll find in-game performance stats and upgrade options for all three games. FH6 also lists every engine swap by name, while FH5 and FH4 only tell you whether a swap is available.</p>
-      <div style="display:flex;flex-direction:column;gap:6px;margin:0 0 12px;font-size:12px;color:var(--soft)">
-        <sc-for list="{{ dbFacts }}" as="d" hint-placeholder-count="3">
-          <div style="display:flex;gap:12px"><span style="color:var(--dim2);min-width:150px">{{ d.label }}</span><span>{{ d.value }}</span></div>
-        </sc-for>
-      </div>
-
-      <h2 style="margin:38px 0 12px;font-size:18px;font-weight:600">Sources</h2>
-      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
-        <a href="/cars">Full car lists for FH6, FH5 and FH4, one page per car</a>
-        <a href="https://www.manteomax.com/" target="_blank" rel="noreferrer">ManteoMax's Forza Spreadsheets — the car data for FH6, FH5 and FH4</a>
-        <a href="https://forza.net/fh6cars" target="_blank" rel="noreferrer">Official Forza Horizon 6 car list — forza.net/fh6cars</a>
-        <a href="https://forza.net/fh5cars" target="_blank" rel="noreferrer">Official Forza Horizon 5 car list — forza.net/fh5cars</a>
-        <a href="https://forza.net/forzahorizon6" target="_blank" rel="noreferrer">Forza Horizon 6 main page</a>
-        <a href="https://forza.net/forzahorizon5" target="_blank" rel="noreferrer">Forza Horizon 5 main page</a>
-        <a href="https://forza.net/news/forza-horizon-6-coming-may-2026" target="_blank" rel="noreferrer">Launch and features announcement (FH6)</a>
-        <a href="https://forza.net/news/forza-horizon-6-car-culture" target="_blank" rel="noreferrer">Car culture and customization (FH6)</a>
-      </div>
-      <h2 style="margin:38px 0 12px;font-size:18px;font-weight:600">Units</h2>
-      <p style="margin:0 0 10px;color:var(--muted);font-size:13px">The spreadsheets record torque in lb-ft and weight in lb, so the metric figures (Nm and kg) are worked out from those. Most are calculated in the database, and a few, like power-to-weight and the filter ranges, in your browser. The unit switch in the header picks which units you see for torque, weight and power-to-weight. That applies to the table, filters, sliders and sorting, plus "Find similar" in the Car Finder.</p>
-      <p style="margin:0;color:var(--muted);font-size:13px">Power is always in hp and value is always in credits, so those stay the same. If you've set a weight or torque range, it resets when you switch, because those numbers were in the other unit.</p>
-      <h2 style="margin:38px 0 12px;font-size:18px;font-weight:600">Contact</h2>
-      <div class="fh6-stagger fh6-contact" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
-        <a href="https://github.com/SandeepKr24/ForzaHelper/issues" target="_blank" rel="noreferrer" style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:10px;background:var(--panel);border:1px solid var(--l2);color:var(--text);text-decoration:none;transition:border-color .16s ease,transform .16s ease" style-hover="border-color:var(--accent);transform:translateY(-2px)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>
-          <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)">GitHub</span>
-          <span style="font-size:13px;overflow-wrap:anywhere">github.com/SandeepKr24/ForzaHelper/issues</span>
-        </a>
-        <a href="https://www.linkedin.com/in/sandeep-24-au/" target="_blank" rel="noreferrer" style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:10px;background:var(--panel);border:1px solid var(--l2);color:var(--text);text-decoration:none;transition:border-color .16s ease,transform .16s ease" style-hover="border-color:var(--accent);transform:translateY(-2px)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10.5V17M8 7.2v.1M12 17v-6.5M12 13.2c0-1.6 1.1-2.7 2.5-2.7s2.5 1 2.5 2.7V17"/></svg>
-          <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)">LinkedIn</span>
-          <span style="font-size:13px;overflow-wrap:anywhere">linkedin.com/in/sandeep-24-au</span>
-        </a>
-        <a href="https://sandeepkumar24.vercel.app/" target="_blank" rel="noreferrer" style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:10px;background:var(--panel);border:1px solid var(--l2);color:var(--text);text-decoration:none;transition:border-color .16s ease,transform .16s ease" style-hover="border-color:var(--accent);transform:translateY(-2px)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
-          <span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--dim)">Portfolio</span>
-          <span style="font-size:13px;overflow-wrap:anywhere">sandeepkumar24.vercel.app</span>
-        </a>
-      </div>
+      <section>
+        <h2>Where the data comes from</h2>
+        <div>
+          <p>{{ dataSourceText }}</p>
+          <p>There's no public official API for the car lists, so I used ManteoMax's Forza Spreadsheets, which the community copies over from the games. I loaded in each game's sheet, cleaned up the spelling and naming, and gave all three the same field names. That way, search works the same whichever games you pick.</p>
+          <p>You'll find in-game performance stats and upgrade options for all three games. FH6 also lists every engine swap by name, while FH5 and FH4 only tell you whether a swap is available.</p>
+          <dl class="facts">
+            <sc-for list="{{ dbFacts }}" as="d" hint-placeholder-count="6">
+              <div><dt>{{ d.label }}</dt><dd>{{ d.value }}</dd></div>
+            </sc-for>
+          </dl>
+        </div>
+      </section>
+      <section>
+        <h2>Sources</h2>
+        <ul class="about__links">
+          <li><a href="/cars">Full car lists for FH6, FH5 and FH4, one page per car</a></li>
+          <li><a href="https://www.manteomax.com/" target="_blank" rel="noreferrer">ManteoMax's Forza Spreadsheets — the car data for FH6, FH5 and FH4</a></li>
+          <li><a href="https://forza.net/fh6cars" target="_blank" rel="noreferrer">Official Forza Horizon 6 car list — forza.net/fh6cars</a></li>
+          <li><a href="https://forza.net/fh5cars" target="_blank" rel="noreferrer">Official Forza Horizon 5 car list — forza.net/fh5cars</a></li>
+          <li><a href="https://forza.net/forzahorizon6" target="_blank" rel="noreferrer">Forza Horizon 6 main page</a></li>
+          <li><a href="https://forza.net/forzahorizon5" target="_blank" rel="noreferrer">Forza Horizon 5 main page</a></li>
+          <li><a href="https://forza.net/news/forza-horizon-6-coming-may-2026" target="_blank" rel="noreferrer">Launch and features announcement (FH6)</a></li>
+          <li><a href="https://forza.net/news/forza-horizon-6-car-culture" target="_blank" rel="noreferrer">Car culture and customization (FH6)</a></li>
+        </ul>
+      </section>
+      <section>
+        <h2>Units</h2>
+        <div>
+          <p>The spreadsheets record torque in lb-ft and weight in lb, so the metric figures (Nm and kg) are worked out from those. Most are calculated in the database, and a few, like power-to-weight and the filter ranges, in your browser. The unit switch in the header picks which units you see for torque, weight and power-to-weight. That applies to the table, filters, sliders and sorting, plus "Find similar" in the Car Finder.</p>
+          <p>Power is always in hp and value is always in credits, so those stay the same. If you've set a weight or torque range, it resets when you switch, because those numbers were in the other unit.</p>
+        </div>
+      </section>
+      <section>
+        <h2>Contact</h2>
+        <dl class="facts">
+          <div><dt>GitHub</dt><dd><a href="https://github.com/SandeepKr24/ForzaHelper/issues" target="_blank" rel="noreferrer">github.com/SandeepKr24/ForzaHelper/issues</a></dd></div>
+          <div><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/sandeep-24-au/" target="_blank" rel="noreferrer">linkedin.com/in/sandeep-24-au</a></dd></div>
+          <div><dt>Portfolio</dt><dd><a href="https://sandeepkumar24.vercel.app/" target="_blank" rel="noreferrer">sandeepkumar24.vercel.app</a></dd></div>
+        </dl>
+      </section>
     </main>
   </sc-if>
+
+  <footer class="foot">
+    <div class="container">
+      <p class="foot__name">{{ footLine }}</p>
+      <div class="foot__in">
+        <p>The figures are stock, from ManteoMax's Forza Spreadsheets. Forza Helper is a fan project and is not affiliated with Microsoft or Playground Games.</p>
+        <nav aria-label="Full car lists, one page per car">
+          <a href="/cars/fh6">Forza Horizon 6 cars</a>
+          <a href="/cars/fh5">Forza Horizon 5 cars</a>
+          <a href="/cars/fh4">Forza Horizon 4 cars</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;apiBaseUrl&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Backend&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Appearance&quot;},&quot;density&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;comfortable&quot;,&quot;compact&quot;],&quot;default&quot;:&quot;comfortable&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Table&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;apiBaseUrl&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Backend&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Appearance&quot;}}">
 // Unit system. `field` is the backend sort field; `key` is the mapped row key.
 const UNITS = {
   imperial: {tq: {key: "tq_i", field: "torque_lbft", unit: "lb-ft"},
@@ -982,20 +824,19 @@ const LB_PER_KG = 2.20462, LBFT_PER_NM = 0.737562;
 const DEV_STATIC_PORTS = ["3000", "5173", "5500", "8080"];
 const DEV_API = "http://localhost:8000";
 const PAGE = 12;
-const ACCENT = "var(--accent)";
 const num = (n) => n == null ? null : Number(n).toLocaleString("en-US");
 const UNK = "Unknown / Not verified";
 const nn = (v) => v === "" || v == null ? null : Number(String(v).replace(/[^0-9.]/g, ""));
 
 // The games the data covers, in display order. Mirrors the backend's games.py.
 const GAMES = [
-  {id: "fh6", label: "FH6", name: "Forza Horizon 6", color: "var(--g-fh6)", scale: "fh6"},
-  {id: "fh5", label: "FH5", name: "Forza Horizon 5", color: "var(--g-fh5)", scale: "fh4-fh5"},
-  {id: "fh4", label: "FH4", name: "Forza Horizon 4", color: "var(--g-fh4)", scale: "fh4-fh5"}
+  {id: "fh6", label: "FH6", name: "Forza Horizon 6", scale: "fh6"},
+  {id: "fh5", label: "FH5", name: "Forza Horizon 5", scale: "fh4-fh5"},
+  {id: "fh4", label: "FH4", name: "Forza Horizon 4", scale: "fh4-fh5"}
 ];
 const GAME_IDS = GAMES.map(g => g.id);
 const DEFAULT_GAMES = ["fh6"];
-const gameOf = (id) => GAMES.find(g => g.id === id) || {id: id, label: String(id || "?").toUpperCase(), name: String(id || ""), color: "var(--dim)", scale: id};
+const gameOf = (id) => GAMES.find(g => g.id === id) || {id: id, label: String(id || "?").toUpperCase(), name: String(id || ""), scale: id};
 // Known ids, deduplicated, in display order. Never empty: the selector always
 // keeps at least one game, so an unusable value falls back to the default.
 const normGames = (list) => {
@@ -1009,10 +850,6 @@ const gameList = (ids) => {
   const l = (ids || []).map(id => gameOf(id).label);
   return l.length <= 1 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
 };
-const tint = (color, pct) => "color-mix(in srgb, " + color + " " + pct + "%, transparent)";
-const gameTagStyle = (id) => "display:inline-block;margin-right:8px;padding:1px 7px;border:1px solid " + gameOf(id).color +
-  ";border-radius:999px;font-size:9px;font-weight:600;letter-spacing:0.08em;vertical-align:1px;color:" + gameOf(id).color;
-
 // Which single constraint is binding, taken from the backend's relaxation
 // suggestions (it only proposes changes it has verified would match).
 const diagnosisOf = (d) => {
@@ -1020,8 +857,8 @@ const diagnosisOf = (d) => {
   return best ? {label: best.description} : null;
 };
 // undefined: still being worked out; null: no one constraint is to blame.
-const bottleneckText = (diagnosis) => diagnosis === undefined ? "Checking which constraint is binding…"
-  : diagnosis ? diagnosis.label : "No single constraint explains the empty result.";
+const bottleneckText = (diagnosis) => diagnosis === undefined ? "checking which one it is"
+  : diagnosis ? diagnosis.label : "no single one explains the empty result.";
 
 // How another game lists this car, when that differs from this car's year or
 // name (FH6 lists the Zonda R as 2009, FH5 and FH4 as 2010). Null when it is
@@ -1095,16 +932,35 @@ const MULTI_F = ["cls", "dt", "country", "rarity"];
 const listOf = (v) => Array.isArray(v) ? v.filter(Boolean) : (v ? [String(v)] : []);
 const isSet = (v) => Array.isArray(v) ? v.length > 0 : !!v;
 const NO_SUGGESTIONS = {suggestions: [], suggestOpen: false, suggestIndex: -1};
-const EMPTY_CAR = {id:"",make:"",model:"—",year:null,price:null,pi:null,cls:"—",hp:null,tq_i:null,tq_m:null,wt_i:null,wt_m:null,pw_i:null,pw_m:null,dt:"—",type:null,country:null,rarity:null,source:null};
+const EMPTY_CAR = {id:"",make:"",model:"…",year:null,price:null,pi:null,cls:null,hp:null,tq_i:null,tq_m:null,wt_i:null,wt_m:null,pw_i:null,pw_m:null,dt:null,type:null,country:null,rarity:null,source:null};
+
+// The hero's sentence. Each blank sets an ordinary filter, so the sentence, the
+// filter panel and the chips always agree.
+const PEOPLE = {Australia:"Australian", Austria:"Austrian", Canada:"Canadian", China:"Chinese", Croatia:"Croatian", Denmark:"Danish",
+  France:"French", Germany:"German", India:"Indian", Italy:"Italian", Japan:"Japanese", Korea:"Korean", Mexico:"Mexican",
+  Netherlands:"Dutch", Spain:"Spanish", Sweden:"Swedish", UAE:"Emirati", UK:"British", USA:"American"};
+const WHEELS = {AWD:"all-wheel drive", RWD:"rear-wheel drive", FWD:"front-wheel drive"};
+const SAY_HP = [100, 200, 300, 400, 500, 700, 1000], SAY_PRICE = [25000, 50000, 100000, 250000, 500000, 1000000];
+// Example searches. The hero's popup shows three of them, drawn afresh each
+// time it opens.
+const EXAMPLES = ["Cheap AWD cars", "Japanese cars under 100k", "Cars from the 90s with 300+ hp", "AWD cars around 500 hp", "Lightweight RWD cars",
+  "FH5 and FH4 Italian cars", "German cars with 600+ hp", "FWD cars under 30k", "American RWD cars with 400+ hp", "S1 class British cars"];
+const drawThree = () => {
+  const left = EXAMPLES.slice();
+  return [0, 1, 2].map(() => left.splice(Math.floor(Math.random() * left.length), 1)[0]);
+};
+// The figures the map can plot. Each key is also a filter: hp is hpMin, hpMax.
+const MAP_AXES = [["hp","Power"],["price","Value"],["wt","Weight"],["pi","Performance Index"],["year","Year"]];
 
 class Component extends DCLogic {
   state = {
     view: "explorer", detailId: null, upgradeView: null, similarFrom: null, atTable: false, compare: [], searchText: "", chatDraft: "", messages: [],
     columns: DEFAULT_COLS.slice(), columnsOpen: false, sortKey: "pi", sortDir: -1, page: 0,
-    rows: [], total: 0, status: "loading", statusNote: "Searching", diagnosis: undefined, relaxed: [], warnings: [], theme: "dark",
+    rows: [], total: 0, status: "loading", statusNote: "Searching", diagnosis: undefined, relaxed: [], warnings: [], theme: "light",
     facets: {make:[], model:[], type:[], country:[], rarity:[], dt:[], cls:[]},
     bounds: {pi: [100, 999]}, filtersOpen: false, qDraft: "", units: "imperial",
     ...NO_SUGGESTIONS, multiOpen: "", rangeDraft: {}, rangeTip: null,
+    startsOpen: false, starts: [], mapOpen: false, mapZoomed: false, mapMode: "box", mapX: "wt", mapY: "hp", mapPick: null, mapHover: null, mapBase: null, mapMatch: null, mapError: false,
     games: DEFAULT_GAMES.slice(), groupByGame: true, gameCounts: {}, gameTotals: {}, cacheTick: 0,
     f: Object.assign({}, EMPTY_F)
   };
@@ -1113,8 +969,8 @@ class Component extends DCLogic {
   reqToken = 0;
   msgId = 0;
 
-  applyBodyTheme(theme) {
-    try { document.body.style.background = theme === "light" ? "#f6f5f2" : "#0a0b0c"; document.body.style.colorScheme = theme; } catch (e) {}
+  applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
   }
 
   componentDidMount() {
@@ -1126,10 +982,10 @@ class Component extends DCLogic {
       window.scrollTo(0, 0);
     } catch (e) {}
 
-    let theme = this.props.theme || "dark";
+    let theme = this.props.theme || "light";
     try { const saved = localStorage.getItem("fh6-theme"); if (saved === "light" || saved === "dark") theme = saved; } catch (e) {}
     if (theme !== this.state.theme) this.setState({theme});
-    this.applyBodyTheme(theme);
+    this.applyTheme(theme);
     try { const un = localStorage.getItem("fh6-units"); if (un === "metric" || un === "imperial") this.setState({units: un}); } catch (e) {}
     // The game selection: a shared link's own, else the one used earlier in
     // this tab (sessionStorage, so a new visit starts on the defaults: FH6
@@ -1166,7 +1022,12 @@ class Component extends DCLogic {
       if (carId && /^[a-z0-9-]{1,120}$/.test(carId)) this.openCar(carId);
     } catch (e) {}
     // An open multi-select checklist closes on a click outside it or Escape.
+    // So does the hero's popup of example searches.
     this._multiClose = (e) => {
+      if (this.state.startsOpen && (e.type === "keydown" ? e.key === "Escape" : !(e.target && e.target.closest && e.target.closest(".starts")))) {
+        this.setState({startsOpen: false});
+        if (e.type === "keydown") document.getElementById("fh6-starts").focus();
+      }
       if (!this.state.multiOpen) return;
       if (e.type === "keydown" ? e.key === "Escape" : !(e.target && e.target.closest && e.target.closest(".fh6-multi"))) {
         this.setState({multiOpen: ""});
@@ -1179,20 +1040,30 @@ class Component extends DCLogic {
     this.mountSmoothScroll();
 
     // Tracks whether the table is in view, which decides the Cars underline.
-    // "In view" means the table fills at least half the screen.
+    // "In view" means the table fills at least half the screen. Also remembers
+    // where the explorer was left, for the way back from a car.
     this._onScroll = () => {
-      if (this.state.view !== "explorer") return;
-      const hero = document.getElementById("fh6-hero");
+      if (this.state.view !== "explorer" || !document.getElementById("fh6-table")) return;
       const doc = document.scrollingElement || document.documentElement;
-      if (!hero || !doc) return;
-      const tableTop = hero.offsetTop + hero.offsetHeight - 60;
-      const atTable = doc.scrollTop >= tableTop - window.innerHeight / 2;
+      this._explorerY = doc.scrollTop;
+      const atTable = doc.scrollTop >= this.tableTop() - window.innerHeight / 2;
       // A Cars click is still scrolling down; don't flip back mid-way.
       if (!atTable && this._carsClickAt && Date.now() - this._carsClickAt < 1000) return;
       if (atTable !== !!this.state.atTable) this.setState({atTable});
     };
     window.addEventListener("scroll", this._onScroll, {passive: true});
   }
+
+  // The scroll position that puts an element right under the sticky header. On
+  // narrow screens part of the header scrolls away (its top is negative).
+  topOf(id) {
+    const el = document.getElementById(id), head = document.querySelector(".mast");
+    const doc = document.scrollingElement || document.documentElement;
+    if (!el) return 0;
+    const bar = head ? head.offsetHeight + (parseFloat(getComputedStyle(head).top) || 0) : 0;
+    return Math.max(0, Math.round(el.getBoundingClientRect().top + doc.scrollTop - bar));
+  }
+  tableTop() { return this.topOf("fh6-table"); }
 
   // Smooth wheel scrolling on every page. The wheel moves a target and the page
   // eases toward it each frame, so scrolling glides and settles instead of
@@ -1259,9 +1130,10 @@ class Component extends DCLogic {
       let next = base + dy;
       // Explorer: between the hero and the table, any wheel movement glides
       // the whole way. Further wheel input keeps going; nothing is locked.
-      const hero = this.state.view === "explorer" && document.getElementById("fh6-hero");
-      if (hero) {
-        const tableTop = Math.max(0, hero.offsetTop + hero.offsetHeight - 60);
+      // Not with the map open between them, nor when the hero is taller than
+      // the screen: there would be something in between to read.
+      const tableTop = this.state.view === "explorer" && !this.state.mapOpen ? this.tableTop() : 0;
+      if (tableTop && tableTop <= doc.clientHeight) {
         if (dy > 0 && base < tableTop - 4) next = tableTop;
         else if (dy < 0 && base > 4 && base <= tableTop + 4) next = 0;
       }
@@ -1270,15 +1142,14 @@ class Component extends DCLogic {
     window.addEventListener("wheel", this._onWheel, {passive: false});
   }
 
-  // Brings the results into view. Two frames, so the hero has been laid out and
-  // its height is final before it is measured.
-  jumpToTable(behavior = "auto") {
+  // Brings the results into view, or another part of the explorer. Two frames,
+  // so the page has been laid out before it is measured.
+  jumpToTable(behavior = "auto", id = "fh6-table") {
     if (typeof requestAnimationFrame !== "function") return;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const hero = document.getElementById("fh6-hero");
       const doc = document.scrollingElement || document.documentElement;
-      if (!hero || !doc) return;
-      const top = Math.max(0, hero.offsetTop + hero.offsetHeight - 60);
+      if (!document.getElementById(id)) return;
+      const top = this.topOf(id);
       if (behavior === "smooth" && this.glideTo) this.glideTo(top);
       else { if (this.stopGlide) this.stopGlide(); doc.scrollTo({top, behavior: "auto"}); }
     }));
@@ -1337,6 +1208,7 @@ class Component extends DCLogic {
       window.removeEventListener("pointerdown", this._multiClose, true);
       window.removeEventListener("keydown", this._multiClose, true);
     }
+    if (this._map) this._map.destroy();
     if (this._onWheel) window.removeEventListener("wheel", this._onWheel);
     if (this._onScroll) window.removeEventListener("scroll", this._onScroll);
     if (this.stopGlide) this.stopGlide();
@@ -1357,6 +1229,147 @@ class Component extends DCLogic {
     if (this.loadKey() !== this._loadKey) this.load();
     // Dropdowns and slider bounds describe the selected games only.
     if (this.state.games.join() !== this._facetGames) this.loadFacets();
+    this.syncMap();
+    // A new page opens at its top; going back to the explorer returns to where
+    // it was left, unless a jump to the table is on its way.
+    const at = this.state.view + (this.state.view === "detail" ? this.state.detailId : "");
+    if (at !== this._at) {
+      const first = this._at === undefined;
+      this._at = at;
+      if (!first) (document.scrollingElement || document.documentElement).scrollTop = this.state.view === "explorer" ? this._explorerY || 0 : 0;
+    }
+  }
+
+  // ---- the map --------------------------------------------------------------
+  // Every car of the selected games as dots, the matching ones lit. The table
+  // holds one page of twelve, so the map has its own requests, made only while
+  // it is open: all cars once per game selection, matches once per filter change.
+  syncMap() {
+    const s = this.state;
+    const canvas = s.mapOpen && s.view === "explorer" ? document.getElementById("fh6-chart") : null;
+    if (this._map && (canvas !== this._mapCanvas || s.units !== this._mapUnits)) { this._map.destroy(); this._map = null; }
+    if (!canvas) return;
+    if (!this._map) {
+      this._mapCanvas = canvas; this._mapUnits = s.units; this._mapDrawn = null;
+      this._map = window.createMap({
+        canvas, x: s.mapX, y: s.mapY, metric: this.metric(),
+        onHover: (c) => this.setState({mapHover: c}),
+        onPick: (c) => this.setState({mapPick: c, mapHover: null}),
+        onBox: (box) => this.boxFilters(box),
+        onView: ({zoomed, mode}) => this.setState({mapZoomed: zoomed, mapMode: mode})
+      });
+      // A new map starts whole, whatever the last one showed.
+      if (s.mapZoomed) this.setState({mapZoomed: false, mapMode: "box"});
+    }
+    const games = s.games.join(), want = JSON.stringify(this.apiFilters(s.f));
+    if (games !== this._mapGames) { this._mapGames = games; this.loadPoints({games: s.games.slice()}, "mapBase", () => games === this._mapGames); }
+    if (want !== this._mapWant) { this._mapWant = want; this.loadPoints(this.apiFilters(s.f), "mapMatch", () => want === this._mapWant); }
+    if (!s.mapBase || !s.mapMatch) return;
+    const drawn = [s.mapBase, s.mapMatch, s.units, s.theme, s.mapX, s.mapY, s.mapPick, s.rows, s.f];
+    if (this._mapDrawn && drawn.every((v, i) => v === this._mapDrawn[i])) return;
+    this._mapDrawn = drawn;
+    const cars = this.mapCars();
+    const ranges = {};
+    MAP_AXES.forEach(([k]) => {
+      const lo = nn(s.f[k + "Min"]), hi = nn(s.f[k + "Max"]);
+      if (lo != null || hi != null) ranges[k] = [lo, hi];
+    });
+    this._map.update({cars: cars.all, match: cars.match, chosen: this.mapChosen(), ranges, x: s.mapX, y: s.mapY});
+    const note = this._map.offMap(cars.match);
+    if (note !== s.mapOff) this.setState({mapOff: note});
+  }
+
+  loadPoints(filters, key, current) {
+    this.api("/api/cars/points", {method: "POST", body: {filters}}).then(res => {
+      if (!current()) return;
+      if (!res.ok) { this._mapGames = this._mapWant = null; this.setState({mapError: true, mapOpen: false}); return; }
+      const {fields, rows} = res.data;
+      this.setState({mapError: false, [key]: rows.map(r => {
+        const o = {}; fields.forEach((f, i) => { o[f] = r[i]; });
+        return {id: o.id, game: o.game, name: o.full_name, year: o.year, type: o.car_type, cls: o.pi_class,
+                pi: o.pi, price: o.price_cr, hp: o.horsepower, wt_i: o.weight_lb, wt_m: o.weight_kg};
+      })});
+    });
+  }
+
+  // The same car objects for "all" and "match", with weight in the units shown.
+  // Kept until the replies or the units change, so dots can be followed.
+  mapCars() {
+    const {mapBase, mapMatch, units} = this.state, was = this._mapCars;
+    if (was && was.base === mapBase && was.found === mapMatch && was.units === units) return was;
+    const all = was && was.base === mapBase && was.units === units ? was.all
+      : mapBase.map(c => Object.assign({}, c, {wt: units === "metric" ? c.wt_m : c.wt_i}));
+    const hits = new Set(mapMatch.map(c => c.id));
+    return this._mapCars = {base: mapBase, found: mapMatch, units, all, match: all.filter(c => hits.has(c.id))};
+  }
+
+  // The car the side panel describes: the one clicked while it still matches,
+  // otherwise the first match in the table's order, or any match.
+  mapChosen() {
+    const s = this.state;
+    if (!s.mapBase || !s.mapMatch) return null;
+    const {match} = this.mapCars(), has = (id) => match.find(c => c.id === id);
+    return (s.mapPick && has(s.mapPick.id)) || (s.rows[0] && has(s.rows[0].id)) || match[0] || null;
+  }
+
+  // A box dragged on the map becomes ordinary range filters on its two figures.
+  boxFilters(box) {
+    const patch = {};
+    Object.keys(box).forEach(k => {
+      const lo = Math.ceil(box[k][0]), hi = Math.floor(box[k][1]);
+      patch[k + "Min"] = String(Math.min(lo, hi)); patch[k + "Max"] = String(Math.max(lo, hi));
+    });
+    this.setF(patch);
+  }
+
+  // Picking the figure the other axis holds swaps the two.
+  setAxis(which, key) {
+    const other = which === "mapX" ? "mapY" : "mapX", s = this.state;
+    this.setState(s[other] === key ? {[which]: key, [other]: s[which]} : {[which]: key});
+  }
+
+  toggleMap = () => {
+    const open = !this.state.mapOpen;
+    this.setState({mapOpen: open, mapPick: null, mapHover: null, mapError: false});
+    if (open) this.jumpToTable("smooth", "fh6-map");
+  };
+
+  clearFilters = () => {
+    this.setF(Object.assign({}, EMPTY_F));
+    this.setState({searchText: ""});
+  };
+
+  // ---- the sentence ---------------------------------------------------------
+  // A filter set elsewhere can be something the list lacks (two countries, an
+  // exact band of power), so the blank takes that value as an extra choice.
+  sayLines() {
+    const s = this.state, f = s.f;
+    const people = (c) => PEOPLE[c] || c;
+    const line = (before, label, value, options, set, after) => {
+      const list = [{value: "", label: options.any}].concat(options.list);
+      if (value && !list.some(o => o.value === value)) list.push({value, label: options.extra});
+      const on = list.find(o => o.value === value);
+      return {before, label, after: after || "", value, options: list,
+              text: on.label, onChange: (e) => set(e.target.value)};
+    };
+    const range = (key, unit) => {
+      const lo = nn(f[key + "Min"]), hi = nn(f[key + "Max"]);
+      return {
+        value: lo == null && hi == null ? "" : (lo == null ? "" : lo) + "-" + (hi == null ? "" : hi),
+        extra: lo == null ? "under " + num(hi) + unit : hi == null ? num(lo) + "+" + unit : num(lo) + " to " + num(hi) + unit,
+        set: (v) => { const [a, b] = v ? v.split("-") : ["", ""]; this.setF({[key + "Min"]: a, [key + "Max"]: b}); }
+      };
+    };
+    const hp = range("hp", " hp"), price = range("price", " cr");
+    const pick = (key) => (v) => this.setF({[key]: v ? v.split("|") : []});
+    return [
+      line("Show me", "Country", listOf(f.country).join("|"), {any: "any", list: s.facets.country.map(c => ({value: c, label: people(c)})),
+        extra: listOf(f.country).map(people).join(" or ")}, pick("country"), "cars"),
+      line("with", "Drivetrain", listOf(f.dt).join("|"), {any: "any drivetrain", list: Object.keys(WHEELS).map(d => ({value: d, label: WHEELS[d]})),
+        extra: listOf(f.dt).join(" or ")}, pick("dt")),
+      line("and", "Power", hp.value, {any: "any power", list: SAY_HP.map(n => ({value: n + "-", label: num(n) + "+ hp"})), extra: hp.extra}, hp.set),
+      line("for", "Price", price.value, {any: "any price", list: SAY_PRICE.map(n => ({value: "-" + n, label: "under " + num(n) + " cr"})), extra: price.extra}, price.set)
+    ];
   }
 
   // ---- database access ----------------------------------------------------
@@ -1596,7 +1609,7 @@ class Component extends DCLogic {
 
   setF(patch) {
     const f = Object.assign({}, this.state.f, patch);
-    if (patch && patch.make !== undefined && patch.make !== this.state.f.make) { f.model = ""; this.loadModels(patch.make); }
+    if (patch && patch.make !== undefined && patch.make !== this.state.f.make) { f.model = patch.model || ""; this.loadModels(patch.make); }
     const upd = {f, page: 0};
     if (patch && patch.q !== undefined) upd.qDraft = patch.q;
     this.setState(upd);
@@ -1694,18 +1707,16 @@ class Component extends DCLogic {
     const current = detailed ? shown.find(u => u.key === open) || null : null;
     const items = current ? listOf(current) : null;
     const isEngine = !!current && current.key === "engine";
-    const btn = (on) => "padding:9px 14px;background:" + (on ? "var(--accent)" : "transparent") + ";border:1px solid " +
-      (on ? "var(--accent)" : "var(--l3)") + ";color:" + (on ? "var(--onAccent)" : "var(--text)") + ";font-size:12px;cursor:pointer";
     const engines = isEngine ? (car[current.field] || []) : [];
     const torque = (lbft) => lbft == null ? null : metric ? num(Math.round(lbft * 1.35582)) + " Nm" : num(lbft) + " lb-ft";
     const engineCards = engines.map(e => {
       const title = e.name || (e.hp != null ? e.hp + " hp engine" + (e.marker ? " (" + e.marker + ")" : "") : "Engine");
-      const spec = [e.hp != null && e.name ? num(e.hp) + " hp" : null, torque(e.torque_lbft), e.aspiration].filter(Boolean).join(" · ");
+      const spec = [e.hp != null && e.name ? num(e.hp) + " hp" : null, torque(e.torque_lbft), e.aspiration].filter(Boolean).join(", ");
       const extra = [
         e.aspiration_swaps && e.aspiration_swaps.length ? "Aspiration swaps: " + e.aspiration_swaps.join(", ") : null,
         !e.stock && e.price_cr != null ? num(e.price_cr) + " Cr" : null,
         !e.stock && e.source ? "From the " + e.source : null
-      ].filter(Boolean).join(" · ");
+      ].filter(Boolean).join(". ");
       return {title, isStock: !!e.stock, spec, hasSpec: !!spec, extra, hasExtra: !!extra};
     });
     const unnamed = engines.some(e => !e.name);
@@ -1720,19 +1731,18 @@ class Component extends DCLogic {
     const props = {
       upgradeButtons: shown.map(u => {
         const list = listOf(u);
-        const count = list == null ? "" : list.length ? " · " + list.length : " · none";
+        const count = list == null ? "" : list.length ? " (" + list.length + ")" : " (none)";
         if (!detailed) {
           return {
             isStatic: true, isButton: false,
             label: list == null ? u.one + ": not recorded" : list.length ? u.one + " available" : "No " + u.one,
-            style: "padding:9px 14px;border:1px dashed var(--l3);font-size:12px;color:" + (list && list.length ? "var(--soft)" : "var(--dim)")
+            cls: list && list.length ? "" : "is-none"
           };
         }
         return {
           isStatic: false, isButton: true,
           label: "View " + u.label + count,
           pressed: u.key === open ? "true" : "false",
-          style: btn(u.key === open),
           toggle: () => this.setState({upgradeView: u.key === this.state.upgradeView ? null : u.key})
         };
       }),
@@ -1758,7 +1768,7 @@ class Component extends DCLogic {
   // the counts have loaded.
   gameCountsLine(counts) {
     const known = GAMES.filter(g => counts && counts[g.id] != null);
-    return known.length ? known.map(g => g.label + " " + num(counts[g.id])).join(" · ") + " cars" : "";
+    return known.length ? known.map(g => g.label + " " + num(counts[g.id])).join(", ") + " cars" : "";
   }
 
   dataSourceText(counts) {
@@ -1904,77 +1914,44 @@ class Component extends DCLogic {
   wtOf(c) { return this.metric() ? c.wt_m : c.wt_i; }
   pw(c) { return this.metric() ? c.pw_m : c.pw_i; }
 
-  // opts.tag: show the game as a small pill before the car's name, where
-  // nothing else on screen says which game a row belongs to.
-  cellFor(c, key, pad, opts) {
-    const tdBase = "padding:" + pad + ";border-top:1px solid var(--l1);white-space:nowrap;";
-    const mono = "font-size:12px;color:var(--text)";
-    const dim = "font-size:11px;color:var(--faint);font-style:italic";
-    const badge = (fg) => "display:inline-block;padding:2px 7px;background:var(--badge);border:1px solid var(--l2);font-size:11px;color:" + fg;
-    let text, span, align = "right";
+  // opts.tag: show the game beside the car's name, where nothing else on screen
+  // says which game a row belongs to.
+  cellFor(c, key, opts) {
     const or = (v, fmt) => v == null ? null : (fmt ? fmt(v) : String(v));
-    switch (key) {
-      case "car": align = "left"; text = carName(c); span = "font-size:13px;font-weight:500;color:var(--ink)"; break;
-      case "year": text = or(c.year); span = mono; break;
-      case "price": text = or(c.price, v => num(v) + " Cr"); span = mono; break;
-      case "pi": text = or(c.pi); span = mono; break;
-      case "cls": align = "left"; text = or(c.cls); span = badge(["S1","S2","R","X"].includes(c.cls) ? ACCENT : "var(--soft)"); break;
-      case "type": align = "left"; text = or(c.type); span = badge("var(--muted)"); break;
-      case "country": align = "left"; text = or(c.country); span = mono; break;
-      case "rarity": align = "left"; text = or(c.rarity); span = badge("var(--muted)"); break;
-      case "hp": text = or(c.hp, num); span = "font-size:12px;color:var(--ink);font-weight:500"; break;
-      case "tq": text = or(this.tqOf(c), num); span = mono; break;
-      case "wt": text = or(this.wtOf(c), num); span = mono; break;
-      case "dt": align = "left"; text = or(c.dt); span = badge("var(--soft)"); break;
-      case "source": align = "left"; text = or(c.source); span = dim.replace("italic", "normal"); break;
-      case "pw": text = or(this.pw(c), v => Number(v).toFixed(3)); span = mono; break;
-      default: text = null; span = dim;
-    }
-    if (text == null) { text = UNK; span = dim; }
-    const tagged = key === "car" && opts && opts.tag;
-    return {tdStyle: tdBase + "text-align:" + align, spanStyle: span, text,
-            tag: tagged ? gameOf(c.game).label : "", tagStyle: tagged ? gameTagStyle(c.game) : "display:none"};
+    const text = {
+      car: () => carName(c), year: () => or(c.year), price: () => or(c.price, num), pi: () => or(c.pi), cls: () => or(c.cls),
+      type: () => or(c.type), country: () => or(c.country), rarity: () => or(c.rarity), hp: () => or(c.hp, num),
+      tq: () => or(this.tqOf(c), num), wt: () => or(this.wtOf(c), num), dt: () => or(c.dt), source: () => or(c.source),
+      pw: () => or(this.pw(c), v => Number(v).toFixed(3))
+    }[key]();
+    const col = COLS.find(x => x.key === key), isCar = key === "car";
+    const cls = text == null ? "unk" : isCar ? "name" : (col.align === "right" || key === "cls" || key === "dt" ? "fig" : "");
+    return {cls: cls + (col.align === "right" ? " num" : ""), text: text == null ? UNK : text, isCar, isPlain: !isCar,
+            tag: isCar && opts && opts.tag ? gameOf(c.game).label : ""};
   }
 
-  // opts.stripe: a left edge in the game's colour, when several games show.
-  rowFor(c, cols, pad, i, opts) {
+  rowFor(c, cols, opts) {
     const sel = this.state.compare.includes(c.id);
-    const delay = Math.min(i || 0, 12) * 0.022;
-    const o = opts || {};
     return {
       isGroup: false, isCar: true,
-      cells: cols.map(k => this.cellFor(c, k, pad, o)),
+      cells: cols.map(k => this.cellFor(c, k, opts)),
       open: () => this.openCar(c.id),
+      // The name is a button, so a car also opens from the keyboard.
+      openKey: (e) => { e.stopPropagation(); this.openCar(c.id); },
       toggle: () => this.toggleCompare(c.id),
       stop: (e) => e.stopPropagation(),
-      selected: sel,
-      style: "cursor:pointer;animation:fh6row .34s ease " + delay.toFixed(3) + "s both;" + (sel ? "background:rgba(232,98,42,0.07);" : ""),
-      cellPad: "padding:" + pad + ";border-top:1px solid var(--l1);text-align:center" +
-        (o.stripe ? ";box-shadow:inset 3px 0 0 " + gameOf(c.game).color : "")
+      selected: sel, tickAria: "Compare " + carName(c), cls: sel ? "row is-in" : "row"
     };
   }
 
   // The header row that opens each game's group in the explorer table.
   groupRow(game, span) {
-    const g = gameOf(game), n = this.state.gameTotals[game];
-    return {
-      isGroup: true, isCar: false, span: span,
-      label: g.name,
-      count: n == null ? "" : num(n) + (n === 1 ? " car" : " cars"),
-      groupStyle: "text-align:left;padding:10px 14px;border-top:1px solid var(--l2);background:" + tint(g.color, 10) +
-        ";box-shadow:inset 3px 0 0 " + g.color + ";font-size:11px;letter-spacing:0.14em;text-transform:uppercase;font-weight:600;color:var(--ink)",
-      dotStyle: "display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:10px;vertical-align:1px;background:" + g.color,
-      countStyle: "margin-left:12px;font-weight:400;letter-spacing:0.04em;text-transform:none;color:var(--dim)"
-    };
-  }
-
-  thStyle(align, active) {
-    return "text-align:" + align + ";padding:11px 12px;border-bottom:1px solid var(--l2);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;white-space:nowrap;cursor:pointer;color:" + (active ? ACCENT : "var(--dim2)");
+    const n = this.state.gameTotals[game];
+    return {isGroup: true, isCar: false, span, label: gameOf(game).name, count: n == null ? "" : num(n) + (n === 1 ? " car" : " cars")};
   }
 
   renderVals() {
     const s = this.state, f = s.f;
-    const pad = this.props.density === "compact" ? "8px 12px" : "13px 14px";
     const metric = this.metric();
     const uCfg = this.u();
     const colLabel = (c) => c.key === "tq" ? "Torque (" + uCfg.tq.unit + ")"
@@ -1984,14 +1961,14 @@ class Component extends DCLogic {
     const cols = COLS.filter(c => s.columns.includes(c.key));
     const rows = s.rows;
     // Several games: grouped, each game's cars open with a header row; mixed,
-    // each car carries a game pill. Both get a stripe in the game's colour.
+    // each car carries its game beside its name.
     const multi = s.games.length > 1;
     const grouped = multi && s.groupByGame;
     const colKeys = cols.map(x => x.key);
     const tableRows = [];
     rows.forEach((c, i) => {
       if (grouped && (i === 0 || rows[i - 1].game !== c.game)) tableRows.push(this.groupRow(c.game, cols.length + 1));
-      tableRows.push(this.rowFor(c, colKeys, pad, i, {stripe: multi, tag: multi && !grouped}));
+      tableRows.push(this.rowFor(c, colKeys, {tag: multi && !grouped}));
     });
     const piNote = (s.warnings || []).find(w => /PI class is not comparable/.test(w)) || "";
     const absent = (s.warnings || []).filter(w => /contains no/.test(w)).join(" ");
@@ -2001,9 +1978,6 @@ class Component extends DCLogic {
     // Cars counts as current only once the table is in view, whether it was
     // clicked or scrolled to. On first load the hero shows, so nothing is.
     const navActive = (v) => v === "explorer" ? s.view === "explorer" && !!s.atTable : s.view === v;
-    const navStyle = (v) => "padding:8px 12px;background:transparent;border:0;border-bottom:2px solid " + (navActive(v) ? ACCENT : "transparent") +
-      ";color:" + (navActive(v) ? "var(--ink)" : "var(--dim)") + ";font-size:13px;cursor:pointer;white-space:nowrap";
-
     const mkSelect = (key, label, options) => ({
       label, value: f[key], single: true, multi: false,
       options: [{value: "", label: options.length ? "All" : "All (awaiting data)"}].concat(options.map(o => ({value: o, label: o}))),
@@ -2021,25 +1995,19 @@ class Component extends DCLogic {
         : picked.length <= 2 ? picked.join(", ") : picked.length + " selected";
       return {
         label, single: false, multi: true, open, summary,
+        expanded: String(open), aria: label + ": " + summary,
         hasPicked: picked.length > 0,
         toggle: () => this.setState({multiOpen: open ? "" : key}),
         clear: () => set([]),
-        triggerStyle: "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 10px;background:var(--input);border:1px solid " + (open ? "var(--l4)" : "var(--l3)") +
-          ";color:" + (picked.length ? "var(--ink)" : "var(--text)") + ";font-size:13px;text-align:left;cursor:pointer",
-        caretStyle: "color:var(--dim);font-size:14px;line-height:1;transition:transform .15s;transform:rotate(" + (open ? 180 : 0) + "deg)",
         options: all.map(v => {
           const on = picked.includes(v);
           return {
             label: v, selected: on ? "true" : "false",
-            toggle: () => set(on ? picked.filter(x => x !== v) : picked.concat([v])),
-            boxStyle: "display:inline-flex;align-items:center;justify-content:center;flex:none;width:14px;height:14px;border:1px solid " + (on ? ACCENT : "var(--l4)") +
-              ";background:" + (on ? ACCENT : "transparent") + ";color:var(--onAccent);font-size:10px;line-height:1",
-            mark: on ? "✓" : ""
+            toggle: () => set(on ? picked.filter(x => x !== v) : picked.concat([v]))
           };
         })
       };
     };
-    const SL = "position:absolute;top:0;left:0;width:100%;height:24px;margin:0;background:transparent;pointer-events:none;-webkit-appearance:none;appearance:none;outline:none;";
     const mkSlider = (key, label, step, fmt) => {
       const b = s.bounds[key];
       const lo = b ? b[0] : 0, hi = b ? b[1] : 100, span = (hi - lo) || 1;
@@ -2054,7 +2022,6 @@ class Component extends DCLogic {
         if (side === "Min") { if (v > vMax) v = vMax; this.setF({[key + "Min"]: v <= lo ? "" : String(v)}); }
         else { if (v < vMin) v = vMin; this.setF({[key + "Max"]: v >= hi ? "" : String(v)}); }
       };
-      const minOnTop = pct(vMin) > 82;
       // Typed values. Only digits can be entered, and nothing above the top of
       // the range can be typed at all; a value below the bottom is pulled back
       // on commit (Enter or leaving the box) with a note saying why.
@@ -2115,22 +2082,18 @@ class Component extends DCLogic {
             else if (e.key === "Escape") endDraft();
           },
           hasTip: !!tip, tip,
-          tipStyle: "position:absolute;top:calc(100% + 6px);" + (side === "Min" ? "left:0" : "right:0") +
-            ";z-index:30;padding:6px 9px;white-space:nowrap;background:var(--panel);border:1px solid var(--accent);color:var(--ink);font-size:11px;box-shadow:0 10px 24px -10px var(--btnDrop);animation:fh6in .16s ease both",
-          wrapStyle: "position:relative;display:flex;" + (side === "Min" ? "justify-content:flex-start" : "justify-content:flex-end"),
-          inputStyle: "width:" + Math.max(6, exact(hiLim).replace(/\s.*$/, "").length + 2) + "ch;padding:4px 6px;background:var(--input);border:1px solid " +
-            (tip ? "var(--accent)" : "var(--l3)") + ";color:var(--text);font-size:11px;outline:none;text-align:" + (side === "Min" ? "left" : "right")
+          cls: "range__box range__box--" + side.toLowerCase() + (tip ? " is-bad" : "")
         };
       };
       return {
         label, lo, hi, step, vMin, vMax, disabled: !b,
-        minBox: box("Min"), maxBox: box("Max"),
-        readout: b ? (fmt(vMin) + " – " + fmt(vMax)) : "awaiting data",
-        readoutStyle: "font-size:11px;color:" + (touched ? "var(--accent)" : "var(--dim)"),
-        fillStyle: "position:absolute;top:11px;height:2px;background:" + (b ? "var(--accent)" : "var(--l3)") +
-          ";left:" + pct(vMin) + "%;right:" + (100 - pct(vMax)) + "%",
-        minStyle: SL + "z-index:" + (minOnTop ? 5 : 3),
-        maxStyle: SL + "z-index:4",
+        boxes: [box("Min"), box("Max")],
+        readout: b ? (fmt(vMin) + " to " + fmt(vMax)) : "awaiting data",
+        readoutClass: touched ? "is-set" : "",
+        fillStyle: "left:" + pct(vMin) + "%;right:" + (100 - pct(vMax)) + "%",
+        // Near the top of the range the minimum thumb goes in front, or it
+        // could not be grabbed from under the other one.
+        minClass: "fh6r fh6r--min" + (pct(vMin) > 82 ? " is-top" : ""),
         minAria: label + " minimum", maxAria: label + " maximum",
         onMin: (e) => set("Min", e.target.value),
         onMax: (e) => set("Max", e.target.value)
@@ -2138,13 +2101,13 @@ class Component extends DCLogic {
     };
     const kfmt = (v) => v >= 10000 ? Math.round(v / 1000) + "k" : num(v);
 
-    const chips = this.activeChips(f).map(p => ({k: p.k, label: p.label, clear: () => this.setF(p.patch)}));
+    const chips = this.activeChips(f).map(p => ({k: p.k, label: p.label, aria: "Remove " + p.label, clear: () => this.setF(p.patch)}));
     const statusLabel = {loading: "Querying API", ok: "Connected", error: "Query failed"}[s.status];
 
     const car = this.cache[s.detailId] || rows[0] || EMPTY_CAR;
 
     const specVal = (v, unit) => v == null || v === "" ? UNK : (typeof v === "number" ? num(v) : String(v)) + (unit ? " " + unit : "");
-    const specStyle = (v) => v == null || v === "" ? "font-size:11px;color:var(--faint);font-style:italic" : "font-size:13px;color:var(--ink)";
+    const specClass = (v) => v == null || v === "" ? "unk" : "";
 
     const compareCars = s.compare.map(id => this.cache[id]).filter(Boolean);
     const cmpScales = new Set(compareCars.map(c => gameOf(c.game).scale));
@@ -2171,32 +2134,61 @@ class Component extends DCLogic {
       const differs = new Set(vals.map(String)).size > 1;
       return {
         label: a.label,
-        style: i % 2 ? "background:var(--stripe)" : "",
-        labelStyle: "text-align:left;padding:11px 14px;border-top:1px solid var(--l1);font-weight:400;color:" + (differs ? "var(--soft)" : "var(--dim2)") + ";font-size:13px;position:sticky;left:0;background:var(--panel);white-space:nowrap",
-        cells: vals.map(v => ({
-          text: v == null || v === "" ? UNK : typeof v === "number" ? (a.noGroup ? String(v) : num(v)) : String(v),
-          tdStyle: "padding:11px 14px;border-top:1px solid var(--l1);border-left:1px solid var(--l1);white-space:nowrap",
-          spanStyle: v == null || v === "" ? "font-size:11px;color:var(--faint);font-style:italic" : "font-size:13px;color:" + (best != null && v === best ? "var(--ink)" : "var(--muted)"),
-          mark: best != null && v === best ? (a.kind === "high" ? "highest" : "lowest") : "",
-          markStyle: best != null && v === best ? "margin-left:8px;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:" + ACCENT : "display:none"
-        }))
+        cls: differs ? "" : "is-same",
+        cells: vals.map(v => {
+          const none = v == null || v === "", win = best != null && v === best;
+          return {
+            text: none ? UNK : typeof v === "number" ? (a.noGroup ? String(v) : a.label.startsWith("Power-to") ? v.toFixed(3) : num(v)) : String(v),
+            cls: (typeof v === "number" ? "" : "text") + (none ? " unk" : "") + (win ? " is-best" : differs ? "" : " is-same"),
+            mark: win ? (a.kind === "high" ? "highest" : "lowest") : ""
+          };
+        })
       };
     });
 
+    // Side by side under the table: the cars ticked for compare, or the first
+    // three of the list until any are.
+    if (s.status === "ok" && page === 0) this._firstThree = rows.slice(0, 3);
+    const own = compareCars.length > 0;
+    const sideList = own ? compareCars : s.status === "ok" && !rows.length ? [] : this._firstThree || [];
+    const FIGS = [
+      {label: "horsepower", get: c => c.hp, pick: "max"},
+      {label: metric ? "kilograms" : "pounds", get: c => this.wtOf(c), pick: "min"},
+      {label: "credits", get: c => c.price, pick: "min"},
+      {label: "Performance Index", get: c => c.pi}
+    ].map(g => {
+      const v = sideList.map(g.get).filter(x => x != null);
+      return Object.assign(g, {best: g.pick && new Set(v).size > 1 ? Math[g.pick](...v) : null});
+    });
+    const big = (v) => v == null ? "n/a" : v >= 1e6 ? +(v / 1e6).toFixed(2) + "M" : num(Math.round(v));
+    const sideCars = sideList.map(c => ({
+      name: carName(c),
+      sub: [c.year, c.dt, gameOf(c.game).label].filter(Boolean).join(", "),
+      figures: FIGS.map(g => ({label: g.label, value: big(g.get(c)), cls: g.best != null && g.get(c) === g.best ? "is-best" : ""}))
+    }));
+
+    // The map's side panel and its one-line summary.
+    const ready = !!(s.mapOpen && s.mapBase && s.mapMatch);
+    const pin = ready ? s.mapHover || this.mapChosen() : null;
+    const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    const inMap = ready ? this.mapCars() : null;
+    const pinOn = !!pin && s.compare.includes(pin.id);
+    const axisKeys = [s.mapX, s.mapY].reduce((out, k) => out.concat([k + "Min", k + "Max"]), []);
+
     const chatCols = ["car","year","price","pi","cls","hp","tq","wt","dt"];
     const messages = s.messages.map(m => {
-      if (m.kind === "user") return {isUser: true, isResult: false, text: m.text, wrapStyle: "animation:fh6in .3s ease both"};
+      if (m.kind === "user") return {isUser: true, isResult: false, text: m.text};
       const pf = m.parsed.f, matched = m.rows || [];
       const mGames = m.parsed.games || s.games;
       const filters = [{label: "Games", value: gameList(mGames)}]
         .concat(this.activeChips(pf).map(c => ({label: c.name, value: c.value})));
       return {
-        isUser: false, isResult: true, wrapStyle: "animation:fh6in .3s ease both",
+        isUser: false, isResult: true,
         // What the backend interpreted, and why a selection changed. Counts of
         // rows lacking a figure are left out: they read as noise here.
         filters, notes: m.parsed.notes.filter(t => !/were excluded/.test(t)).map(t => ({text: t})),
         isRunning: m.status === "running",
-        runningLabel: (matched.length ? "Searching…" : "Interpreting your request…"),
+        runningLabel: (matched.length ? "Searching" : "Interpreting your request"),
         isFailed: m.status === "error",
         failDetail: m.errorMsg || "",
         hasMatches: m.status === "ok" && matched.length > 0,
@@ -2204,16 +2196,16 @@ class Component extends DCLogic {
         // The backend says why nothing matched -- an absent country reads very
         // differently from an over-tight budget.
         emptyTitle: m.summary || "No cars matched those constraints",
-        matchCount: num(matched.length) + (matched.length === 1 ? " row" : " rows"),
-        matches: matched.map(c => ({cells: chatCols.map(k => this.cellFor(c, k, "11px 12px", {tag: mGames.length > 1})), open: () => this.openCar(c.id)})),
+        matchCount: num(matched.length) + (matched.length === 1 ? " match" : " matches"),
+        matches: matched.map(c => this.rowFor(c, chatCols, {tag: mGames.length > 1})),
         reasons: matched.map(c => {
           const bits = [];
           if (pf.hpMin || pf.hpMax) bits.push(specVal(c.hp, "hp") + " stock");
-          if (pf.priceMax && c.price != null) bits.push(num(c.price) + " Cr · " + num(Number(pf.priceMax) - c.price) + " Cr under ceiling");
+          if (pf.priceMax && c.price != null) bits.push(num(c.price) + " Cr, " + num(Number(pf.priceMax) - c.price) + " Cr under ceiling");
           if (isSet(pf.dt)) bits.push(c.dt + " from stock");
           if (pf.yearMin && c.year != null) bits.push(c.year + " model year");
           if (!bits.length) bits.push((c.cls || "?") + " " + (c.pi == null ? UNK : c.pi));
-          return {car: carName(c), why: bits.join(" · ")};
+          return {car: carName(c), why: bits.join(", ")};
         }),
         bottleneck: bottleneckText(m.diagnosis),
         relax: this.relaxations(m, (nf) => {
@@ -2221,47 +2213,83 @@ class Component extends DCLogic {
           this.setState(prev => ({messages: prev.messages.concat([{kind: "result", id, parsed: {f: nf, games: prev.games.slice(), notes: ["Relaxed on request. The backend re-ran the search with one constraint changed."]}, status: "running", rows: []}])}));
           this.rerunMsg(id, nf);
         }),
-        editFilters: () => { this.setGames(mGames); this.setF(pf); this.setState({view: "explorer", similarFrom: null}); }
+        editFilters: () => { this.setGames(mGames); this.setF(pf); this.setState({view: "explorer", similarFrom: null}, () => this.jumpToTable()); }
       };
     });
 
     return {
       // Compare and Car Finder are omitted here: both have a dedicated button on
       // the right of the header, and Compare's also carries the selection count.
-      navItems: [["explorer","Cars"],["about","About / Data"]].map(([v, label]) => ({label, style: navStyle(v), go: () => v === "explorer" ? this.goCars() : this.go(v)})),
+      navItems: [["explorer","Cars"],["about","About / Data"]].map(([v, label]) => ({label, current: navActive(v) ? "page" : null, go: () => v === "explorer" ? this.goCars() : this.go(v)})),
       gameOptions: GAMES.map(g => {
         const on = s.games.includes(g.id), last = on && s.games.length === 1;
         const n = s.gameCounts[g.id];
         return {
           label: g.label, pressed: String(on),
-          title: g.name + (n ? " · " + num(n) + " cars" : "") + (last ? " · at least one game stays selected" : ""),
-          toggle: () => this.toggleGame(g.id),
-          style: "display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:1px solid " + (on ? g.color : "transparent") +
-            ";background:" + (on ? tint(g.color, 16) : "transparent") + ";color:" + (on ? "var(--ink)" : "var(--dim)") +
-            ";font-size:11px;font-weight:600;letter-spacing:0.08em;cursor:" + (last ? "default" : "pointer"),
-          dotStyle: "width:8px;height:8px;border-radius:50%;flex:0 0 auto;box-sizing:border-box;" + (on ? "background:" + g.color : "border:1.5px solid " + g.color)
+          title: g.name + (n ? ", " + num(n) + " cars" : "") + (last ? ". At least one game stays selected." : ""),
+          toggle: () => this.toggleGame(g.id)
         };
       }),
+
+      sayLines: this.sayLines(),
+      seeCars: () => this.goCars(),
+      seeCarsLabel: s.status === "error" ? "See the cars" : s.status === "loading" && !s.total ? "Looking" : !s.total ? "No car fits" : s.total === 1 ? "See the one car" : "See all " + num(s.total) + " cars",
+      toggleMap: this.toggleMap, mapOpen: s.mapOpen, mapExpanded: String(s.mapOpen),
+      mapLabel: s.mapError ? "Map failed, try again" : s.mapOpen ? "Hide the map" : "Show the map",
+      clearFilters: this.clearFilters, nothingToClear: !chips.length,
+      mapNote: !ready ? "Placing the cars." : num(inMap.match.length) + " of " + num(inMap.all.length) + " cars in magenta" +
+        (s.mapOff ? ", " + num(s.mapOff) + " without these figures" : "") + ". " +
+        (coarse ? "Tap a dot for its name, pinch to zoom." : s.mapMode === "move" ? "Scroll to zoom, drag to move around." : "Scroll to zoom, or drag a box to filter."),
+      mapWhole: !s.mapZoomed, mapIsBox: String(s.mapMode === "box"), mapIsMove: String(s.mapMode === "move"),
+      mapBoxMode: () => this._map && this._map.setMode("box"), mapMoveMode: () => this._map && this._map.setMode("move"),
+      mapZoomIn: () => this._map && this._map.zoom(1.8), mapZoomOut: () => this._map && this._map.zoom(1 / 1.8),
+      mapZoomReset: () => this._map && this._map.wholeMap(),
+      mapX: s.mapX, mapY: s.mapY, mapAxes: MAP_AXES.map(([value, label]) => ({value, label})),
+      onMapX: (e) => this.setAxis("mapX", e.target.value), onMapY: (e) => this.setAxis("mapY", e.target.value),
+      mapHasBox: axisKeys.some(k => f[k]),
+      clearBox: () => this.setF(axisKeys.reduce((out, k) => Object.assign(out, {[k]: ""}), {})),
+      mapCar: pin && {
+        name: pin.name, sub: [pin.year, pin.type, gameOf(pin.game).label].filter(Boolean).join(", "),
+        figures: [["credits", pin.price], ["horsepower", pin.hp], [metric ? "kilograms" : "pounds", pin.wt], ["PI" + (pin.cls ? ", class " + pin.cls : ""), pin.pi]]
+          .map(([label, v]) => ({label, value: v == null ? "n/a" : num(Math.round(v))})),
+        pressed: String(pinOn), toggleLabel: pinOn ? "In compare" : "Compare",
+        toggle: () => pinOn ? this.toggleCompare(pin.id) : this.addCompareVersion(pin.id),
+        open: () => this.openCar(pin.id)
+      },
+      noMapCar: !pin, noMapCarText: ready ? "No car fits, so nothing is lit. Loosen a blank." : "One moment.",
+      tally: s.status === "ok" ? (s.total ? num(s.total) + (s.total === 1 ? " car fits." : " cars fit.") : "Nothing fits.") : s.status === "error" ? "No answer." : "Looking.",
+      goCars: this.goCars,
+      hasSide: sideCars.length > 0, sideCars,
+      sideTitle: own ? "Your shortlist." : "The first " + (["", "car", "two", "three"][sideCars.length] || "three") + (sideCars.length > 1 ? ", side by side." : "."),
+      sideNote: own ? "The better figure in each row is in lime." : "Tick up to four cars to compare and they line up here instead.",
+      footLine: (GAMES.every(g => s.gameCounts[g.id]) ? num(GAMES.reduce((t, g) => t + s.gameCounts[g.id], 0)) + " cars. " : "") + "Three games.",
+
       showGroupToggle: multi,
       groupPressed: String(!!s.groupByGame),
-      groupLabel: "Group by game: " + (s.groupByGame ? "On" : "Off"),
       toggleGroup: () => this.setGroup(!s.groupByGame),
-      groupBtnStyle: "padding:0 14px;background:" + (s.groupByGame ? "rgba(232,98,42,0.12)" : "transparent") + ";border:1px solid " +
-        (s.groupByGame ? "rgba(232,98,42,0.45)" : "var(--l3)") + ";color:" + (s.groupByGame ? "var(--accentSoft)" : "var(--muted)") + ";font-size:13px;cursor:pointer;white-space:nowrap",
       hasPiNote: !!piNote, piNote,
       compareCount: String(s.compare.length),
-      goCompare: () => this.go("compare"), goChat: () => this.go("chat"), goExplorer: () => this.go("explorer"),
-      theme: s.theme,
-      themeGlyph: s.theme === "light" ? "☾" : "☀",
-      toggleTheme: () => { const t = s.theme === "light" ? "dark" : "light"; this.setState({theme: t}); this.applyBodyTheme(t); try { localStorage.setItem("fh6-theme", t); } catch (e) {} },
+      goCompare: () => {
+        // Compare leads back to the car it was opened from, or to the table.
+        if (s.view !== "compare") this.compareFrom = s.view === "detail" && car.id ? {id: car.id, name: carName(car)} : null;
+        this.go("compare");
+      },
+      compareBack: () => this.compareFrom ? this.openCar(this.compareFrom.id) : this.go("explorer"),
+      compareBackLabel: "Back to the " + (this.compareFrom ? this.compareFrom.name : "cars"),
+      goChat: () => this.go("chat"), goExplorer: () => this.go("explorer"),
+      compareCurrent: s.view === "compare" ? "page" : null, chatCurrent: s.view === "chat" ? "page" : null,
+      themeLabel: s.theme === "light" ? "Dark" : "Light",
+      themeAria: "Switch to " + (s.theme === "light" ? "dark" : "light") + " mode",
+      toggleTheme: () => { const t = s.theme === "light" ? "dark" : "light"; this.applyTheme(t); this.setState({theme: t}); try { localStorage.setItem("fh6-theme", t); } catch (e) {} },
       isExplorer: s.view === "explorer", isDetail: s.view === "detail", isCompare: s.view === "compare", isChat: s.view === "chat", isAbout: s.view === "about",
 
       searchText: s.searchText,
       onSearchInput: (e) => this.setState({searchText: e.target.value}),
       onSearchKey: (e) => { if (e.key === "Enter") this.heroSearch(s.searchText); },
       runSearch: () => this.heroSearch(s.searchText),
-      examples: ["cheap AWD cars", "Japanese cars under 100k", "cars from the 90s with 300+ hp", "AWD cars around 500 hp", "lightweight RWD cars", "FH5 and FH4 Italian cars"]
-        .map(q => ({label: q, go: () => { this.setState({searchText: q}); this.heroSearch(q); }})),
+      startsOpen: s.startsOpen, startsExpanded: String(s.startsOpen),
+      toggleStarts: () => this.setState(s.startsOpen ? {startsOpen: false} : {startsOpen: true, starts: drawThree()}),
+      examples: s.starts.map(q => ({label: q, go: () => { this.setState({searchText: q, startsOpen: false}); this.heroSearch(q); }})),
 
       tableQuery: s.qDraft,
       hasTableQuery: !!s.qDraft,
@@ -2298,24 +2326,19 @@ class Component extends DCLogic {
       suggestOpen: !!(s.suggestOpen && s.suggestions.length),
       suggestions: s.suggestions.map((sg, i) => ({
         name: sg.name,
-        meta: [sg.year, sg.car_type].filter(Boolean).join(" · "),
+        meta: [sg.year, sg.car_type].filter(Boolean).join(", "),
         domId: "fh6-suggest-" + i,
         selected: String(i === s.suggestIndex),
         // mousedown rather than click: the input keeps focus, so its blur does
         // not close the list before the pick lands.
         pick: (e) => { if (e && e.preventDefault) e.preventDefault(); this.pickSuggestion(sg.name); },
         hover: () => { if (s.suggestIndex !== i) this.setState({suggestIndex: i}); },
-        style: "display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:7px;cursor:pointer;background:" +
-          (i === s.suggestIndex ? "var(--hover)" : "transparent"),
       })),
 
       filtersOpen: s.filtersOpen,
       toggleFilters: () => this.setState({filtersOpen: !s.filtersOpen}),
-      filterCount: String(chips.filter(c => c.k !== "q").length),
-      hasFilterCount: chips.filter(c => c.k !== "q").length > 0,
-      filterBtnStyle: "display:flex;align-items:center;gap:8px;padding:0 14px;background:" + (s.filtersOpen ? "var(--input)" : "transparent") +
-        ";border:1px solid " + (s.filtersOpen ? "var(--l4)" : "var(--l3)") + ";color:" + (s.filtersOpen ? "var(--ink)" : "var(--muted)") + ";font-size:13px;cursor:pointer",
-      filterCaretStyle: "font-size:10px;color:var(--dim);transition:transform .15s ease;transform:rotate(" + (s.filtersOpen ? "180deg" : "0deg") + ")",
+      filtersExpanded: String(s.filtersOpen),
+      filtersLabel: "Filters" + (chips.some(c => c.k !== "q") ? " (" + chips.filter(c => c.k !== "q").length + ")" : ""),
 
       selectFilters: [
         mkSelect("make", "Make", s.facets.make),
@@ -2334,26 +2357,22 @@ class Component extends DCLogic {
         mkSlider("tq", "Torque (" + uCfg.tq.unit + ")", 5, num),
         mkSlider("wt", "Weight (" + uCfg.wt.unit + ")", metric ? 10 : 25, num)
       ],
-      unitOptions: [["imperial", "Freedom"], ["metric", "Metric"]].map(([v, label]) => ({
-        label, onClick: () => this.setUnits(v),
-        style: "padding:6px 10px;background:" + (s.units === v ? "var(--accent)" : "transparent") + ";border:0;color:" +
-          (s.units === v ? "var(--onAccent)" : "var(--dim)") + ";font-size:10px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer"
-      })),
+      unitOptions: [["imperial", "Freedom"], ["metric", "Metric"]].map(([v, label]) => ({label, pressed: String(s.units === v), onClick: () => this.setUnits(v)})),
       toggleColumns: () => this.setState({columnsOpen: !s.columnsOpen}),
-      columnsOpen: s.columnsOpen,
+      columnsOpen: s.columnsOpen, columnsExpanded: String(s.columnsOpen),
       allColumns: COLS.map(c => ({
         label: colLabel(c),
-        style: "padding:5px 10px;background:" + (s.columns.includes(c.key) ? "rgba(232,98,42,0.14)" : "transparent") + ";border:1px solid " + (s.columns.includes(c.key) ? "rgba(232,98,42,0.5)" : "var(--l3)") + ";color:" + (s.columns.includes(c.key) ? "var(--accentSoft)" : "var(--dim)") + ";font-size:11px;cursor:" + (c.always ? "not-allowed" : "pointer"),
+        pressed: String(s.columns.includes(c.key)), always: !!c.always,
         toggle: () => { if (c.always) return; this.setState({columns: s.columns.includes(c.key) ? s.columns.filter(k => k !== c.key) : COLS.filter(x => s.columns.includes(x.key) || x.key === c.key).map(x => x.key)}); }
       })),
-      resetFilters: () => { this.setF(Object.assign({}, EMPTY_F)); this.setState({searchText: "", columns: DEFAULT_COLS.slice()}); },
+      resetColumns: () => this.setState({columns: DEFAULT_COLS.slice()}),
       activeChips: chips, chipsVisible: chips.length > 0,
 
       resultSummary: s.status === "ok"
         ? num(s.total) + (s.total === 1 ? " car matches" : " cars match") + (chips.length ? " " + chips.length + " constraint" + (chips.length === 1 ? "" : "s") : " the current view") + " in " + gameList(s.games)
-        : s.status === "loading" ? s.statusNote + "…" : "No result set",
+        : s.status === "loading" ? s.statusNote : "No result",
       isLoading: s.status === "loading",
-      loadingLabel: s.statusNote + "…",
+      loadingLabel: s.statusNote,
       hasResults: s.status === "ok" && rows.length > 0,
       noResults: s.status === "ok" && rows.length === 0,
       // The backend flags values the data does not contain at all. That is a
@@ -2361,45 +2380,36 @@ class Component extends DCLogic {
       noResultsTitle: absent ? "No eligible cars found" : "No exact matches",
       noResultsBody: absent
         || "The query returned zero rows. Nothing in the database satisfies every constraint at the same time, and constraints were not relaxed automatically.",
-      isDisconnected: s.status === "error",
+      isDisconnected: s.status === "error", retry: () => this.load(),
       bottleneck: bottleneckText(s.diagnosis),
       relaxOptions: this.relaxations({relaxed: s.relaxed}, (nf) => this.setF(nf)),
       columns: cols.map(c => ({
-        label: colLabel(c), arrow: s.sortKey === c.key ? (s.sortDir === 1 ? " ↑" : " ↓") : "",
-        style: this.thStyle(c.align, s.sortKey === c.key),
+        label: colLabel(c), cls: c.align === "right" ? "num" : "",
+        ariaSort: s.sortKey === c.key ? (s.sortDir === 1 ? "ascending" : "descending") : "none",
         onSort: () => this.setState({sortKey: c.key, sortDir: s.sortKey === c.key ? -s.sortDir : (c.align === "left" ? 1 : -1), page: 0})
       })),
       rows: tableRows,
-      pageLabel: s.total ? "Rows " + (page * PAGE + 1) + "–" + Math.min(s.total, page * PAGE + rows.length) + " of " + num(s.total) + " · page " + (page + 1) + "/" + pages + " · LIMIT " + PAGE + " OFFSET " + (page * PAGE) : "",
+      pageLabel: s.total ? "Rows " + (page * PAGE + 1) + " to " + Math.min(s.total, page * PAGE + rows.length) + " of " + num(s.total) + ", page " + (page + 1) + " of " + num(pages) : "",
       prevPage: () => this.setState({page: Math.max(0, page - 1)}),
       nextPage: () => this.setState({page: Math.min(pages - 1, page + 1)}),
-      prevStyle: "padding:9px 14px;background:transparent;border:1px solid var(--l3);color:" + (page === 0 ? "var(--disabled)" : "var(--text)") + ";font-size:12px;cursor:" + (page === 0 ? "default" : "pointer"),
-      nextStyle: "padding:9px 14px;background:transparent;border:1px solid var(--l3);color:" + (page >= pages - 1 ? "var(--disabled)" : "var(--text)") + ";font-size:12px;cursor:" + (page >= pages - 1 ? "default" : "pointer"),
+      noPrev: page === 0, noNext: page >= pages - 1,
 
       detailName: carName(car),
       detailPageUrl: car.id ? "/cars/" + encodeURIComponent(car.id) : "/cars",
-      detailGame: car.game ? gameOf(car.game).label : "—",
-      detailGameName: car.game ? gameOf(car.game).name : "",
-      detailGameStyle: "padding:3px 9px;border-radius:999px;border:1px solid " + gameOf(car.game).color + ";background:" + tint(gameOf(car.game).color, 14) +
-        ";font-size:11px;font-weight:600;letter-spacing:0.08em;color:var(--ink)",
+      detailSub: [car.game && gameOf(car.game).name, car.year == null ? "Year unknown" : car.year, car.cls && "class " + car.cls + (car.pi == null ? "" : " " + car.pi), car.dt && car.dt + " from stock"].filter(Boolean).join(", "),
       hasAlsoIn: !!(car.alsoIn && car.alsoIn.length),
       detailAlsoIn: (car.alsoIn || []).map(o => ({
-        label: (o.game_label || gameOf(o.game).label) + (otherListing(car, o) ? " · listed as " + otherListing(car, o) : ""),
+        label: (o.game_label || gameOf(o.game).label) + (otherListing(car, o) ? ", listed as " + otherListing(car, o) : ""),
         title: "This car in " + gameOf(o.game).name + (otherListing(car, o) ? ", where it is listed as the " + otherListing(car, o) : ""),
-        open: () => this.openCar(o.id),
-        style: "padding:4px 11px;border-radius:999px;border:1px solid " + gameOf(o.game).color + ";background:transparent;color:var(--soft);font-size:11px;font-weight:600;letter-spacing:0.08em;cursor:pointer"
+        open: () => this.openCar(o.id)
       })),
-      detailYear: car.year == null ? UNK : String(car.year),
-      detailDrivetrain: (car.dt || "—") + " · stock",
-      detailClassLabel: (car.cls || "—") + " " + (car.pi == null ? "" : car.pi),
-      detailClassStyle: "padding:3px 9px;background:var(--badge);border:1px solid " + (["S1","S2","R"].includes(car.cls) ? "rgba(232,98,42,0.5)" : "var(--l3)") + ";font-size:11px;color:" + (["S1","S2","R"].includes(car.cls) ? ACCENT : "var(--soft)"),
       detailHeadline: [
         {label: "Power", value: specVal(car.hp, "hp")},
         {label: "Torque", value: specVal(this.tqOf(car), uCfg.tq.unit)},
         {label: "Weight", value: specVal(this.wtOf(car), uCfg.wt.unit)},
         {label: "Value", value: specVal(car.price, "Cr")},
-        {label: "Power/weight", value: specVal(this.pw(car), uCfg.pw.unit)}
-      ].map(h => ({label: h.label, value: h.value, style: "font-size:20px;font-weight:500;color:var(--ink);margin-top:6px"})),
+        {label: "Power/weight", value: this.pw(car) == null ? UNK : Number(this.pw(car)).toFixed(3) + " " + uCfg.pw.unit}
+      ].map(h => Object.assign(h, {cls: h.value === UNK ? "unk" : ""})),
       detailSpecs: [
         // Year and PI are plain numbers, not quantities: no thousands separator.
         {label: "Year", v: car.year == null ? null : String(car.year)},
@@ -2411,17 +2421,17 @@ class Component extends DCLogic {
         {label: "Weight", v: this.wtOf(car) == null ? null : num(this.wtOf(car)) + " " + uCfg.wt.unit},
         {label: "Power-to-weight", v: this.pw(car) == null ? null : Number(this.pw(car)).toFixed(3) + " " + uCfg.pw.unit},
         {label: "Value", v: car.price == null ? null : num(car.price) + " Cr"}
-      ].map(x => ({label: x.label, value: specVal(x.v), style: specStyle(x.v)})),
+      ].map(x => ({label: x.label, value: specVal(x.v), cls: specClass(x.v)})),
       detailProvenance: [
-        {label: "Store", value: "ForzaHelper API · Supabase Postgres", color: "var(--soft)"},
-        {label: "Source", value: car.source || UNK, color: car.source ? "var(--soft)" : "var(--faint)"},
-        {label: "Units shown", value: metric ? "Metric" : "Imperial", color: "var(--soft)"},
-        {label: "Row key", value: car.id ? String(car.id) : UNK, color: "var(--dim)"}
-      ].map(p => ({label: p.label, value: p.value, style: "font-size:12px;color:" + p.color})),
+        {label: "Store", value: "ForzaHelper API, Supabase Postgres"},
+        {label: "Source", value: car.source || UNK},
+        {label: "Units shown", value: metric ? "Metric" : "Imperial"},
+        {label: "Row key", value: car.id ? String(car.id) : UNK}
+      ],
       detailToggleCompare: () => this.toggleCompare(car.id),
       detailFindSimilar: () => this.findSimilar(car),
       hasSimilarBack: !!s.similarFrom,
-      similarBackLabel: s.similarFrom ? "← Back to " + (s.similarFrom.name || "car") : "",
+      similarBackLabel: s.similarFrom ? "Back to the " + (s.similarFrom.name || "car") : "",
       backToSimilar: () => { if (s.similarFrom) this.openCar(s.similarFrom.id); },
       detailSimilarText: car.id ? "Opens the Car Finder with: " + this.similarText(car) : "",
       detailCompareLabel: s.compare.includes(car.id) ? "Remove from compare" : "Add to compare",
@@ -2431,24 +2441,21 @@ class Component extends DCLogic {
         const known = v != null;
         return {
           label: st.label,
-          value: known ? Number(v).toFixed(1) : "—",
-          valueStyle: "font-size:13px;color:" + (known ? "var(--ink)" : "var(--faint)"),
-          barStyle: "height:100%;width:" + (known ? Math.max(0, Math.min(10, v)) * 10 : 0) + "%;background:var(--accent)"
+          value: known ? Number(v).toFixed(1) : "n/a",
+          barStyle: "transform:scaleX(" + (known ? Math.max(0, Math.min(10, v)) / 10 : 0) + ")"
         };
       }),
 
       compareCars: compareCars.map(c => ({
         name: carName(c),
-        sub: (c.year == null ? "—" : c.year) + " · " + (c.cls || "—") + " " + (c.pi == null ? "" : c.pi),
-        tag: gameOf(c.game).label,
-        tagStyle: gameTagStyle(c.game) + ";margin:0 0 6px",
+        sub: [gameOf(c.game).label, c.year, c.cls && "class " + c.cls + (c.pi == null ? "" : " " + c.pi)].filter(Boolean).join(", "),
+        open: () => this.openCar(c.id), removeAria: "Remove " + carName(c),
         remove: () => this.toggleCompare(c.id),
         // The same car from another game, one click away.
         others: (c.alsoIn || []).filter(o => !s.compare.includes(o.id)).map(o => ({
-          label: "+ " + (o.game_label || gameOf(o.game).label),
+          label: "Add " + (o.game_label || gameOf(o.game).label),
           title: "Add the " + gameOf(o.game).name + " version to compare" + (otherListing(c, o) ? " (listed there as the " + otherListing(c, o) + ")" : ""),
-          add: () => this.addCompareVersion(o.id),
-          style: "padding:3px 7px;background:transparent;border:1px solid " + gameOf(o.game).color + ";color:var(--dim);font-size:10px;cursor:pointer"
+          add: () => this.addCompareVersion(o.id)
         }))
       })),
       compareRows, hasCompare: compareCars.length > 0, noCompare: compareCars.length === 0,
@@ -2457,25 +2464,25 @@ class Component extends DCLogic {
       onChatInput: (e) => this.setState({chatDraft: e.target.value}),
       onChatKey: (e) => { if (e.key === "Enter") this.send(); },
       sendChat: this.send,
-      clearChat: () => this.setState({messages: []}),
-      chatColumns: chatCols.map(k => { const c = COLS.find(x => x.key === k); return {label: c.label, style: this.thStyle(c.align, false) + ";cursor:default"}; }),
+      clearChat: () => { this.conversation = null; this.setState({messages: []}); },
+      chatColumns: chatCols.map(k => { const c = COLS.find(x => x.key === k); return {label: colLabel(c), cls: c.align === "right" ? "num" : ""}; }),
 
       dataSourceText: this.dataSourceText(s.gameCounts),
       dbFacts: [
         {label: "Store", value: "Supabase Postgres"},
-        {label: "Games", value: this.gameCountsLine(s.gameCounts) || "FH6 · FH5 · FH4"},
-        {label: "API", value: this.apiBase()},
+        {label: "Games", value: this.gameCountsLine(s.gameCounts) || "FH6, FH5, FH4"},
+        {label: "API", value: this.apiBase() || location.origin},
         {label: "Access", value: "structured filters via POST /api/cars/search"},
         {label: "Status", value: statusLabel},
         {label: "Units", value: metric ? "Metric columns" : "Imperial columns"}
       ],
 
       trustLevels: [
-        {badge: "SOURCE", text: "Every car and figure here comes from ManteoMax's Forza Spreadsheets. I don't check each one myself, so if something looks off, go with what the game says (also raise an issue on my GitHub, I will verify it myself and fix it).", color: "var(--ok)"},
-        {badge: "CLEANED UP", text: "Obvious typos in the sheets get fixed when the data loads. For example, if a stat was typed as \"4..5\", it's read as 4.5, and different spellings of the same thing are made to match.", color: "var(--warn)"},
-        {badge: "LINKED ACROSS GAMES", text: "The \"Also in\" links on a car's page show you which other games it's in. Cars are matched across FH6, FH5 and FH4 by name, or by their in-game ID if the name changed between games.", color: "var(--soft)"},
-        {badge: "INFERRED / DERIVED", text: "A few numbers are worked out from the sheets and don't come straight from the game: power-to-weight, and the metric units, which are converted from the imperial figures. These are always labelled ·derived, so you won't mistake them for in-game values.", color: "var(--soft)"}
-      ].map(t => ({badge: t.badge, text: t.text, badgeStyle: "display:inline-block;padding:3px 8px;border:1px solid " + t.color + ";font-size:10px;letter-spacing:0.1em;color:" + t.color}))
+        {badge: "Source", text: "Every car and figure here comes from ManteoMax's Forza Spreadsheets. I don't check each one myself, so if something looks off, go with what the game says (also raise an issue on my GitHub, I will verify it myself and fix it)."},
+        {badge: "Cleaned up", text: "Obvious typos in the sheets get fixed when the data loads. For example, if a stat was typed as \"4..5\", it's read as 4.5, and different spellings of the same thing are made to match."},
+        {badge: "Linked across games", text: "The \"Also in\" links on a car's page show you which other games it's in. Cars are matched across FH6, FH5 and FH4 by name, or by their in-game ID if the name changed between games."},
+        {badge: "Inferred / derived", text: "A few numbers are worked out from the sheets and don't come straight from the game: power-to-weight, and the metric units, which are converted from the imperial figures. These are always labelled ·derived, so you won't mistake them for in-game values."}
+      ]
     };
   }
 }
