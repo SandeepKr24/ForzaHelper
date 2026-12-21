@@ -23,7 +23,12 @@ from ..models import (
     SearchRequest,
 )
 from ..search import describe_unknown, search_cars, unknown_filter_values
-from .extraction import ConstraintExtractor, approximate_ranges, get_extractor
+from .extraction import (
+    ConstraintExtractor,
+    approximate_ranges,
+    get_extractor,
+    kept_filters,
+)
 
 # Words that imply a threshold the user has not actually given. Rather than
 # invent a number, the assistant says what it needs.
@@ -153,6 +158,7 @@ def chat(
             filters, response.total, response.count, len(relaxed), unknown_reasons
         ),
         filters=filters.active(),
+        kept_filters=kept_filters(request.message, state.active_filters, filters),
         interpretations=interpretations + unknown_reasons,
         count=response.count,
         total=response.total,

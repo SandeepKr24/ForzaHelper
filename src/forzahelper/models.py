@@ -346,6 +346,9 @@ class ChatResponse(BaseModel):
 
     message: str
     filters: dict[str, Any]
+    # The part of `filters` carried over from earlier turns, not asked for in
+    # this message. For a list filter, only the values that were carried over.
+    kept_filters: dict[str, Any] = Field(default_factory=dict)
     interpretations: list[str] = Field(default_factory=list)
     count: int
     total: int

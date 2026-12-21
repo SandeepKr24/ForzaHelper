@@ -368,6 +368,51 @@ class RuleBasedExtractor:
         return current.model_copy(update=update)
 
 
+def kept_filters(message: str, previous: CarFilters, current: CarFilters) -> dict[str, object]:
+    """The constraints in `current` that come from earlier turns.
+
+    A constraint is kept when it was already active and this message does not
+    ask for it again. The message is read with the rule-based parser whichever
+    extractor ran, so this costs no model call. Display only: the search uses
+    `current` either way.
+    """
+    text = message.lower()
+    asked = RuleBasedExtractor().extract(message, CarFilters())
+    before = previous.constraints()
+    numbers = {n.replace(",", "") for n in re.findall(r"\d[\d,]*", text)}
+
+    def says(value: str) -> bool:
+        # One letter is a PI class, which the parser reads; "a" is also a word.
+        return len(value) > 1 and bool(
+            re.search(rf"(?<!\w){re.escape(value.lower())}(?!\w)", text)
+        )
+
+    def restated(key: str, value: object) -> bool:
+        if getattr(asked, key) == value:
+            return True
+        if key.startswith("horsepower"):
+            target = asked.horsepower_target
+            return target is not None and target == current.horsepower_target
+        # Wordings the parser does not cover, such as "PI under 700".
+        if key.startswith("year") or (key.startswith("pi_") and re.search(r"\bpi\b", text)):
+            return str(value) in numbers
+        return key == "query" and says(str(value))
+
+    kept: dict[str, object] = {}
+    for key, value in current.constraints().items():
+        old = before.get(key)
+        if old is None or key in ("horsepower_target", "include_unknown"):
+            continue
+        if isinstance(value, list):
+            seen = {v.lower() for v in old} - {v.lower() for v in getattr(asked, key) or []}
+            values = [v for v in value if v.lower() in seen and not says(v)]
+            if values:
+                kept[key] = values
+        elif value == old and not restated(key, value):
+            kept[key] = value
+    return kept
+
+
 _SYSTEM_PROMPT = """\
 You convert a Forza Horizon car request into structured search filters.
 

@@ -14,7 +14,7 @@ Search and compare 2,347 cars from Forza Horizon 6, 5 and 4, either with filters
 
 Live: **https://forzahelper-fh6.vercel.app**
 
-![The Car Finder showing the request "RWD, German or American, 500 hp or more", the filters applied and one matching car](car_finder.png)
+![The Car Finder showing the request "RWD, American or German, 500 hp or more", the filters applied and a list of matching cars](car_finder.png)
 
 ## The problem
 
@@ -119,7 +119,7 @@ Expected output (shortened; counts change as the data is updated):
 uv run pytest
 ```
 
-222 tests cover filters, race picks, "around" ranges, follow-ups, malformed model output and SQL injection. Database tests skip without a database. The model is only called on request:
+226 tests cover filters, race picks, "around" ranges, follow-ups, malformed model output and SQL injection. Database tests skip without a database. The model is only called on request:
 
 ```bash
 FH_LIVE_LLM=1 uv run pytest tests/test_llm_live.py -v

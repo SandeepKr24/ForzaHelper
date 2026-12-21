@@ -791,6 +791,14 @@
                         <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
                       </sc-for>
                     </dl>
+                    <sc-if value="{{ msg.hasKept }}" hint-placeholder-val="{{ false }}">
+                      <h3>Kept from your last search</h3>
+                      <dl class="facts facts--kept">
+                        <sc-for list="{{ msg.kept }}" as="k" hint-placeholder-count="0">
+                          <div><dt>{{ k.label }}</dt><dd>{{ k.value }}<sc-if value="{{ k.canRemove }}" hint-placeholder-val="{{ false }}"><button type="button" class="link" onClick="{{ k.remove }}" aria-label="{{ k.aria }}">Remove</button></sc-if></dd></div>
+                        </sc-for>
+                      </dl>
+                    </sc-if>
                     <sc-for list="{{ msg.notes }}" as="n" hint-placeholder-count="0"><p>{{ n.text }}</p></sc-for>
                   </div>
                   <button type="button" class="btn btn--small" onClick="{{ msg.editFilters }}">Open in the table</button>
@@ -1052,6 +1060,21 @@ const EMPTY_F = {make:"", model:"", cls:[], piMin:"", piMax:"", dt:[], type:"", 
 const MULTI_F = ["cls", "dt", "country", "rarity"];
 const listOf = (v) => Array.isArray(v) ? v.filter(Boolean) : (v ? [String(v)] : []);
 const isSet = (v) => Array.isArray(v) ? v.length > 0 : !!v;
+// Backend filter names for the chips of activeChips(); a range is named by its
+// stem, which covers both ends.
+const API_FIELD = {make: "make", model: "model", cls: "pi_class", dt: "drivetrain", type: "car_type", country: "country", rarity: "rarity", q: "query"};
+const API_RANGE = {pi: "pi", year: "year", price: "price_cr", hp: "horsepower", wt: "weight_lb", tq: "torque_lbft"};
+// Backend filters `a` without the ones in `b`; lists lose only the values in b.
+const withoutFilters = (a, b) => {
+  const out = {};
+  Object.keys(a || {}).forEach(k => {
+    if (!b || b[k] == null) { out[k] = a[k]; return; }
+    if (!Array.isArray(a[k])) return;
+    const left = a[k].filter(v => !b[k].includes(v));
+    if (left.length) out[k] = left;
+  });
+  return out;
+};
 const NO_SUGGESTIONS = {suggestions: [], suggestOpen: false, suggestIndex: -1};
 const EMPTY_CAR = {id:"",make:"",model:"…",year:null,price:null,pi:null,cls:null,hp:null,tq_i:null,tq_m:null,wt_i:null,wt_m:null,pw_i:null,pw_m:null,dt:null,type:null,country:null,rarity:null,source:null};
 
@@ -2202,7 +2225,8 @@ class Component extends DCLogic {
       this.patchMsg(id, {
         status: "ok",
         rows: this.takeRows(d),
-        parsed: {f: this.fromApiFilters(d.filters), games: normGames((d.filters || {}).games || this.state.games), notes},
+        parsed: {f: this.fromApiFilters(d.filters), games: normGames((d.filters || {}).games || this.state.games), notes,
+                 api: d.filters || {}, kept: d.kept_filters || {}, conv: this.conversation},
         summary: d.message || "",
         diagnosis: diagnosisOf(d),
         relaxed: d.relaxed_results || []
@@ -2221,6 +2245,34 @@ class Component extends DCLogic {
       }
       const d = res.data || {};
       this.patchMsg(id, {status: "ok", rows: this.takeRows(d), diagnosis: diagnosisOf(d), relaxed: d.relaxed_results || []});
+    });
+  }
+
+  // Drops one kept filter from the conversation and searches again in place.
+  // Works on the backend's own values, so nothing is rounded on metric.
+  removeKept(m, chip) {
+    const p = m.parsed, stem = API_RANGE[chip.k.replace(/(Min|Max)$/, "")], drop = {};
+    Object.keys(p.kept).forEach(k => {
+      if (stem ? k === stem + "_min" || k === stem + "_max" : k === API_FIELD[chip.k])
+        drop[k] = MULTI_F.includes(chip.k) ? [chip.value] : p.kept[k];
+    });
+    // The rough target would bring the power range back on the next message.
+    if (stem === "horsepower") drop.horsepower_target = true;
+    const filters = withoutFilters(p.conv.active_filters, drop);
+    const conv = Object.assign({}, p.conv, {active_filters: filters});
+    this.conversation = conv;
+    const api = withoutFilters(p.api, drop);
+    const notes = p.notes.filter(t => /interpreted as|^Searching/.test(t) && !(stem === "horsepower" && / HP /.test(t)));
+    const parsed = Object.assign({}, p, {f: this.fromApiFilters(api), api, kept: withoutFilters(p.kept, drop), conv, notes});
+    this.patchMsg(m.id, {parsed, status: "running", rows: [], summary: "", relaxed: []});
+    this.api("/api/cars/search", {method: "POST", body: {filters, sort: conv.sort, limit: 10}}).then(res => {
+      if (!res.ok) {
+        this.patchMsg(m.id, {status: "error", errorMsg: res.message});
+        return;
+      }
+      const d = res.data || {};
+      this.patchMsg(m.id, {status: "ok", rows: this.takeRows(d), diagnosis: diagnosisOf(d), relaxed: d.relaxed_results || [],
+                           parsed: Object.assign({}, parsed, {notes: notes.concat(d.warnings || [])})});
     });
   }
 
@@ -2512,17 +2564,23 @@ class Component extends DCLogic {
     const axisKeys = [s.mapX, s.mapY].reduce((out, k) => out.concat([k + "Min", k + "Max"]), []);
 
     const chatCols = ["car","year","price","pi","cls","hp","tq","wt","dt"];
-    const messages = s.messages.map(m => {
+    const messages = s.messages.map((m, i) => {
       if (m.kind === "user") return {isUser: true, isResult: false, text: m.text};
       const pf = m.parsed.f, matched = m.rows || [];
       const mGames = m.parsed.games || s.games;
       const filters = [{label: "Games", value: gameList(mGames)}]
-        .concat(this.activeChips(pf).map(c => ({label: c.name, value: c.value})));
+        .concat(this.activeChips(m.parsed.kept ? this.fromApiFilters(withoutFilters(m.parsed.api, m.parsed.kept)) : pf)
+          .map(c => ({label: c.name, value: c.value})));
+      // Only the latest answer can be changed: later ones already built on it.
+      const canRemove = m.status === "ok" && i === s.messages.length - 1 && !!m.parsed.conv && m.parsed.conv === this.conversation;
+      const kept = this.activeChips(this.fromApiFilters(m.parsed.kept)).map(c => ({
+        label: c.name, value: c.value, canRemove, aria: "Remove " + c.label, remove: () => this.removeKept(m, c)
+      }));
       return {
         isUser: false, isResult: true,
         // What the backend interpreted, and why a selection changed. Counts of
         // rows lacking a figure are left out: they read as noise here.
-        filters, notes: m.parsed.notes.filter(t => !/were excluded/.test(t)).map(t => ({text: t})),
+        filters, kept, hasKept: kept.length > 0, notes: m.parsed.notes.filter(t => !/were excluded/.test(t)).map(t => ({text: t})),
         isRunning: m.status === "running",
         runningLabel: (matched.length ? "Searching" : "Interpreting your request"),
         isFailed: m.status === "error",

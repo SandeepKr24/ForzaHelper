@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from forzahelper.chat.extraction import LangChainExtractor, RuleBasedExtractor
+from forzahelper.chat.extraction import LangChainExtractor, RuleBasedExtractor, kept_filters
 from forzahelper.config import Settings
 from forzahelper.games import games_named
 from forzahelper.interpret import apply_tolerance
@@ -398,3 +398,42 @@ def test_model_path_bands_a_rough_weight(monkeypatch):
     filters = extractor.extract("American or Japanese cars around 1000 kg", CarFilters())
     assert filters.country == ["USA", "Japan"]
     assert (filters.weight_lb_min, filters.weight_lb_max) == (1984, 2426)
+
+
+# ---------------------------------------------------------------- kept filters
+
+
+@pytest.mark.parametrize(
+    "message,before,after,kept",
+    [
+        # "Find similar" ranges, then an unrelated request: the drivetrain is
+        # asked for again, the weight and torque are not.
+        (
+            "RWD, German or American, 500 hp or more",
+            dict(drivetrain=["RWD"], weight_lb_min=2200, weight_lb_max=2690,
+                 torque_lbft_min=500, torque_lbft_max=610, horsepower_min=755),
+            dict(drivetrain=["RWD"], weight_lb_min=2200, weight_lb_max=2690,
+                 torque_lbft_min=500, torque_lbft_max=610, horsepower_min=500,
+                 country=["Germany", "USA"]),
+            dict(weight_lb_min=2200, weight_lb_max=2690,
+                 torque_lbft_min=500, torque_lbft_max=610),
+        ),
+        # Nothing active before, nothing kept.
+        ("AWD cars", {}, dict(drivetrain=["AWD"]), {}),
+        # A list keeps only the values the message did not name.
+        ("also German", dict(country=["USA"]), dict(country=["USA", "Germany"]), dict(country=["USA"])),
+        # A rough target covers the range it became.
+        (
+            "around 500 hp",
+            dict(horsepower_min=450, horsepower_max=550, horsepower_target=500),
+            dict(horsepower_min=450, horsepower_max=550, horsepower_target=500),
+            {},
+        ),
+        # Values the rule-based parser has no words for.
+        ("a Toyota, PI under 700", dict(make=["Toyota"], pi_max=700), dict(make=["Toyota"], pi_max=700), {}),
+        # "a" is not class A.
+        ("a Japanese car", dict(pi_class=["A"]), dict(pi_class=["A"], country=["Japan"]), dict(pi_class=["A"])),
+    ],
+)
+def test_kept_filters_are_the_ones_not_asked_for(message, before, after, kept):
+    assert kept_filters(message, CarFilters(**before), CarFilters(**after)) == kept

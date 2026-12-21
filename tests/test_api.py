@@ -191,6 +191,11 @@ def test_chat_preserves_constraints_across_turns():
     assert second.filters["drivetrain"] == ["AWD"]
     assert second.filters["price_cr_max"] == 100000
     assert second.filters["country"] == ["Japan"]
+    assert first.kept_filters == {}
+    assert second.kept_filters == {
+        "drivetrain": ["AWD"], "price_cr_max": 100000,
+        "horsepower_min": 450, "horsepower_max": 550,
+    }
 
 
 def test_chat_asks_rather_than_guessing_a_threshold():

@@ -347,6 +347,9 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 .chat__req { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--space-lg); }
 .chat__req > div { flex: 0 1 560px; min-width: 0; }
 .chat__req h2 { font-size: var(--text-xl); }
+.chat__req h3 { margin-top: var(--space-lg); font-size: var(--text-lg); }
+.facts--kept > div { align-items: center; }
+.facts--kept .link { margin-left: var(--space-md); }
 .chat__req p { padding-top: var(--space-sm); font-size: var(--text-sm); }
 .chat__hits { display: grid; gap: var(--space-md); }
 .chat__hits > * { min-width: 0; }
