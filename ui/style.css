@@ -96,6 +96,9 @@ svg { display: block; flex: none; fill: currentColor; }
 .nudge .link, .tour .link { justify-self: start; color: inherit; text-decoration-color: currentColor; }
 .nudge__arrow { position: absolute; left: calc(100% + 6px); bottom: -22px; width: 60px; fill: none; stroke: var(--color-accent-2); stroke-width: 5; animation: nudge 900ms var(--ease-out) 6 alternate; }
 @keyframes nudge { from { transform: translate(-5px, -5px); } to { transform: none; } }
+/* The one for Race Picks is a strip of the header, so it covers nothing. */
+.mast .tour { padding-inline: var(--space-md); border-top: var(--rule-bar) solid var(--color-ink); border-bottom: 0; }
+.mast .tour .link { flex: none; text-decoration-color: currentColor; }
 .is-lit { outline: 3px solid var(--color-accent-2); outline-offset: 4px; }
 
 .starts { position: relative; }
@@ -312,6 +315,8 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 .cmp td small { margin-left: var(--space-xs); font: 500 var(--text-sm)/1 var(--font-body); }
 
 /* Race Picks */
+/* The walkthrough stays under the header while the cars scroll past. */
+.races .tour { position: sticky; top: 74px; z-index: var(--z-raised); margin-top: var(--space-lg); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); }
 .races__set { display: grid; gap: var(--space-md); margin-block: var(--space-lg); }
 .races__set .toggles { flex-wrap: wrap; }
 .races__set .toggle { min-width: 44px; min-height: 44px; }
@@ -422,6 +427,7 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
   .guide { display: contents; }
   .nudge { position: relative; order: 1; inset: auto; width: 100%; }
   .nudge__arrow { display: none; }
+  .races .tour { top: 62px; }
   .mast__sets { grid-area: sets; justify-content: space-between; }
   .mast__acts { grid-area: acts; justify-self: stretch; }
   .mast__acts .btn { flex: 1; }

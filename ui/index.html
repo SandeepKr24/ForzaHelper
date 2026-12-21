@@ -182,7 +182,7 @@
     <div class="mast__in">
       <nav class="mast__nav" aria-label="Pages">
         <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="2">
-          <button type="button" class="link" onClick="{{ item.go }}" aria-current="{{ item.current }}">{{ item.label }}</button>
+          <button type="button" class="{{ item.cls }}" onClick="{{ item.go }}" aria-current="{{ item.current }}">{{ item.label }}</button>
         </sc-for>
         <button type="button" class="link" onClick="{{ toggleTheme }}" aria-label="{{ themeAria }}">{{ themeLabel }}</button>
       </nav>
@@ -207,6 +207,15 @@
         </div>
       </div>
     </div>
+    <sc-if value="{{ raceInvite }}" hint-placeholder-val="{{ false }}">
+      <div class="tour" role="note">
+        <div><p><b>Got a race to enter?</b></p><p>Race Picks finds the best cars for it. We'll walk you through it.</p></div>
+        <div class="tour__acts">
+          <button type="button" class="link" onClick="{{ noRaceInvite }}">Not now</button>
+          <button type="button" class="btn btn--small btn--primary" onClick="{{ goRaces }}">Show me</button>
+        </div>
+      </div>
+    </sc-if>
   </header>
 
   <sc-if value="{{ isExplorer }}" hint-placeholder-val="{{ true }}">
@@ -679,10 +688,21 @@
 
   <sc-if value="{{ isRaces }}" hint-placeholder-val="{{ false }}">
     <main class="container page races" id="fh6-main">
-      <h1>Race Picks</h1>
-      <p class="lead">Choose a race and a class to see the stock cars that suit it best.</p>
+      <div class="chat__head">
+        <div><h1>Race Picks</h1><p class="lead">Choose a race and a class to see the stock cars that suit it best.</p></div>
+        <sc-if value="{{ noRaceTour }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn--small" onClick="{{ startRaceTour }}">How it works</button></sc-if>
+      </div>
+      <sc-if value="{{ raceTour }}" hint-placeholder-val="{{ false }}">
+        <div class="tour" id="fh6-race-tour" role="group" aria-label="How Race Picks works">
+          <div role="status"><p><b>{{ raceTour.title }}</b> <span class="tour__at">{{ raceTour.at }}</span></p><p>{{ raceTour.text }}</p></div>
+          <div class="tour__acts">
+            <sc-if value="{{ raceTour.endLabel }}" hint-placeholder-val="{{ true }}"><button type="button" class="link" onClick="{{ raceTour.end }}">{{ raceTour.endLabel }}</button></sc-if>
+            <button type="button" class="{{ raceTour.nextCls }}" onClick="{{ raceTour.next }}">{{ raceTour.nextLabel }}</button>
+          </div>
+        </div>
+      </sc-if>
       <div class="panel races__set">
-        <div class="pick">
+        <div class="{{ raceTypeCls }}">
           <span class="pick__label" id="fh6-race-type">Race type</span>
           <div class="toggles" role="group" aria-labelledby="fh6-race-type">
             <sc-for list="{{ raceTypes }}" as="r" hint-placeholder-count="6">
@@ -690,7 +710,7 @@
             </sc-for>
           </div>
         </div>
-        <div class="pick">
+        <div class="{{ raceClassCls }}">
           <span class="pick__label" id="fh6-race-class">Class</span>
           <div class="toggles" role="group" aria-labelledby="fh6-race-class">
             <sc-for list="{{ raceClasses }}" as="c" hint-placeholder-count="7">
@@ -700,6 +720,7 @@
         </div>
       </div>
       <p class="races__needs" role="status">{{ raceNeeds }}</p>
+      <div id="fh6-race-picks"></div>
       <sc-if value="{{ raceLoading }}" hint-placeholder-val="{{ false }}">
         <div class="panel panel--wait">Ranking the cars</div>
       </sc-if>
@@ -728,7 +749,7 @@
                     <div><dt>{{ st.label }}</dt><dd>{{ st.value }}</dd><span class="stats__rail"><span style="{{ st.barStyle }}"></span></span></div>
                   </sc-for>
                 </dl>
-                <button type="button" class="btn btn--small" onClick="{{ p.toggle }}" aria-pressed="{{ p.pressed }}" aria-label="{{ p.toggleAria }}">{{ p.toggleLabel }}</button>
+                <button type="button" class="{{ p.toggleCls }}" onClick="{{ p.toggle }}" aria-pressed="{{ p.pressed }}" aria-label="{{ p.toggleAria }}">{{ p.toggleLabel }}</button>
               </li>
             </sc-for>
           </ol>
@@ -1054,6 +1075,19 @@ const TOUR = [
   {id: "table", title: "That's the map.", text: "Filters, searches and the table all follow it, so start anywhere."}
 ];
 const TOUR_SEEN = "fh6-map-tour";
+// The walkthrough of Race Picks, offered once the map's has been answered.
+const RACE_TOUR = [
+  {id: "race", title: "Pick a race.", text: "Choose the kind of race you're entering, such as Drift.",
+    done: "The cars changed to suit it. The line under the buttons says what the race asks of a car."},
+  {id: "class", title: "Pick a class.", text: "Choose the class your event allows.",
+    done: "Every car here is now in that class as it comes, with no upgrades."},
+  {id: "compare", title: "Find your car.", text: "Each car says why it was picked, best first. Press Compare on one you like.",
+    done: "It's saved in Compare, at the top. Press a car's name to see all its figures."},
+  {id: "end", title: "That's Race Picks.", text: "Each game you switch on at the top gets its own list. The page's link keeps your race and class, so you can share it."}
+];
+const RACE_TOUR_SEEN = "fh6-race-tour";
+// A step as the walkthrough's bar shows it.
+const tourStep = (steps, i, text) => ({title: steps[i].title, at: (i + 1) + " of " + steps.length, text});
 const MAP_AXES = [["hp","Power"],["price","Value"],["wt","Weight"],["pi","Performance Index"],["year","Year"]];
 
 class Component extends DCLogic {
@@ -1069,6 +1103,8 @@ class Component extends DCLogic {
     // link that opens on results or another page.
     mapInvite: (() => { try { return !location.search && !localStorage.getItem(TOUR_SEEN); } catch (e) { return false; } })(),
     tour: -1, tourDone: false, ghost: null,
+    raceInvite: (() => { try { return !location.search && !localStorage.getItem(RACE_TOUR_SEEN); } catch (e) { return false; } })(),
+    raceTour: -1, raceTourDone: false,
     race: "road", raceClass: "A", raceData: null, raceStatus: "loading",
     games: DEFAULT_GAMES.slice(), groupByGame: true, gameCounts: {}, gameTotals: {}, cacheTick: 0,
     f: Object.assign({}, EMPTY_F)
@@ -1354,6 +1390,8 @@ class Component extends DCLogic {
       if (!first && (view === "races" || this._at === "races")) this.syncUrl(this.state.f, view === "races" ? view : "");
       // A car or a comparison opened from the race picks leads back to them.
       if (view !== "detail" && view !== "compare") this._fromRaces = view === "races";
+      if (view === "races" && this.raceInviteDue()) this.startRaceTour();
+      else if (view !== "races" && this.state.raceTour >= 0) this.endRaceTour();
       this._at = at;
       if (!first) (document.scrollingElement || document.documentElement).scrollTop = this.state.view === "explorer" ? this._explorerY || 0 : 0;
     }
@@ -1736,6 +1774,33 @@ class Component extends DCLogic {
     });
   }
 
+  // Race Picks' walkthrough waits its turn: the map's comes first.
+  raceInviteDue() { const s = this.state; return s.raceInvite && !s.mapInvite && s.tour < 0; }
+
+  noRaceInvite = () => {
+    try { localStorage.setItem(RACE_TOUR_SEEN, "1"); } catch (e) {}
+    this.setState({raceInvite: false});
+  };
+
+  startRaceTour = () => { this.noRaceInvite(); this.raceTourTo(0); };
+
+  endRaceTour = () => this.setState({raceTour: -1, raceTourDone: false});
+
+  raceTourTo(i) {
+    if (!RACE_TOUR[i]) return this.endRaceTour();
+    this.setState({raceTour: i, raceTourDone: false}, () => requestAnimationFrame(() => {
+      // The bar stays under the header, so the cars stop below it.
+      const bar = document.getElementById("fh6-race-tour");
+      if (!bar || i === 0) return;
+      this.glideTo(RACE_TOUR[i].id === "compare" ? Math.max(0, this.topOf("fh6-race-picks") - bar.offsetHeight - 16) : 0);
+    }));
+  }
+
+  raceTourDid(id) {
+    const s = this.state, step = RACE_TOUR[s.raceTour];
+    if (step && step.id === id && !s.raceTourDone) this.setState({raceTourDone: true});
+  }
+
   setRace(patch) {
     this.setState(patch);
     this.syncUrl(this.state.f, "races", patch);
@@ -1746,13 +1811,23 @@ class Component extends DCLogic {
     const known = s.facets.cls.length ? s.facets.cls : CLASSES;
     // A class the selected games lack stays listed while it is the one chosen.
     const classes = CLASSES.filter(c => known.includes(c) || c === s.raceClass);
+    const step = RACE_TOUR[s.raceTour], last = s.raceTour === RACE_TOUR.length - 1;
+    const lit = (id, cls) => cls + (step && step.id === id && !s.raceTourDone ? " is-lit" : "");
     return {
-      raceTypes: RACES.map(([id, label]) => ({label, pressed: String(id === s.race), pick: () => this.setRace({race: id})})),
-      raceClasses: classes.map(c => ({label: c, pressed: String(c === s.raceClass), pick: () => this.setRace({raceClass: c})})),
+      raceInvite: s.view === "explorer" && this.raceInviteDue(), noRaceInvite: this.noRaceInvite, goRaces: () => this.go("races"),
+      noRaceTour: !step, startRaceTour: this.startRaceTour,
+      raceTour: step && Object.assign(tourStep(RACE_TOUR, s.raceTour, s.raceTourDone ? step.done : step.text), {
+        next: () => this.raceTourTo(s.raceTour + 1),
+        nextLabel: last ? "Done" : "Next", nextCls: "btn btn--small" + (s.raceTourDone || last ? " btn--primary" : ""),
+        end: this.endRaceTour, endLabel: last ? "" : "Skip"
+      }),
+      raceTypeCls: lit("race", "pick"), raceClassCls: lit("class", "pick"),
+      raceTypes: RACES.map(([id, label]) => ({label, pressed: String(id === s.race), pick: () => { this.setRace({race: id}); this.raceTourDid("race"); }})),
+      raceClasses: classes.map(c => ({label: c, pressed: String(c === s.raceClass), pick: () => { this.setRace({raceClass: c}); this.raceTourDid("class"); }})),
       raceLoading: s.raceStatus === "loading", raceFailed: s.raceStatus === "error",
       retryRaces: () => this.loadRaces(),
       raceNeeds: d ? d.needs : "",
-      raceGames: !d ? [] : d.games.map(g => ({
+      raceGames: !d ? [] : d.games.map((g, gi) => ({
         name: g.game_name,
         count: g.picks.length ? "Top " + g.picks.length + " of " + num(g.pool) + (s.race === "drift" ? " RWD" : "") + " cars, stock class " + d.pi_class : "",
         notes: g.notes.map(text => ({text})),
@@ -1767,7 +1842,8 @@ class Component extends DCLogic {
               value: Number(st.value).toFixed(1),
               barStyle: "transform:scaleX(" + Math.max(0, Math.min(10, st.value)) / 10 + ")"
             })),
-            open: () => this.openCar(c.id), toggle: () => this.toggleCompare(c.id),
+            open: () => this.openCar(c.id), toggle: () => { this.toggleCompare(c.id); if (!on) this.raceTourDid("compare"); },
+            toggleCls: gi === 0 && p.rank === 1 ? lit("compare", "btn btn--small") : "btn btn--small",
             pressed: String(on), toggleLabel: on ? "In compare" : "Compare", toggleAria: "Compare " + carName(c)
           };
         })
@@ -2466,7 +2542,7 @@ class Component extends DCLogic {
     return {
       // Compare and Car Finder are omitted here: both have a dedicated button on
       // the right of the header, and Compare's also carries the selection count.
-      navItems: [["explorer","Cars"],["races","Race Picks"],["about","About / Data"]].map(([v, label]) => ({label, current: navActive(v) ? "page" : null, go: () => v === "explorer" ? this.goCars() : this.go(v)})),
+      navItems: [["explorer","Cars"],["races","Race Picks"],["about","About / Data"]].map(([v, label]) => ({label, cls: v === "races" && s.view === "explorer" && this.raceInviteDue() ? "link is-lit" : "link", current: navActive(v) ? "page" : null, go: () => v === "explorer" ? this.goCars() : this.go(v)})),
       gameOptions: GAMES.map(g => {
         const on = s.games.includes(g.id), last = on && s.games.length === 1;
         const n = s.gameCounts[g.id];
@@ -2487,8 +2563,7 @@ class Component extends DCLogic {
       mapBtnCls: s.mapInvite && !s.mapOpen && !chips.length ? "btn is-lit" : "btn",
       noTour: !step, startTour: this.startTour,
       tour: step && {
-        title: step.title, at: (s.tour + 1) + " of " + steps.length,
-        text: s.tourDone ? coarse && step.touchDone || step.done : coarse && step.touch || step.text,
+        ...tourStep(steps, s.tour, s.tourDone ? coarse && step.touchDone || step.done : coarse && step.touch || step.text),
         next: () => last ? (this.endTour(), this.goCars()) : this.tourTo(s.tour + 1),
         nextLabel: last ? "See the cars" : "Next", nextCls: "btn btn--small" + (s.tourDone || last ? " btn--primary" : ""),
         end: this.endTour, endLabel: last ? "Stay on the map" : "Skip"
