@@ -14,7 +14,7 @@ Search and compare 2,347 cars from Forza Horizon 6, 5 and 4, either with filters
 
 Live: **https://forzahelper-fh6.vercel.app**
 
-![The Car Finder turning "American or Japanese AWD cars with 250 hp minimum" into filters and a list of matching cars](car_finder.png)
+![The Car Finder showing the request "RWD, German or American, 500 hp or more", the filters applied and one matching car](car_finder.png)
 
 ## The problem
 
