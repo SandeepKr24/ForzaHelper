@@ -24,6 +24,7 @@ I take part in Forza Discord challenges such as "a lightweight, realistic Japane
 
 - **Explorer:** filter and sort on 11 fields across any mix of FH6, FH5 and FH4, with shareable URLs.
 - **Car Finder:** plain-English search with follow-ups. "Around 500 hp" becomes 450–550 hp, and the response says so.
+- **Race Picks:** choose Road, Dirt, Cross Country, Drag, Drift or Street and a class, and get the best stock cars in each selected game, each with a short reason.
 - **Compare:** up to four cars side by side, differences marked.
 - **Car details:** specifications, in-game performance stats, upgrade options and the same car in other games.
 - **Server-rendered car pages** at `/cars/<id>` with a sitemap, for search engines.
@@ -118,7 +119,7 @@ Expected output (shortened; counts change as the data is updated):
 uv run pytest
 ```
 
-196 tests cover filters, "around" ranges, follow-ups, malformed model output and SQL injection. Database tests skip without a database. The model is only called on request:
+222 tests cover filters, race picks, "around" ranges, follow-ups, malformed model output and SQL injection. Database tests skip without a database. The model is only called on request:
 
 ```bash
 FH_LIVE_LLM=1 uv run pytest tests/test_llm_live.py -v

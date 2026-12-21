@@ -180,29 +180,31 @@
 
   <header class="mast">
     <div class="mast__in">
-      <div class="mast__sets">
-        <!-- Any combination of FH6, FH5 and FH4; never none. -->
-        <div class="toggles" role="group" aria-label="Games to show">
-          <sc-for list="{{ gameOptions }}" as="g" hint-placeholder-count="3">
-            <button type="button" class="toggle" onClick="{{ g.toggle }}" aria-pressed="{{ g.pressed }}" title="{{ g.title }}">{{ g.label }}</button>
-          </sc-for>
-        </div>
-        <div class="toggles toggles--joined" role="group" aria-label="Measurement units">
-          <sc-for list="{{ unitOptions }}" as="u" hint-placeholder-count="2">
-            <button type="button" class="toggle" onClick="{{ u.onClick }}" aria-pressed="{{ u.pressed }}">{{ u.label }}</button>
-          </sc-for>
-        </div>
-      </div>
-      <a class="mast__name" href="./" aria-label="Forza Helper, home"><svg class="logo" viewBox="6 6 52 52" aria-hidden="true"><path d="M17.2 50.8A21 21 0 0 1 43.7 18.6"></path><path class="logo__needle" d="M32 36L44 24"></path><path class="logo__red" d="M48.1 22.5A21 21 0 0 1 46.8 50.8"></path><circle cx="32" cy="36" r="6.5"></circle></svg>Forza Helper</a>
       <nav class="mast__nav" aria-label="Pages">
         <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="2">
           <button type="button" class="link" onClick="{{ item.go }}" aria-current="{{ item.current }}">{{ item.label }}</button>
         </sc-for>
         <button type="button" class="link" onClick="{{ toggleTheme }}" aria-label="{{ themeAria }}">{{ themeLabel }}</button>
       </nav>
-      <div class="mast__acts">
-        <button type="button" class="btn btn--small" onClick="{{ goCompare }}" aria-current="{{ compareCurrent }}">Compare ({{ compareCount }})</button>
-        <button type="button" class="btn btn--small btn--primary" onClick="{{ goChat }}" aria-current="{{ chatCurrent }}">Car Finder</button>
+      <a class="mast__name" href="./" aria-label="Forza Helper, home"><svg class="logo" viewBox="6 6 52 52" aria-hidden="true"><path d="M17.2 50.8A21 21 0 0 1 43.7 18.6"></path><path class="logo__needle" d="M32 36L44 24"></path><path class="logo__red" d="M48.1 22.5A21 21 0 0 1 46.8 50.8"></path><circle cx="32" cy="36" r="6.5"></circle></svg>Forza Helper</a>
+      <div class="mast__right">
+        <div class="mast__sets">
+          <!-- Any combination of FH6, FH5 and FH4; never none. -->
+          <div class="toggles" role="group" aria-label="Games to show">
+            <sc-for list="{{ gameOptions }}" as="g" hint-placeholder-count="3">
+              <button type="button" class="toggle" onClick="{{ g.toggle }}" aria-pressed="{{ g.pressed }}" title="{{ g.title }}">{{ g.label }}</button>
+            </sc-for>
+          </div>
+          <div class="toggles toggles--joined" role="group" aria-label="Measurement units">
+            <sc-for list="{{ unitOptions }}" as="u" hint-placeholder-count="2">
+              <button type="button" class="toggle" onClick="{{ u.onClick }}" aria-pressed="{{ u.pressed }}">{{ u.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div class="mast__acts">
+          <button type="button" class="btn btn--small" onClick="{{ goCompare }}" aria-current="{{ compareCurrent }}">Compare ({{ compareCount }})</button>
+          <button type="button" class="btn btn--small btn--primary" onClick="{{ goChat }}" aria-current="{{ chatCurrent }}">Car Finder</button>
+        </div>
       </div>
     </div>
   </header>
@@ -542,7 +544,7 @@
 
   <sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
     <main class="container page car" id="fh6-main">
-      <button type="button" class="link" onClick="{{ goExplorer }}">Back to the cars</button>
+      <button type="button" class="link" onClick="{{ detailBack }}">{{ detailBackLabel }}</button>
       <h1>{{ detailName }}</h1>
       <p class="lead">{{ detailSub }}</p>
       <div class="car__acts">
@@ -672,6 +674,66 @@
           <div class="panel__acts"><button type="button" class="btn btn--primary" onClick="{{ goCars }}">Pick some cars</button></div>
         </div>
       </sc-if>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{ isRaces }}" hint-placeholder-val="{{ false }}">
+    <main class="container page races" id="fh6-main">
+      <h1>Race Picks</h1>
+      <p class="lead">Choose a race and a class to see the stock cars that suit it best.</p>
+      <div class="panel races__set">
+        <div class="pick">
+          <span class="pick__label" id="fh6-race-type">Race type</span>
+          <div class="toggles" role="group" aria-labelledby="fh6-race-type">
+            <sc-for list="{{ raceTypes }}" as="r" hint-placeholder-count="6">
+              <button type="button" class="toggle" onClick="{{ r.pick }}" aria-pressed="{{ r.pressed }}">{{ r.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div class="pick">
+          <span class="pick__label" id="fh6-race-class">Class</span>
+          <div class="toggles" role="group" aria-labelledby="fh6-race-class">
+            <sc-for list="{{ raceClasses }}" as="c" hint-placeholder-count="7">
+              <button type="button" class="toggle" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}">{{ c.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <p class="races__needs" role="status">{{ raceNeeds }}</p>
+      <sc-if value="{{ raceLoading }}" hint-placeholder-val="{{ false }}">
+        <div class="panel panel--wait">Ranking the cars</div>
+      </sc-if>
+      <sc-if value="{{ raceFailed }}" hint-placeholder-val="{{ false }}">
+        <div class="panel panel--say" role="alert">
+          <h3>The picks could not be loaded</h3>
+          <p>The server turned the request down or did not answer.</p>
+          <div class="panel__acts"><button type="button" class="btn btn--small" onClick="{{ retryRaces }}">Try again</button></div>
+        </div>
+      </sc-if>
+      <sc-for list="{{ raceGames }}" as="g" hint-placeholder-count="1">
+        <section>
+          <div class="car__t"><h2>{{ g.name }}</h2><p>{{ g.count }}</p></div>
+          <sc-for list="{{ g.notes }}" as="n" hint-placeholder-count="0"><p class="races__note">{{ n.text }}</p></sc-for>
+          <ol class="races__list">
+            <sc-for list="{{ g.picks }}" as="p" hint-placeholder-count="5">
+              <li>
+                <b class="races__rank" aria-hidden="true">{{ p.rank }}</b>
+                <div class="races__car">
+                  <h3><button type="button" onClick="{{ p.open }}">{{ p.name }}</button></h3>
+                  <p class="races__sub">{{ p.sub }}</p>
+                  <p>{{ p.reason }}</p>
+                </div>
+                <dl class="stats">
+                  <sc-for list="{{ p.stats }}" as="st" hint-placeholder-count="4">
+                    <div><dt>{{ st.label }}</dt><dd>{{ st.value }}</dd><span class="stats__rail"><span style="{{ st.barStyle }}"></span></span></div>
+                  </sc-for>
+                </dl>
+                <button type="button" class="btn btn--small" onClick="{{ p.toggle }}" aria-pressed="{{ p.pressed }}" aria-label="{{ p.toggleAria }}">{{ p.toggleLabel }}</button>
+              </li>
+            </sc-for>
+          </ol>
+        </section>
+      </sc-for>
     </main>
   </sc-if>
 
@@ -922,6 +984,10 @@ const STATS = [
   {key: "braking", label: "Braking"}, {key: "offroad", label: "Offroad", notIn: ["fh4"]}
 ];
 
+// The race types of the Race Picks page. Ids match the backend's recommend.py.
+const RACES = [["road", "Road"], ["dirt", "Dirt"], ["cross_country", "Cross Country"], ["drag", "Drag"], ["drift", "Drift"], ["street", "Street"]];
+const CLASSES = ["D", "C", "B", "A", "S1", "S2", "R", "X"];
+
 // The upgrade views on the car detail page. Names match the game's menus.
 const UPGRADES = [
   {key: "engine", field: "engineSwaps", label: "Engine Swaps", one: "Engine Swap", where: "Upgrades › Conversions › Engine"},
@@ -1003,6 +1069,7 @@ class Component extends DCLogic {
     // link that opens on results or another page.
     mapInvite: (() => { try { return !location.search && !localStorage.getItem(TOUR_SEEN); } catch (e) { return false; } })(),
     tour: -1, tourDone: false, ghost: null,
+    race: "road", raceClass: "A", raceData: null, raceStatus: "loading",
     games: DEFAULT_GAMES.slice(), groupByGame: true, gameCounts: {}, gameTotals: {}, cacheTick: 0,
     f: Object.assign({}, EMPTY_F)
   };
@@ -1056,6 +1123,10 @@ class Component extends DCLogic {
       });
       const v = p.get("view");
       if (touched || v) this.setState({f, view: v && v !== "detail" ? v : this.state.view});
+      if (v === "races") {
+        if (RACES.some(([id]) => id === p.get("race"))) this.setState({race: p.get("race")});
+        if (CLASSES.includes(p.get("class"))) this.setState({raceClass: p.get("class")});
+      }
       // A link carrying filters is a link to results, so open on the table.
       // A plain reload has no filters in the URL and still starts at the hero.
       if (touched) this.jumpToTable();
@@ -1273,11 +1344,16 @@ class Component extends DCLogic {
     // Dropdowns and slider bounds describe the selected games only.
     if (this.state.games.join() !== this._facetGames) this.loadFacets();
     this.syncMap();
+    if (this.state.view === "races" && this.raceKey() !== this._raceKey) this.loadRaces();
     // A new page opens at its top; going back to the explorer returns to where
     // it was left, unless a jump to the table is on its way.
     const at = this.state.view + (this.state.view === "detail" ? this.state.detailId : "");
     if (at !== this._at) {
-      const first = this._at === undefined;
+      const first = this._at === undefined, view = this.state.view;
+      // The race picks have a link of their own, so the address follows them.
+      if (!first && (view === "races" || this._at === "races")) this.syncUrl(this.state.f, view === "races" ? view : "");
+      // A car or a comparison opened from the race picks leads back to them.
+      if (view !== "detail" && view !== "compare") this._fromRaces = view === "races";
       this._at = at;
       if (!first) (document.scrollingElement || document.documentElement).scrollTop = this.state.view === "explorer" ? this._explorerY || 0 : 0;
     }
@@ -1645,6 +1721,60 @@ class Component extends DCLogic {
     });
   }
 
+  // ---- race picks -----------------------------------------------------------
+  raceKey() { const s = this.state; return [s.race, s.raceClass, s.games.join()].join("|"); }
+
+  // The best cars for the chosen race and class, ranked per game by the backend.
+  loadRaces() {
+    const s = this.state, key = this._raceKey = this.raceKey();
+    this.setState({raceStatus: "loading", raceData: null});
+    this.api("/api/recommendations?race=" + s.race + "&pi_class=" + s.raceClass + "&" + this.gamesQs()).then(res => {
+      if (key !== this._raceKey) return;
+      if (!res.ok || !res.data) { this.setState({raceStatus: "error"}); return; }
+      res.data.games.forEach(g => this.takeRows({results: g.picks.map(p => p.car)}));
+      this.setState({raceStatus: "ok", raceData: res.data});
+    });
+  }
+
+  setRace(patch) {
+    this.setState(patch);
+    this.syncUrl(this.state.f, "races", patch);
+  }
+
+  raceProps() {
+    const s = this.state, d = s.raceData;
+    const known = s.facets.cls.length ? s.facets.cls : CLASSES;
+    // A class the selected games lack stays listed while it is the one chosen.
+    const classes = CLASSES.filter(c => known.includes(c) || c === s.raceClass);
+    return {
+      raceTypes: RACES.map(([id, label]) => ({label, pressed: String(id === s.race), pick: () => this.setRace({race: id})})),
+      raceClasses: classes.map(c => ({label: c, pressed: String(c === s.raceClass), pick: () => this.setRace({raceClass: c})})),
+      raceLoading: s.raceStatus === "loading", raceFailed: s.raceStatus === "error",
+      retryRaces: () => this.loadRaces(),
+      raceNeeds: d ? d.needs : "",
+      raceGames: !d ? [] : d.games.map(g => ({
+        name: g.game_name,
+        count: g.picks.length ? "Top " + g.picks.length + " of " + num(g.pool) + (s.race === "drift" ? " RWD" : "") + " cars, stock class " + d.pi_class : "",
+        notes: g.notes.map(text => ({text})),
+        picks: g.picks.map(p => {
+          const c = this.cache[p.car.id], on = s.compare.includes(c.id);
+          return {
+            rank: p.rank, name: carName(c), reason: p.reason,
+            sub: [c.year, c.type, c.pi != null && "PI " + c.pi, c.dt, c.hp != null && num(c.hp) + " hp",
+              this.wtOf(c) != null && num(this.wtOf(c)) + " " + this.u().wt.unit, c.price != null && num(c.price) + " Cr"].filter(Boolean).join(", "),
+            stats: p.stats.map(st => ({
+              label: STATS.find(x => x.key === st.key).label + (st.source_game ? " (" + gameOf(st.source_game).label + ")" : ""),
+              value: Number(st.value).toFixed(1),
+              barStyle: "transform:scaleX(" + Math.max(0, Math.min(10, st.value)) / 10 + ")"
+            })),
+            open: () => this.openCar(c.id), toggle: () => this.toggleCompare(c.id),
+            pressed: String(on), toggleLabel: on ? "In compare" : "Compare", toggleAria: "Compare " + carName(c)
+          };
+        })
+      }))
+    };
+  }
+
   // Facets and slider bounds come from one metadata call; the backend reads
   // them from the data, so nothing here hard-codes a value list.
   loadFacets() {
@@ -1693,7 +1823,7 @@ class Component extends DCLogic {
   }
 
   // ---- navigation ---------------------------------------------------------
-  // `over` carries a games or group value just set, which this.state may not
+  // `over` carries a games, group or race value just set, which this.state may not
   // show yet.
   syncUrl(f, view, over) {
     try {
@@ -1708,6 +1838,10 @@ class Component extends DCLogic {
       if (!sameGames(games, DEFAULT_GAMES)) p.set("games", games.join(","));
       if (!group) p.set("group", "0");
       if (view) p.set("view", view);
+      if (view === "races") {
+        p.set("race", o.race || this.state.race);
+        p.set("class", o.raceClass || this.state.raceClass);
+      }
       history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : ""));
     } catch (e) {}
   }
@@ -2332,7 +2466,7 @@ class Component extends DCLogic {
     return {
       // Compare and Car Finder are omitted here: both have a dedicated button on
       // the right of the header, and Compare's also carries the selection count.
-      navItems: [["explorer","Cars"],["about","About / Data"]].map(([v, label]) => ({label, current: navActive(v) ? "page" : null, go: () => v === "explorer" ? this.goCars() : this.go(v)})),
+      navItems: [["explorer","Cars"],["races","Race Picks"],["about","About / Data"]].map(([v, label]) => ({label, current: navActive(v) ? "page" : null, go: () => v === "explorer" ? this.goCars() : this.go(v)})),
       gameOptions: GAMES.map(g => {
         const on = s.games.includes(g.id), last = on && s.games.length === 1;
         const n = s.gameCounts[g.id];
@@ -2400,14 +2534,16 @@ class Component extends DCLogic {
         if (s.view !== "compare") this.compareFrom = s.view === "detail" && car.id ? {id: car.id, name: carName(car)} : null;
         this.go("compare");
       },
-      compareBack: () => this.compareFrom ? this.openCar(this.compareFrom.id) : this.go("explorer"),
-      compareBackLabel: "Back to the " + (this.compareFrom ? this.compareFrom.name : "cars"),
-      goChat: () => this.go("chat"), goExplorer: () => this.go("explorer"),
+      compareBack: () => this.compareFrom ? this.openCar(this.compareFrom.id) : this.go(this._fromRaces ? "races" : "explorer"),
+      detailBack: () => this.go(this._fromRaces ? "races" : "explorer"),
+      detailBackLabel: "Back to the " + (this._fromRaces ? "race picks" : "cars"),
+      compareBackLabel: "Back to the " + (this.compareFrom ? this.compareFrom.name : this._fromRaces ? "race picks" : "cars"),
+      goChat: () => this.go("chat"),
       compareCurrent: s.view === "compare" ? "page" : null, chatCurrent: s.view === "chat" ? "page" : null,
       themeLabel: s.theme === "light" ? "Dark" : "Light",
       themeAria: "Switch to " + (s.theme === "light" ? "dark" : "light") + " mode",
       toggleTheme: () => { const t = s.theme === "light" ? "dark" : "light"; this.applyTheme(t); this.setState({theme: t}); try { localStorage.setItem("fh6-theme", t); } catch (e) {} },
-      isExplorer: s.view === "explorer", isDetail: s.view === "detail", isCompare: s.view === "compare", isChat: s.view === "chat", isAbout: s.view === "about",
+      isExplorer: s.view === "explorer", isDetail: s.view === "detail", isCompare: s.view === "compare", isChat: s.view === "chat", isRaces: s.view === "races", ...this.raceProps(), isAbout: s.view === "about",
 
       searchText: s.searchText,
       onSearchInput: (e) => this.setState({searchText: e.target.value}),
@@ -2469,7 +2605,7 @@ class Component extends DCLogic {
       selectFilters: [
         mkSelect("make", "Make", s.facets.make),
         mkSelect("model", "Model", s.facets.model || []),
-        mkMulti("cls", "Class", (s.facets.cls && s.facets.cls.length) ? s.facets.cls : ["D","C","B","A","S1","S2","R","X"]),
+        mkMulti("cls", "Class", (s.facets.cls && s.facets.cls.length) ? s.facets.cls : CLASSES),
         mkSelect("type", "Type", s.facets.type),
         mkMulti("country", "Country", s.facets.country || []),
         mkMulti("dt", "Drivetrain", (s.facets.dt && s.facets.dt.length) ? s.facets.dt : ["AWD","RWD","FWD"]),

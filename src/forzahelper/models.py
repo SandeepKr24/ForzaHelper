@@ -37,6 +37,7 @@ SortField = Literal[
     "drivetrain",
 ]
 SortDirection = Literal["asc", "desc"]
+RaceType = Literal["road", "dirt", "cross_country", "drag", "drift", "street"]
 
 
 class Sort(BaseModel):
@@ -272,6 +273,50 @@ class SearchResponse(BaseModel):
     relaxed_results: list[RelaxedResultSet] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     query_metadata: QueryMetadata | None = None
+
+
+class RecommendedStat(BaseModel):
+    """A stock stat bar that counted towards a recommendation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+    value: float
+    # Set when the car's own game lacks the stat and another game's was used.
+    source_game: str | None = None
+
+
+class Recommendation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rank: int
+    reason: str
+    stats: list[RecommendedStat]
+    car: CarResult
+
+
+class GameRecommendations(BaseModel):
+    """One game's picks. Games are ranked apart: their classes differ."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    game: str
+    game_label: str
+    game_name: str
+    # How many cars the picks were chosen from.
+    pool: int
+    notes: list[str] = Field(default_factory=list)
+    picks: list[Recommendation]
+
+
+class RecommendationResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    race: RaceType
+    race_label: str
+    needs: str
+    pi_class: str
+    games: list[GameRecommendations]
 
 
 class ConversationState(BaseModel):

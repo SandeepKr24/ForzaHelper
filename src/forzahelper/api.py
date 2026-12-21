@@ -31,11 +31,14 @@ from .models import (
     CarResult,
     ChatRequest,
     ChatResponse,
+    RaceType,
+    RecommendationResponse,
     SearchRequest,
     SearchResponse,
     Sort,
 )
 from .pages import router as pages_router
+from .recommend import recommend_cars
 from .search import (
     POINT_FIELDS,
     car_points,
@@ -273,6 +276,18 @@ class PointsRequest(BaseModel):
 def points(request: PointsRequest, settings: SettingsDep) -> dict[str, Any]:
     """Every matching car in a compact form, for the explorer's map."""
     return {"fields": POINT_FIELDS, "rows": car_points(request.filters, settings)}
+
+
+@app.get("/api/recommendations", response_model=RecommendationResponse)
+def recommendations(
+    settings: SettingsDep,
+    race: RaceType,
+    pi_class: Annotated[str, Query(min_length=1, max_length=4)],
+    games: GamesQuery = None,
+    limit: Annotated[int, Query(ge=1, le=10)] = 5,
+) -> RecommendationResponse:
+    """The best stock cars for a race type and class, per selected game."""
+    return recommend_cars(race, pi_class, games, limit, settings)
 
 
 class CompareRequest(BaseModel):
