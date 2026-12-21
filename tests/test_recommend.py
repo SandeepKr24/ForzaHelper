@@ -86,6 +86,18 @@ def test_every_race_has_picks_in_every_game(client, race):
 
 
 @requires_db
+def test_a_longer_list_starts_with_the_shorter_one(client):
+    def picks(limit: int) -> list[str]:
+        params = {"race": "road", "pi_class": "A", "games": "fh6", "limit": limit}
+        (game,) = client.get("/api/recommendations", params=params).json()["games"]
+        return [p["car"]["id"] for p in game["picks"]]
+
+    fifteen = picks(15)
+    assert len(fifteen) == 15
+    assert picks(5) == fifteen[:5]
+
+
+@requires_db
 def test_fh4_offroad_figures_are_marked_as_borrowed(client):
     r = client.get(
         "/api/recommendations", params={"race": "dirt", "pi_class": "A", "games": "fh4"}
@@ -113,7 +125,7 @@ def test_class_missing_from_a_game_is_explained(client):
 @requires_db
 @pytest.mark.parametrize(
     "params",
-    [{"race": "rally", "pi_class": "A"}, {"race": "road"}, {"race": "road", "pi_class": "A", "games": "fh9"}],
+    [{"race": "rally", "pi_class": "A"}, {"race": "road"}, {"race": "road", "pi_class": "A", "limit": 16}, {"race": "road", "pi_class": "A", "games": "fh9"}],
 )
 def test_bad_requests_are_rejected(client, params):
     assert client.get("/api/recommendations", params=params).status_code == 422

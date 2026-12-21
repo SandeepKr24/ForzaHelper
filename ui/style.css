@@ -317,9 +317,10 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 /* Race Picks */
 /* The walkthrough stays under the header while the cars scroll past. */
 .races .tour { position: sticky; top: 74px; z-index: var(--z-raised); margin-top: var(--space-lg); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); }
-.races__set { display: grid; gap: var(--space-md); margin-block: var(--space-lg); }
+.races__set { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-md) var(--gap-columns); margin-block: var(--space-lg); }
 .races__set .toggles { flex-wrap: wrap; }
 .races__set .toggle { min-width: 44px; min-height: 44px; }
+.races__top { grid-area: 1 / 2; }
 .races__needs { max-width: 68ch; }
 .races > section { padding-top: var(--space-2xl); }
 .races h2 { max-width: none; font-size: var(--text-3xl); }
@@ -442,6 +443,8 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
   .type__in { flex-wrap: wrap; }
   .type label { width: 100%; text-align: center; }
   .map__well, .car__cols { grid-template-columns: minmax(0, 1fr); }
+  .races__set { grid-template-columns: minmax(0, 1fr); }
+  .races__top { grid-area: auto; }
   .races__list li { grid-template-columns: 2.5rem minmax(0, 1fr); }
   .races__list .stats, .races__list .btn { grid-column: 2; }
   .map__car { border-left: 0; border-top: var(--rule-bar) solid var(--color-ink); }

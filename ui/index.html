@@ -718,6 +718,14 @@
             </sc-for>
           </div>
         </div>
+        <div class="pick races__top">
+          <span class="pick__label" id="fh6-race-top">Cars to show</span>
+          <div class="toggles" role="group" aria-labelledby="fh6-race-top">
+            <sc-for list="{{ raceTops }}" as="t" hint-placeholder-count="3">
+              <button type="button" class="toggle" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}">{{ t.label }}</button>
+            </sc-for>
+          </div>
+        </div>
       </div>
       <p class="races__needs" role="status">{{ raceNeeds }}</p>
       <div id="fh6-race-picks"></div>
@@ -1007,6 +1015,8 @@ const STATS = [
 
 // The race types of the Race Picks page. Ids match the backend's recommend.py.
 const RACES = [["road", "Road"], ["dirt", "Dirt"], ["cross_country", "Cross Country"], ["drag", "Drag"], ["drift", "Drift"], ["street", "Street"]];
+// How many cars each game lists. The longest is always fetched, so switching is instant.
+const RACE_TOPS = [5, 10, 15];
 const CLASSES = ["D", "C", "B", "A", "S1", "S2", "R", "X"];
 
 // The upgrade views on the car detail page. Names match the game's menus.
@@ -1105,7 +1115,7 @@ class Component extends DCLogic {
     tour: -1, tourDone: false, ghost: null,
     raceInvite: (() => { try { return !location.search && !localStorage.getItem(RACE_TOUR_SEEN); } catch (e) { return false; } })(),
     raceTour: -1, raceTourDone: false,
-    race: "road", raceClass: "A", raceData: null, raceStatus: "loading",
+    race: "road", raceClass: "A", raceTop: 5, raceData: null, raceStatus: "loading",
     games: DEFAULT_GAMES.slice(), groupByGame: true, gameCounts: {}, gameTotals: {}, cacheTick: 0,
     f: Object.assign({}, EMPTY_F)
   };
@@ -1161,6 +1171,7 @@ class Component extends DCLogic {
       if (touched || v) this.setState({f, view: v && v !== "detail" ? v : this.state.view});
       if (v === "races") {
         if (RACES.some(([id]) => id === p.get("race"))) this.setState({race: p.get("race")});
+        if (RACE_TOPS.includes(Number(p.get("top")))) this.setState({raceTop: Number(p.get("top"))});
         if (CLASSES.includes(p.get("class"))) this.setState({raceClass: p.get("class")});
       }
       // A link carrying filters is a link to results, so open on the table.
@@ -1766,7 +1777,7 @@ class Component extends DCLogic {
   loadRaces() {
     const s = this.state, key = this._raceKey = this.raceKey();
     this.setState({raceStatus: "loading", raceData: null});
-    this.api("/api/recommendations?race=" + s.race + "&pi_class=" + s.raceClass + "&" + this.gamesQs()).then(res => {
+    this.api("/api/recommendations?race=" + s.race + "&pi_class=" + s.raceClass + "&limit=" + Math.max(...RACE_TOPS) + "&" + this.gamesQs()).then(res => {
       if (key !== this._raceKey) return;
       if (!res.ok || !res.data) { this.setState({raceStatus: "error"}); return; }
       res.data.games.forEach(g => this.takeRows({results: g.picks.map(p => p.car)}));
@@ -1824,14 +1835,15 @@ class Component extends DCLogic {
       raceTypeCls: lit("race", "pick"), raceClassCls: lit("class", "pick"),
       raceTypes: RACES.map(([id, label]) => ({label, pressed: String(id === s.race), pick: () => { this.setRace({race: id}); this.raceTourDid("race"); }})),
       raceClasses: classes.map(c => ({label: c, pressed: String(c === s.raceClass), pick: () => { this.setRace({raceClass: c}); this.raceTourDid("class"); }})),
+      raceTops: RACE_TOPS.map(n => ({label: "Top " + n, pressed: String(n === s.raceTop), pick: () => this.setRace({raceTop: n})})),
       raceLoading: s.raceStatus === "loading", raceFailed: s.raceStatus === "error",
       retryRaces: () => this.loadRaces(),
       raceNeeds: d ? d.needs : "",
       raceGames: !d ? [] : d.games.map((g, gi) => ({
         name: g.game_name,
-        count: g.picks.length ? "Top " + g.picks.length + " of " + num(g.pool) + (s.race === "drift" ? " RWD" : "") + " cars, stock class " + d.pi_class : "",
+        count: g.picks.length ? "Top " + Math.min(s.raceTop, g.picks.length) + " of " + num(g.pool) + (s.race === "drift" ? " RWD" : "") + " cars, stock class " + d.pi_class : "",
         notes: g.notes.map(text => ({text})),
-        picks: g.picks.map(p => {
+        picks: g.picks.slice(0, s.raceTop).map(p => {
           const c = this.cache[p.car.id], on = s.compare.includes(c.id);
           return {
             rank: p.rank, name: carName(c), reason: p.reason,
@@ -1917,6 +1929,8 @@ class Component extends DCLogic {
       if (view === "races") {
         p.set("race", o.race || this.state.race);
         p.set("class", o.raceClass || this.state.raceClass);
+        const top = o.raceTop || this.state.raceTop;
+        if (top !== RACE_TOPS[0]) p.set("top", top);
       }
       history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : ""));
     } catch (e) {}

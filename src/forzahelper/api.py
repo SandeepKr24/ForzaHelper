@@ -284,7 +284,7 @@ def recommendations(
     race: RaceType,
     pi_class: Annotated[str, Query(min_length=1, max_length=4)],
     games: GamesQuery = None,
-    limit: Annotated[int, Query(ge=1, le=10)] = 5,
+    limit: Annotated[int, Query(ge=1, le=15)] = 5,
 ) -> RecommendationResponse:
     """The best stock cars for a race type and class, per selected game."""
     return recommend_cars(race, pi_class, games, limit, settings)
