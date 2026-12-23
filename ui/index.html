@@ -852,7 +852,12 @@
                 </sc-if>
                 <sc-if value="{{ msg.hasMatches }}" hint-placeholder-val="{{ false }}">
                   <div class="chat__hits">
-                    <h3>{{ msg.matchCount }}</h3>
+                    <div class="chat__hits-head">
+                      <h3>{{ msg.matchCount }}</h3>
+                      <sc-if value="{{ msg.hasMore }}" hint-placeholder-val="{{ false }}">
+                        <button type="button" class="btn btn--small" onClick="{{ msg.editFilters }}">{{ msg.seeAllLabel }}</button>
+                      </sc-if>
+                    </div>
                     <div class="scroll" tabIndex="0" role="region" aria-label="Matching cars">
                       <table class="cars cars--chat">
                         <thead><tr><sc-for list="{{ chatColumns }}" as="col" hint-placeholder-count="9"><th scope="col" class="{{ col.cls }}">{{ col.label }}</th></sc-for></tr></thead>
@@ -870,11 +875,6 @@
                         </tbody>
                       </table>
                     </div>
-                    <dl class="facts">
-                      <sc-for list="{{ msg.reasons }}" as="r" hint-placeholder-count="3">
-                        <div><dt>{{ r.car }}</dt><dd>{{ r.why }}</dd></div>
-                      </sc-for>
-                    </dl>
                   </div>
                 </sc-if>
                 <sc-if value="{{ msg.isEmpty }}" hint-placeholder-val="{{ false }}">
@@ -2309,13 +2309,15 @@ class Component extends DCLogic {
     const text = this.state.chatDraft.trim();
     if (!text) return;
     const id = "m" + (++this.msgId);
+    // Each request replaces the last answer on screen. The conversation keeps
+    // its filters, so a follow-up still builds on the previous search.
     this.setState({
       chatDraft: "",
-      messages: this.state.messages.concat([
+      messages: [
         {kind: "user", text},
         {kind: "result", id, parsed: {f: Object.assign({}, EMPTY_F), games: this.state.games.slice(), notes: []}, status: "running", rows: []}
-      ])
-    });
+      ]
+    }, () => { (document.scrollingElement || document.documentElement).scrollTop = 0; });
     this.askChat(id, text);
   };
 
@@ -2334,7 +2336,7 @@ class Component extends DCLogic {
         .concat(d.warnings || []);
       this.patchMsg(id, {
         status: "ok",
-        rows: this.takeRows(d),
+        rows: this.takeRows(d), total: d.total,
         parsed: {f: this.fromApiFilters(d.filters), games: normGames((d.filters || {}).games || this.state.games), notes,
                  api: d.filters || {}, kept: d.kept_filters || {}, conv: this.conversation},
         summary: d.message || "",
@@ -2354,7 +2356,7 @@ class Component extends DCLogic {
         return;
       }
       const d = res.data || {};
-      this.patchMsg(id, {status: "ok", rows: this.takeRows(d), diagnosis: diagnosisOf(d), relaxed: d.relaxed_results || []});
+      this.patchMsg(id, {status: "ok", rows: this.takeRows(d), total: d.total, diagnosis: diagnosisOf(d), relaxed: d.relaxed_results || []});
     });
   }
 
@@ -2381,7 +2383,7 @@ class Component extends DCLogic {
         return;
       }
       const d = res.data || {};
-      this.patchMsg(m.id, {status: "ok", rows: this.takeRows(d), diagnosis: diagnosisOf(d), relaxed: d.relaxed_results || [],
+      this.patchMsg(m.id, {status: "ok", rows: this.takeRows(d), total: d.total, diagnosis: diagnosisOf(d), relaxed: d.relaxed_results || [],
                            parsed: Object.assign({}, parsed, {notes: notes.concat(d.warnings || [])})});
     });
   }
@@ -2698,21 +2700,17 @@ class Component extends DCLogic {
         // The backend says why nothing matched -- an absent country reads very
         // differently from an over-tight budget.
         emptyTitle: m.summary || "No cars matched those constraints",
-        matchCount: num(matched.length) + (matched.length === 1 ? " match" : " matches"),
+        // Only the top rows are fetched here; the count is of every match.
+        matchCount: (m.total || 0) > matched.length
+          ? "Top " + num(matched.length) + " of " + num(m.total) + " matches"
+          : num(matched.length) + (matched.length === 1 ? " match" : " matches"),
+        hasMore: (m.total || 0) > matched.length,
+        seeAllLabel: "See all " + num(m.total || 0) + " in the table",
         matches: matched.map(c => this.rowFor(c, chatCols, {tag: mGames.length > 1})),
-        reasons: matched.map(c => {
-          const bits = [];
-          if (pf.hpMin || pf.hpMax) bits.push(specVal(c.hp, "hp") + " stock");
-          if (pf.priceMax && c.price != null) bits.push(num(c.price) + " Cr, " + num(Number(pf.priceMax) - c.price) + " Cr under ceiling");
-          if (isSet(pf.dt)) bits.push(c.dt + " from stock");
-          if (pf.yearMin && c.year != null) bits.push(c.year + " model year");
-          if (!bits.length) bits.push((c.cls || "?") + " " + (c.pi == null ? UNK : c.pi));
-          return {car: carName(c), why: bits.join(", ")};
-        }),
         bottleneck: bottleneckText(m.diagnosis),
         relax: this.relaxations(m, (nf) => {
           const id = "m" + (++this.msgId);
-          this.setState(prev => ({messages: prev.messages.concat([{kind: "result", id, parsed: {f: nf, games: prev.games.slice(), notes: ["Relaxed on request. The backend re-ran the search with one constraint changed."]}, status: "running", rows: []}])}));
+          this.setState(prev => ({messages: prev.messages.filter(x => x.kind === "user").slice(-1).concat([{kind: "result", id, parsed: {f: nf, games: prev.games.slice(), notes: ["Relaxed on request. The backend re-ran the search with one constraint changed."]}, status: "running", rows: []}])}));
           this.rerunMsg(id, nf);
         }),
         editFilters: () => { this.setGames(mGames); this.setState({challenge: null}, () => this.setF(pf)); this.goCars(); },

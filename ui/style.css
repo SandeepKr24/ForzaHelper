@@ -365,6 +365,7 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 .challenge__acts { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .chat__hits { display: grid; gap: var(--space-md); }
 .chat__hits > * { min-width: 0; }
+.chat__hits-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-lg); }
 .chat__ask { position: sticky; bottom: var(--space-lg); z-index: var(--z-raised); display: flex; gap: var(--space-xs); margin-top: auto; }
 .chat__ask .field { min-height: 60px; padding-inline: var(--space-md); box-shadow: var(--shadow-card); font-size: var(--text-lg); }
 .chat__ask .btn { min-height: 60px; }
