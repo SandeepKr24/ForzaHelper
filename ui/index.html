@@ -243,11 +243,11 @@
           <div class="hero__acts">
             <button type="button" class="btn btn--primary" onClick="{{ seeCars }}">{{ seeCarsLabel }}</button>
             <div class="guide">
-              <button type="button" class="{{ mapBtnCls }}" id="fh6-show-map" onClick="{{ openMap }}">Show the map</button>
+              <button type="button" class="{{ mapBtnCls }}" id="fh6-show-map" onClick="{{ openMap }}">Graph</button>
               <sc-if value="{{ mapInvite }}" hint-placeholder-val="{{ false }}">
                 <div class="nudge" role="note">
                   <p><b>See every car at once.</b></p>
-                  <p>Press Show the map and we'll walk you through it.</p>
+                  <p>Press Graph and we'll walk you through it.</p>
                   <button type="button" class="link" onClick="{{ noMapInvite }}">Not now</button>
                   <svg class="nudge__arrow" viewBox="0 0 72 64" aria-hidden="true"><path d="M0 14C30 10 54 22 58 54M46 44L58 56L68 42"></path></svg>
                 </div>
@@ -283,10 +283,10 @@
     <main id="fh6-main" class="cars-page">
       <h1 class="visually-hidden">Cars</h1>
       <sc-if value="{{ mapOpen }}" hint-placeholder-val="{{ false }}">
-        <section class="map" id="fh6-map" aria-label="Map of the cars">
+        <section class="map" id="fh6-map" aria-label="Graph of the cars">
           <div class="container">
             <div class="map__head">
-              <div><h2>The map.</h2><p class="lead" role="status">{{ mapNote }}</p></div>
+              <div><h2>The graph.</h2><p class="lead" role="status">{{ mapNote }}</p></div>
               <div class="tools">
                 <label class="{{ axesCls }}">Across
                   <select class="field" value="{{ mapX }}" onChange="{{ onMapX }}">
@@ -301,13 +301,13 @@
                 <sc-if value="{{ mapHasBox }}" hint-placeholder-val="{{ false }}">
                   <button type="button" class="btn btn--small" onClick="{{ clearBox }}">Clear the box</button>
                 </sc-if>
-                <button type="button" class="btn btn--small" onClick="{{ toggleMap }}">Hide the map</button>
+                <button type="button" class="btn btn--small" onClick="{{ toggleMap }}">Hide the graph</button>
               </div>
             </div>
             <div class="map__well">
               <div class="map__stage" id="fh6-map-stage">
                 <sc-if value="{{ tour }}" hint-placeholder-val="{{ false }}">
-                  <div class="tour" role="group" aria-label="How the map works">
+                  <div class="tour" role="group" aria-label="How the graph works">
                     <div role="status"><p><b>{{ tour.title }}</b> <span class="tour__at">{{ tour.at }}</span></p><p>{{ tour.text }}</p></div>
                     <div class="tour__acts">
                       <button type="button" class="link" onClick="{{ tour.end }}">{{ tour.endLabel }}</button>
@@ -327,7 +327,7 @@
                     <button type="button" class="toggle" onClick="{{ mapZoomReset }}" disabled="{{ mapWhole }}">Reset zoom</button>
                   </div>
                 </div>
-                <div class="map__plot"><canvas id="fh6-chart" role="img" aria-label="Scatter map of the cars. The table below lists the cars that match."></canvas>
+                <div class="map__plot"><canvas id="fh6-chart" role="img" aria-label="Scatter graph of the cars. The table below lists the cars that match."></canvas>
                   <sc-if value="{{ ghostOn }}" hint-placeholder-val="{{ false }}">
                     <div class="{{ ghostCls }}" style="{{ ghostStyle }}" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 12h-8l-4 8z"></path></svg></div>
                   </sc-if>
@@ -407,6 +407,7 @@
           <sc-if value="{{ showGroupToggle }}" hint-placeholder-val="{{ false }}">
             <button type="button" class="btn btn--small" onClick="{{ toggleGroup }}" aria-pressed="{{ groupPressed }}" title="On: each game's cars stay together, sorted within the game. Off: every game in one sorted list.">Group by game</button>
           </sc-if>
+          <button type="button" class="btn btn--small" onClick="{{ toggleMap }}" aria-pressed="{{ mapExpanded }}" title="Show or hide the graph of every car above the table">Graph</button>
           <button type="button" class="btn btn--small" onClick="{{ toggleColumns }}" aria-expanded="{{ columnsExpanded }}">Columns</button>
           <button type="button" class="btn btn--small" onClick="{{ clearFilters }}" disabled="{{ nothingToClear }}">Clear filters</button>
           <sc-if value="{{ canStartChallenge }}" hint-placeholder-val="{{ false }}">
@@ -1143,14 +1144,14 @@ const drawThree = () => {
 // A step with touch: null is left out on phones, where a finger cannot draw a box.
 const TOUR = [
   {id: "point", title: "Every dot is a car.", text: "Point at one to see its name and figures.", touch: "Tap one to see its name and figures.",
-    done: "There it is, with its figures in the panel beside the map. Click a dot to keep it there.", touchDone: "There it is. Its figures are under the map."},
-  {id: "zoom", title: "Get closer.", text: "Scroll over the map to zoom in, or use the plus button.", touch: "Pinch the map to zoom in, or use the plus button.",
-    done: "Now drag to move around. Reset zoom brings the whole map back."},
+    done: "There it is, with its figures in the panel beside the graph. Click a dot to keep it there.", touchDone: "There it is. Its figures are under the graph."},
+  {id: "zoom", title: "Get closer.", text: "Scroll over the graph to zoom in, or use the plus button.", touch: "Pinch the graph to zoom in, or use the plus button.",
+    done: "Now drag to move around. Reset zoom brings the whole graph back."},
   {id: "box", title: "Draw a box.", text: "Drag across an area to keep only the cars inside it.", touch: null,
     done: "Only those cars are lit now, and the table below shows the same ones. Clear the box undoes it."},
   {id: "axes", title: "Change the figures.", text: "Pick something else for Across or Up, such as Value or Year.",
     done: "Every dot moved to its new place. Any two figures work."},
-  {id: "table", title: "That's the map.", text: "Filters, searches and the table all follow it, so start anywhere."}
+  {id: "table", title: "That's the graph.", text: "Filters, searches and the table all follow it, so start anywhere."}
 ];
 const TOUR_SEEN = "fh6-map-tour";
 // The walkthrough of Race Picks, offered once the map's has been answered.
@@ -2741,7 +2742,7 @@ class Component extends DCLogic {
       typedNotes: (s.typedNote ? s.typedNote.notes : []).map(text => ({text})),
       seeCarsLabel: s.status === "error" ? "See the cars" : s.status === "loading" && !s.total ? "Looking" : !s.total ? "No car fits" : s.total === 1 ? "See the one car" : "See all " + num(s.total) + " cars",
       toggleMap: this.toggleMap, openMap: this.openMap, mapOpen: s.mapOpen, mapExpanded: String(s.mapOpen),
-      mapLabel: s.mapError ? "Map failed, try again" : s.mapOpen ? "Hide the map" : "Show the map",
+      mapLabel: s.mapError ? "Graph failed, try again" : s.mapOpen ? "Hide the graph" : "Graph",
       // Filters make the sentence longer, into the space the pointer uses.
       mapInvite: s.mapInvite && !s.mapOpen && !chips.length, noMapInvite: this.noMapInvite,
       mapBtnCls: s.mapInvite && !s.mapOpen && !chips.length ? "btn is-lit" : "btn",
@@ -2750,7 +2751,7 @@ class Component extends DCLogic {
         ...tourStep(steps, s.tour, s.tourDone ? coarse && step.touchDone || step.done : coarse && step.touch || step.text),
         next: () => last ? (this.endTour(), this.goCars()) : this.tourTo(s.tour + 1),
         nextLabel: last ? "See the cars" : "Next", nextCls: "btn btn--small" + (s.tourDone || last ? " btn--primary" : ""),
-        end: this.endTour, endLabel: last ? "Stay on the map" : "Skip"
+        end: this.endTour, endLabel: last ? "Stay on the graph" : "Skip"
       },
       axesCls: lit("axes", "tools__axis"), zoomCls: lit("zoom", "toggles"),
       ghostOn, ghostCls: "ghost ghost--" + (step ? step.id : ""),
