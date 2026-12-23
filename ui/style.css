@@ -334,6 +334,13 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 .races__set .toggle { min-width: 44px; min-height: 44px; }
 .races__top { grid-area: 1 / 2; }
 .races__needs { max-width: 68ch; }
+.races__mix { display: grid; gap: var(--space-md); }
+.races__mix-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-xs) var(--space-lg); }
+.races__mix-head p { max-width: none; font-size: var(--text-sm); }
+.races__sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-sm) var(--gap-columns); }
+.races__slider { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 2.5rem; align-items: center; gap: var(--space-sm); min-height: 44px; }
+.races__slider input { width: 100%; accent-color: var(--color-accent-2); }
+.races__slider output { font: 800 var(--text-lg)/1 var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
 .races > section { padding-top: var(--space-2xl); }
 .races h2 { max-width: none; font-size: var(--text-3xl); }
 .races__note, .races__sub { color: var(--color-muted); font-size: var(--text-sm); }

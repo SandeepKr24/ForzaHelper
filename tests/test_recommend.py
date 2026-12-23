@@ -7,7 +7,7 @@ from typing import get_args
 import pytest
 
 from forzahelper.models import RaceType
-from forzahelper.recommend import RACES, explain, rank_cars
+from forzahelper.recommend import RACES, custom_race, explain, rank_cars
 
 from .conftest import requires_db
 
@@ -17,7 +17,7 @@ def car(id: str, **stats) -> dict:
         "id": id, "full_name": id, "car_type": "Track Toys", "drivetrain": "RWD", "pi": 700,
         "stat_speed": 5.0, "stat_handling": 5.0, "stat_acceleration": 5.0,
         "stat_launch": 5.0, "stat_braking": 5.0, "stat_offroad": 5.0,
-        "hp_per_tonne": 300, "torque_lbft": 300,
+        "hp_per_tonne": 300, "torque_lbft": 300, "weight_lb": 3000,
     }  # fmt: skip
     return {**base, **stats}
 
@@ -27,7 +27,8 @@ def ids(race: str, cars: list[dict], limit: int = 5) -> list[str]:
 
 
 def test_every_race_type_is_defined_and_its_weights_add_up():
-    assert set(RACES) == set(get_args(RaceType))
+    # "custom" is built from the request's own weights, not defined up front.
+    assert set(RACES) == set(get_args(RaceType)) - {"custom"}
     for race in RACES.values():
         assert sum(race.weights.values()) == pytest.approx(1)
 
@@ -71,7 +72,8 @@ def test_explanation_names_strengths_and_the_trade_off():
 @requires_db
 @pytest.mark.parametrize("race", get_args(RaceType))
 def test_every_race_has_picks_in_every_game(client, race):
-    r = client.get("/api/recommendations", params={"race": race, "pi_class": "a"})
+    weights = {"w_handling": 5, "w_light": 3} if race == "custom" else {}
+    r = client.get("/api/recommendations", params={"race": race, "pi_class": "a", **weights})
     assert r.status_code == 200
     body = r.json()
     assert [g["game"] for g in body["games"]] == ["fh6", "fh5", "fh4"]
@@ -129,3 +131,40 @@ def test_class_missing_from_a_game_is_explained(client):
 )
 def test_bad_requests_are_rejected(client, params):
     assert client.get("/api/recommendations", params=params).status_code == 422
+
+
+def test_touge_prefers_a_light_nimble_car_over_a_heavy_fast_one():
+    cars = [
+        car("lightweight", stat_handling=8, weight_lb=2000, stat_speed=4),
+        car("muscle", stat_handling=7, weight_lb=4200, stat_speed=9),
+    ]
+    assert ids("touge", cars) == ["lightweight", "muscle"]
+    top = rank_cars(RACES["touge"], cars, 1)[0]
+    assert "low weight" in explain(RACES["touge"], top, len(cars))
+
+
+def test_lower_weight_ranks_first_and_heavier_is_below_average():
+    cars = [car("a", weight_lb=2000), car("b", weight_lb=3000), car("c", weight_lb=4000)]
+    race = custom_race({"light": 1})
+    ranked = rank_cars(race, cars, 3)
+    assert [r["car"]["id"] for r in ranked] == ["a", "b", "c"]
+    assert ranked[0]["standing"]["weight_lb"]["rank"] == 1
+    assert ranked[2]["standing"]["weight_lb"]["below_average"]
+
+
+def test_custom_weights_become_shares_and_are_described():
+    race = custom_race({"handling": 3, "light": 1, "speed": 0, "bogus": 9})
+    assert race.weights == {"stat_handling": 0.75, "weight_lb": 0.25}
+    assert race.needs == "Your own mix: handling 75%, low weight 25%."
+    with pytest.raises(ValueError):
+        custom_race({"handling": 0})
+
+
+@requires_db
+def test_custom_race_needs_a_weight_and_follows_it(client):
+    base = {"race": "custom", "pi_class": "B", "games": "fh6"}
+    assert client.get("/api/recommendations", params=base).status_code == 422
+    assert client.get("/api/recommendations", params={**base, "w_handling": 11}).status_code == 422
+    body = client.get("/api/recommendations", params={**base, "w_light": 10}).json()
+    weights = [p["car"]["weight_lb"] for p in body["games"][0]["picks"]]
+    assert weights == sorted(weights)

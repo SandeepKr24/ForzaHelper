@@ -285,9 +285,27 @@ def recommendations(
     pi_class: Annotated[str, Query(min_length=1, max_length=4)],
     games: GamesQuery = None,
     limit: Annotated[int, Query(ge=1, le=15)] = 5,
+    w_speed: Annotated[int, Query(ge=0, le=10)] = 0,
+    w_handling: Annotated[int, Query(ge=0, le=10)] = 0,
+    w_acceleration: Annotated[int, Query(ge=0, le=10)] = 0,
+    w_launch: Annotated[int, Query(ge=0, le=10)] = 0,
+    w_braking: Annotated[int, Query(ge=0, le=10)] = 0,
+    w_offroad: Annotated[int, Query(ge=0, le=10)] = 0,
+    w_power: Annotated[int, Query(ge=0, le=10)] = 0,
+    w_light: Annotated[int, Query(ge=0, le=10)] = 0,
 ) -> RecommendationResponse:
-    """The best stock cars for a race type and class, per selected game."""
-    return recommend_cars(race, pi_class, games, limit, settings)
+    """The best stock cars for a race type and class, per selected game.
+
+    race=custom ranks by the w_* weights, 0-10 each; at least one must be set.
+    """
+    weights = {
+        "speed": w_speed, "handling": w_handling, "acceleration": w_acceleration,
+        "launch": w_launch, "braking": w_braking, "offroad": w_offroad,
+        "power": w_power, "light": w_light,
+    }
+    if race == "custom" and not any(weights.values()):
+        raise HTTPException(status_code=422, detail="Set at least one stat weight above zero.")
+    return recommend_cars(race, pi_class, games, limit, settings, weights)
 
 
 class CompareRequest(BaseModel):

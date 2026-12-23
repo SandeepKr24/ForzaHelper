@@ -37,7 +37,9 @@ SortField = Literal[
     "drivetrain",
 ]
 SortDirection = Literal["asc", "desc"]
-RaceType = Literal["road", "dirt", "cross_country", "drag", "drift", "street"]
+RaceType = Literal[
+    "road", "dirt", "cross_country", "drag", "drift", "street", "touge", "custom"
+]
 Preference = Literal["handling", "acceleration", "speed", "light"]
 
 

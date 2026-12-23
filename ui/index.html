@@ -807,6 +807,27 @@
           </div>
         </div>
       </div>
+      <!-- Custom race: the user's own stat weights. -->
+      <sc-if value="{{ isCustomRace }}" hint-placeholder-val="{{ false }}">
+        <div class="panel races__mix" role="group" aria-label="Your stat weights">
+          <div class="races__mix-head">
+            <p><b>Your stat weights.</b> 0 leaves a stat out; the rest are shared out in proportion.</p>
+            <button type="button" class="link" onClick="{{ resetMix }}">Reset</button>
+          </div>
+          <div class="races__sliders">
+            <sc-for list="{{ raceMixSliders }}" as="m" hint-placeholder-count="8">
+              <div class="races__slider">
+                <label for="{{ m.id }}">{{ m.label }}</label>
+                <input id="{{ m.id }}" type="range" min="0" max="10" step="1" value="{{ m.value }}" onChange="{{ m.onChange }}">
+                <output for="{{ m.id }}">{{ m.shown }}</output>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ raceNoMix }}" hint-placeholder-val="{{ false }}">
+        <div class="panel panel--say"><h3>Nothing to rank by</h3><p>Every weight is at 0. Move at least one slider up to see picks.</p></div>
+      </sc-if>
       <p class="races__needs" role="status">{{ raceNeeds }}</p>
       <div id="fh6-race-picks"></div>
       <sc-if value="{{ raceLoading }}" hint-placeholder-val="{{ false }}">
@@ -1105,7 +1126,21 @@ const STATS = [
 ];
 
 // The race types of the Race Picks page. Ids match the backend's recommend.py.
-const RACES = [["road", "Road"], ["dirt", "Dirt"], ["cross_country", "Cross Country"], ["drag", "Drag"], ["drift", "Drift"], ["street", "Street"]];
+const RACES = [["road", "Road"], ["dirt", "Dirt"], ["cross_country", "Cross Country"], ["drag", "Drag"], ["drift", "Drift"], ["street", "Street"], ["touge", "Touge"], ["custom", "Custom"]];
+// What a Custom race can weigh, 0-10 each, and where it starts: a touge-like mix.
+const MIX_STATS = [["handling", "Handling"], ["braking", "Braking"], ["acceleration", "Acceleration"], ["speed", "Speed"],
+  ["launch", "Launch"], ["offroad", "Offroad"], ["power", "Power-to-weight"], ["light", "Low weight"]];
+const DEFAULT_MIX = {handling: 5, braking: 3, acceleration: 2, speed: 1, launch: 0, offroad: 0, power: 0, light: 3};
+// "handling:5,light:3" <-> {handling: 5, light: 3, ...}; unknown names and bad numbers are dropped.
+const mixToText = (m) => MIX_STATS.filter(([k]) => m[k] > 0).map(([k]) => k + ":" + m[k]).join(",");
+const mixFromText = (t) => {
+  const m = {}; MIX_STATS.forEach(([k]) => { m[k] = 0; });
+  String(t || "").split(",").forEach(pair => {
+    const [k, v] = pair.split(":"), n = Number(v);
+    if (k in m && Number.isInteger(n) && n >= 0 && n <= 10) m[k] = n;
+  });
+  return m;
+};
 // How many cars each game lists. The longest is always fetched, so switching is instant.
 const RACE_TOPS = [5, 10, 15];
 const CLASSES = ["D", "C", "B", "A", "S1", "S2", "R", "X"];
@@ -1241,6 +1276,8 @@ class Component extends DCLogic {
     raceInvite: (() => { try { return !location.search && !localStorage.getItem(RACE_TOUR_SEEN); } catch (e) { return false; } })(),
     raceTour: -1, raceTourDone: false,
     race: "road", raceClass: "A", raceTop: 5, raceData: null, raceStatus: "loading",
+    // A Custom race's weights: as dragged, and as last sent (after a short pause).
+    raceMix: Object.assign({}, DEFAULT_MIX), raceMixSent: Object.assign({}, DEFAULT_MIX),
     games: DEFAULT_GAMES.slice(), groupByGame: true, gameCounts: {}, gameTotals: {}, cacheTick: 0,
     f: Object.assign({}, EMPTY_F)
   };
@@ -1319,6 +1356,10 @@ class Component extends DCLogic {
       if (v === "races") {
         if (RACES.some(([id]) => id === p.get("race"))) this.setState({race: p.get("race")});
         if (RACE_TOPS.includes(Number(p.get("top")))) this.setState({raceTop: Number(p.get("top"))});
+        if (p.get("race") === "custom" && p.get("mix")) {
+          const mix = mixFromText(p.get("mix"));
+          this.setState({raceMix: mix, raceMixSent: Object.assign({}, mix)});
+        }
         if (CLASSES.includes(p.get("class"))) this.setState({raceClass: p.get("class")});
       }
       // A challenge link: its name, and what its list is ranked by.
@@ -1512,6 +1553,7 @@ class Component extends DCLogic {
 
   componentWillUnmount() {
     this.stopSpin();
+    clearTimeout(this._mixTimer);
     clearTimeout(this._sgTimer);
     clearTimeout(this._tipTimer);
     if (this._multiClose) {
@@ -2057,13 +2099,20 @@ class Component extends DCLogic {
   }
 
   // ---- race picks -----------------------------------------------------------
-  raceKey() { const s = this.state; return [s.race, s.raceClass, s.games.join()].join("|"); }
+  raceKey() {
+    const s = this.state;
+    return [s.race, s.raceClass, s.games.join(), s.race === "custom" ? mixToText(s.raceMixSent) : ""].join("|");
+  }
 
   // The best cars for the chosen race and class, ranked per game by the backend.
   loadRaces() {
     const s = this.state, key = this._raceKey = this.raceKey();
+    // A Custom race with every weight at zero has nothing to rank by.
+    const custom = s.race === "custom";
+    if (custom && !mixToText(s.raceMixSent)) { this.setState({raceStatus: "nomix", raceData: null}); return; }
+    const weights = custom ? "&" + MIX_STATS.map(([k]) => "w_" + k + "=" + (s.raceMixSent[k] || 0)).join("&") : "";
     this.setState({raceStatus: "loading", raceData: null});
-    this.api("/api/recommendations?race=" + s.race + "&pi_class=" + s.raceClass + "&limit=" + Math.max(...RACE_TOPS) + "&" + this.gamesQs()).then(res => {
+    this.api("/api/recommendations?race=" + s.race + "&pi_class=" + s.raceClass + "&limit=" + Math.max(...RACE_TOPS) + weights + "&" + this.gamesQs()).then(res => {
       if (key !== this._raceKey) return;
       if (!res.ok || !res.data) { this.setState({raceStatus: "error"}); return; }
       res.data.games.forEach(g => this.takeRows({results: g.picks.map(p => p.car)}));
@@ -2103,6 +2152,15 @@ class Component extends DCLogic {
     this.syncUrl(this.state.f, "races", patch);
   }
 
+  // A Custom weight: the slider moves at once; the picks follow a moment after
+  // the last change, so dragging does not fire a request per step.
+  setMix(key, value) {
+    const raceMix = Object.assign({}, this.state.raceMix, {[key]: value});
+    this.setState({raceMix});
+    clearTimeout(this._mixTimer);
+    this._mixTimer = setTimeout(() => this.setRace({raceMixSent: Object.assign({}, raceMix)}), 300);
+  }
+
   raceProps() {
     const s = this.state, d = s.raceData;
     const known = s.facets.cls.length ? s.facets.cls : CLASSES;
@@ -2123,6 +2181,13 @@ class Component extends DCLogic {
       raceClasses: classes.map(c => ({label: c, pressed: String(c === s.raceClass), pick: () => { this.setRace({raceClass: c}); this.raceTourDid("class"); }})),
       raceTops: RACE_TOPS.map(n => ({label: "Top " + n, pressed: String(n === s.raceTop), pick: () => this.setRace({raceTop: n})})),
       raceLoading: s.raceStatus === "loading", raceFailed: s.raceStatus === "error",
+      isCustomRace: s.race === "custom", raceNoMix: s.race === "custom" && s.raceStatus === "nomix",
+      raceMixSliders: MIX_STATS.map(([k, label]) => ({
+        id: "fh6-mix-" + k, label, value: s.raceMix[k] || 0,
+        shown: (s.raceMix[k] || 0) === 0 ? "off" : String(s.raceMix[k]),
+        onChange: (e) => this.setMix(k, Math.max(0, Math.min(10, Math.round(Number(e.target.value) || 0))))
+      })),
+      resetMix: () => { this.setState({raceMix: Object.assign({}, DEFAULT_MIX)}); this.setRace({raceMixSent: Object.assign({}, DEFAULT_MIX)}); },
       retryRaces: () => this.loadRaces(),
       raceNeeds: d ? d.needs : "",
       raceGames: !d ? [] : d.games.map((g, gi) => ({
@@ -2225,6 +2290,7 @@ class Component extends DCLogic {
         p.set("class", o.raceClass || this.state.raceClass);
         const top = o.raceTop || this.state.raceTop;
         if (top !== RACE_TOPS[0]) p.set("top", top);
+        if ((o.race || this.state.race) === "custom") p.set("mix", mixToText(o.raceMixSent || this.state.raceMixSent));
       }
       history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : ""));
     } catch (e) {}

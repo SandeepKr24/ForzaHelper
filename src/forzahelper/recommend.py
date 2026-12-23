@@ -91,6 +91,17 @@ RACES: dict[str, Race] = {
         drivetrain="RWD",
         drift_bonus=0.25,
     ),
+    "touge": Race(
+        "Touge",
+        "Tight mountain roads, so handling counts most, then low weight, braking and acceleration. Top speed hardly matters.",
+        {
+            "stat_handling": 0.35,
+            "weight_lb": 0.25,
+            "stat_braking": 0.20,
+            "stat_acceleration": 0.15,
+            "stat_speed": 0.05,
+        },
+    ),
     "street": Race(
         "Street",
         "Fast public roads, so speed and acceleration count most, then handling and braking.",
@@ -112,7 +123,39 @@ _NAMES = {
     "stat_offroad": "offroad",
     "hp_per_tonne": "power-to-weight",
     "torque_lbft": "torque",
+    "weight_lb": "low weight",
 }
+
+# Columns where less is better: a lighter car scores higher.
+_LOWER_IS_BETTER = frozenset({"weight_lb"})
+
+# What a custom race can weigh: the name in the request -> the column.
+CUSTOM_STATS: dict[str, str] = {
+    "speed": "stat_speed",
+    "handling": "stat_handling",
+    "acceleration": "stat_acceleration",
+    "launch": "stat_launch",
+    "braking": "stat_braking",
+    "offroad": "stat_offroad",
+    "power": "hp_per_tonne",
+    "light": "weight_lb",
+}
+
+
+def custom_race(weights: dict[str, int]) -> Race:
+    """A race from the user's own stat weights, as shares of 1.
+
+    `weights` maps CUSTOM_STATS names to whole numbers; zero leaves a stat out.
+    At least one must be above zero.
+    """
+    picked = {k: v for k, v in weights.items() if k in CUSTOM_STATS and v > 0}
+    if not picked:
+        raise ValueError("a custom race needs at least one stat weighted above zero")
+    total = sum(picked.values())
+    shares = {CUSTOM_STATS[k]: v / total for k, v in picked.items()}
+    order = sorted(shares, key=lambda k: -shares[k])
+    mix = ", ".join(f"{_NAMES[k]} {round(100 * shares[k])}%" for k in order)
+    return Race("Custom", f"Your own mix: {mix}.", {k: shares[k] for k in order})
 
 # A stat this near the top of the class is worth naming as a strength.
 _STRENGTH_PCT = 25
@@ -165,10 +208,16 @@ def rank_cars(race: Race, cars: list[dict[str, Any]], limit: int) -> list[dict[s
         for key, weight in race.weights.items():
             value, pool = float(car[key]), values[key]
             lo, hi = min(pool), max(pool)
-            score += weight * ((value - lo) / (hi - lo) if hi > lo else 0.5)
+            lower = key in _LOWER_IS_BETTER
+            if hi > lo:
+                scaled = (hi - value if lower else value - lo) / (hi - lo)
+            else:
+                scaled = 0.5
+            score += weight * scaled
+            mean = sum(pool) / len(pool)
             standing[key] = {
-                "rank": 1 + sum(v > value for v in pool),
-                "below_average": value < sum(pool) / len(pool),
+                "rank": 1 + sum((v < value) if lower else (v > value) for v in pool),
+                "below_average": value > mean if lower else value < mean,
             }
         if car["drivetrain"] == "AWD":
             score += race.awd_bonus
@@ -219,10 +268,14 @@ def recommend_cars(
     games: list[str] | None = None,
     limit: int = 5,
     settings: Settings | None = None,
+    weights: dict[str, int] | None = None,
 ) -> RecommendationResponse:
-    """The best stock cars for a race, per selected game (all when omitted)."""
+    """The best stock cars for a race, per selected game (all when omitted).
+
+    A "custom" race is scored by `weights` (see custom_race); the others ignore it.
+    """
     settings = settings or get_settings()
-    race = RACES[race_type]
+    race = custom_race(weights or {}) if race_type == "custom" else RACES[race_type]
     pi_class = pi_class.strip().upper()
     selected = ordered(games) if games else list(GAME_IDS)
     sql, params = _candidates_sql(race, pi_class, selected, settings)
