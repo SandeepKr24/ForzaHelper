@@ -367,6 +367,16 @@
           </div>
         </sc-if>
 
+        <!-- What to do with these cars, apart from the table's own tools below. -->
+        <div class="feats" role="group" aria-label="Do more with these cars">
+          <button type="button" class="feat" onClick="{{ toggleGarage }}" aria-pressed="{{ garagePressed }}" title="Show only the cars you marked as owned">{{ garageLabel }}</button>
+          <button type="button" class="feat" onClick="{{ spin }}" disabled="{{ cannotSpin }}" title="Pick one car at random from every car that matches the filters">Spin</button>
+          <button type="button" class="feat" onClick="{{ toggleMap }}" aria-pressed="{{ mapExpanded }}" title="Show or hide the graph of every car above the table">Graph</button>
+          <sc-if value="{{ canStartChallenge }}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="feat" onClick="{{ startChallenge }}" title="Turn these filters into a link that lists every eligible car">Share as a challenge</button>
+          </sc-if>
+        </div>
+
         <!-- A challenge: a set of rules shared as a link, listing every eligible car. -->
         <sc-if value="{{ hasChallenge }}" hint-placeholder-val="{{ false }}">
           <div class="panel challenge" role="region" aria-label="Challenge">
@@ -407,14 +417,8 @@
           <sc-if value="{{ showGroupToggle }}" hint-placeholder-val="{{ false }}">
             <button type="button" class="btn btn--small" onClick="{{ toggleGroup }}" aria-pressed="{{ groupPressed }}" title="On: each game's cars stay together, sorted within the game. Off: every game in one sorted list.">Group by game</button>
           </sc-if>
-          <button type="button" class="btn btn--small" onClick="{{ toggleGarage }}" aria-pressed="{{ garagePressed }}" title="Show only the cars you marked as owned">{{ garageLabel }}</button>
-          <button type="button" class="btn btn--small" onClick="{{ spin }}" disabled="{{ cannotSpin }}" title="Pick one car at random from every car that matches the filters">Spin</button>
-          <button type="button" class="btn btn--small" onClick="{{ toggleMap }}" aria-pressed="{{ mapExpanded }}" title="Show or hide the graph of every car above the table">Graph</button>
           <button type="button" class="btn btn--small" onClick="{{ toggleColumns }}" aria-expanded="{{ columnsExpanded }}">Columns</button>
           <button type="button" class="btn btn--small" onClick="{{ clearFilters }}" disabled="{{ nothingToClear }}">Clear filters</button>
-          <sc-if value="{{ canStartChallenge }}" hint-placeholder-val="{{ false }}">
-            <button type="button" class="btn btn--small" onClick="{{ startChallenge }}" title="Turn these filters into a link that lists every eligible car">Share as a challenge</button>
-          </sc-if>
         </div>
 
         <sc-if value="{{ filtersOpen }}" hint-placeholder-val="{{ false }}">
@@ -537,9 +541,13 @@
               <thead>
                 <tr>
                   <th scope="col" class="cars__tick">Compare</th>
-                  <th scope="col" class="cars__tick">Owned</th>
                   <sc-for list="{{ columns }}" as="col" hint-placeholder-count="10">
-                    <th scope="col" class="{{ col.cls }}" aria-sort="{{ col.ariaSort }}"><button type="button" onClick="{{ col.onSort }}">{{ col.label }}<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 2h10L5 9z"></path></svg></button></th>
+                    <sc-if value="{{ col.sortable }}" hint-placeholder-val="{{ true }}">
+                      <th scope="col" class="{{ col.cls }}" aria-sort="{{ col.ariaSort }}"><button type="button" onClick="{{ col.onSort }}">{{ col.label }}<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 2h10L5 9z"></path></svg></button></th>
+                    </sc-if>
+                    <sc-if value="{{ col.isOwned }}" hint-placeholder-val="{{ false }}">
+                      <th scope="col" class="cars__tick">Owned</th>
+                    </sc-if>
                   </sc-for>
                 </tr>
               </thead>
@@ -552,11 +560,11 @@
                   <sc-if value="{{ row.isCar }}" hint-placeholder-val="{{ true }}">
                     <tr class="{{ row.cls }}" onClick="{{ row.open }}">
                       <td class="cars__tick" onClick="{{ row.stop }}"><label><input type="checkbox" checked="{{ row.selected }}" onChange="{{ row.toggle }}" aria-label="{{ row.tickAria }}"></label></td>
-                      <td class="cars__tick" onClick="{{ row.stop }}"><label><input type="checkbox" checked="{{ row.owned }}" onChange="{{ row.toggleOwned }}" aria-label="{{ row.ownAria }}"></label></td>
                       <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="10">
                         <td class="{{ cell.cls }}">
                           <sc-if value="{{ cell.isCar }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ row.openKey }}">{{ cell.text }}</button><sc-if value="{{ cell.tag }}" hint-placeholder-val="{{ false }}"><small class="tag">{{ cell.tag }}</small></sc-if></sc-if>
                           <sc-if value="{{ cell.isPlain }}" hint-placeholder-val="{{ true }}">{{ cell.text }}</sc-if>
+                          <sc-if value="{{ cell.isOwned }}" hint-placeholder-val="{{ false }}"><label onClick="{{ row.stop }}"><input type="checkbox" checked="{{ row.owned }}" onChange="{{ row.toggleOwned }}" aria-label="{{ row.ownAria }}"></label></sc-if>
                         </td>
                       </sc-for>
                     </tr>
@@ -2583,7 +2591,12 @@ class Component extends DCLogic {
     const sel = this.state.compare.includes(c.id);
     return {
       isGroup: false, isCar: true,
-      cells: cols.map(k => this.cellFor(c, k, opts)),
+      cells: cols.reduce((out, k) => {
+        out.push(this.cellFor(c, k, opts));
+        // The Cars table puts the Owned tick right after the car's name.
+        if (k === "car" && opts && opts.owned) out.push({cls: "cars__tick", isOwned: true, isCar: false, isPlain: false});
+        return out;
+      }, []),
       open: () => this.openCar(c.id),
       // The name is a button, so a car also opens from the keyboard.
       openKey: (e) => { e.stopPropagation(); this.openCar(c.id); },
@@ -2618,7 +2631,7 @@ class Component extends DCLogic {
     const tableRows = [];
     rows.forEach((c, i) => {
       if (grouped && (i === 0 || rows[i - 1].game !== c.game)) tableRows.push(this.groupRow(c.game, cols.length + 2));
-      tableRows.push(this.rowFor(c, colKeys, {tag: multi && !grouped}));
+      tableRows.push(this.rowFor(c, colKeys, {tag: multi && !grouped, owned: true}));
     });
     const piNote = (s.warnings || []).find(w => /PI class is not comparable/.test(w)) || "";
     const absent = (s.warnings || []).filter(w => /contains no/.test(w)).join(" ");
@@ -3064,11 +3077,17 @@ class Component extends DCLogic {
       isDisconnected: s.status === "error", retry: () => this.load(),
       bottleneck: bottleneckText(s.diagnosis),
       relaxOptions: this.relaxations({relaxed: s.relaxed}, (nf) => this.setF(nf)),
-      columns: cols.map(c => ({
-        label: colLabel(c), cls: c.align === "right" ? "num" : "",
-        ariaSort: s.sortKey === c.key ? (s.sortDir === 1 ? "ascending" : "descending") : "none",
-        onSort: () => this.setState({sortKey: c.key, sortDir: s.sortKey === c.key ? -s.sortDir : (c.align === "left" ? 1 : -1), page: 0})
-      })),
+      columns: cols.reduce((out, c) => {
+        out.push({
+          sortable: true, isOwned: false,
+          label: colLabel(c), cls: c.align === "right" ? "num" : "",
+          ariaSort: s.sortKey === c.key ? (s.sortDir === 1 ? "ascending" : "descending") : "none",
+          onSort: () => this.setState({sortKey: c.key, sortDir: s.sortKey === c.key ? -s.sortDir : (c.align === "left" ? 1 : -1), page: 0})
+        });
+        // Owned sits right after Car, matching the rows.
+        if (c.key === "car") out.push({sortable: false, isOwned: true});
+        return out;
+      }, []),
       rows: tableRows,
       pageLabel: s.total ? "Rows " + (page * PAGE + 1) + " to " + Math.min(s.total, page * PAGE + rows.length) + " of " + num(s.total) + ", page " + (page + 1) + " of " + num(pages) : "",
       prevPage: () => this.setState({page: Math.max(0, page - 1)}),
