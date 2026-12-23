@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Opt out of AI training and text-and-data mining (see /robots.txt, /ai.txt
      and /.well-known/tdmrep.json). Search engines may still index the page. -->
 <meta name="robots" content="index, follow, noai, noimageai">
 <meta name="tdm-reservation" content="1">
 <meta name="description" content="Search and compare 2,347 cars from Forza Horizon 6, 5 and 4. Filter by class, PI, power, weight, price and more, compare cars side by side, or describe what you want in plain English.">
 <link rel="canonical" href="https://forzahelper-fh6.vercel.app/">
-<meta name="theme-color" content="#f7ead2">
+<meta name="theme-color" content="#f8eace">
 <!-- Link previews (Discord, Reddit, X, WhatsApp, Facebook...). -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Forza Helper">
@@ -54,7 +54,8 @@
 <!-- The saved theme goes on before anything is drawn, so a dark page never
      opens light. Light is the default. -->
 <script>
-  try { if (localStorage.getItem("fh6-theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}
+  // The browser's bar (Android's theme-color) matches the header in both themes.
+  try { if (localStorage.getItem("fh6-theme") === "dark") { document.documentElement.setAttribute("data-theme", "dark"); document.querySelector('meta[name="theme-color"]').setAttribute("content", "#091509"); } } catch (e) {}
 </script>
 <link rel="stylesheet" href="./style.css">
 <script src="./map.js"></script>
@@ -175,7 +176,7 @@
   })();
 </script>
 <x-dc>
-<div class="app">
+<div class="{{ appCls }}">
   <a class="skip" href="#fh6-main">Skip to the page</a>
 
   <header class="mast">
@@ -210,8 +211,29 @@
             <svg class="theme-btn__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"></path></svg>
           </button>
         </div>
+        <!-- Phones: units, theme and About live in this menu. -->
+        <button type="button" class="icon-btn mast__menu-btn" onClick="{{ toggleMenu }}" aria-expanded="{{ menuExpanded }}" aria-controls="fh6-menu" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
       </div>
     </div>
+    <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="menu" id="fh6-menu" role="group" aria-label="Menu">
+        <div class="menu__row">
+          <span>Units</span>
+          <div class="toggles toggles--joined" role="group" aria-label="Measurement units">
+            <sc-for list="{{ unitOptions }}" as="u" hint-placeholder-count="2">
+              <button type="button" class="toggle" onClick="{{ u.onClick }}" aria-pressed="{{ u.pressed }}">{{ u.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div class="menu__row">
+          <span>Dark mode</span>
+          <button type="button" class="toggle" onClick="{{ toggleTheme }}" aria-pressed="{{ darkPressed }}">{{ darkLabel }}</button>
+        </div>
+        <button type="button" class="menu__link" onClick="{{ goAbout }}" aria-current="{{ aboutCurrent }}">About / Data</button>
+      </div>
+    </sc-if>
     <sc-if value="{{ raceInvite }}" hint-placeholder-val="{{ false }}">
       <div class="tour" role="note">
         <div><p><b>Got a race to enter?</b></p><p>Race Picks finds the best cars for it. We'll walk you through it.</p></div>
@@ -222,6 +244,22 @@
       </div>
     </sc-if>
   </header>
+  <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}"><div class="scrim" onClick="{{ closeSheet }}" aria-hidden="true"></div></sc-if>
+
+  <!-- Phones: the pages as tabs at the bottom, and the picked cars just above. -->
+  <div class="dock">
+    <sc-if value="{{ showCompareBar }}" hint-placeholder-val="{{ false }}">
+      <button type="button" class="dock__cmp" onClick="{{ goCompare }}"><span>{{ compareBarText }}</span><b>Compare</b></button>
+    </sc-if>
+    <nav class="tabs" aria-label="Pages">
+      <sc-for list="{{ tabItems }}" as="t" hint-placeholder-count="4">
+        <button type="button" class="tabs__tab" onClick="{{ t.go }}" aria-current="{{ t.current }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ t.icon }}"></path></svg>
+          <span>{{ t.label }}</span>
+        </button>
+      </sc-for>
+    </nav>
+  </div>
 
   <sc-if value="{{ isExplorer }}" hint-placeholder-val="{{ true }}">
     <main id="fh6-main">
@@ -276,8 +314,12 @@
           </div>
           <div class="type">
             <label for="fh6-ask">Or type it</label>
-            <input id="fh6-ask" class="field" type="text" value="{{ searchText }}" onChange="{{ onSearchInput }}" onKeyDown="{{ onSearchKey }}" autoComplete="off" placeholder="AWD cars around 500 hp under 100k">
-            <button type="button" class="btn" onClick="{{ runSearch }}">Find cars</button>
+            <div class="type__field">
+              <input id="fh6-ask" class="field" type="text" enterKeyHint="search" value="{{ searchText }}" onChange="{{ onSearchInput }}" onKeyDown="{{ onSearchKey }}" autoComplete="off" placeholder="{{ homePlaceholder }}">
+              <!-- Phones: the button sits inside the box. -->
+              <button type="button" class="type__go" onClick="{{ runSearch }}" aria-label="Find cars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></button>
+            </div>
+            <button type="button" class="btn type__btn" onClick="{{ runSearch }}">Find cars</button>
           </div>
         </div>
       </section>
@@ -366,14 +408,20 @@
             <h2 role="status">{{ tally }}</h2>
             <p>{{ resultSummary }}</p>
           </div>
-          <!-- What to do with these cars, apart from the table's own tools below. -->
-          <div class="feats" role="group" aria-label="Do more with these cars">
+          <!-- What to do with these cars, apart from the table's own tools below.
+               On phones they fold into the "⋯" menu. -->
+          <div class="more">
+          <button type="button" class="icon-btn more__btn" onClick="{{ toggleMore }}" aria-expanded="{{ moreExpanded }}" aria-label="More: garage, spin and graph">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>
+          </button>
+          <div class="{{ featsCls }}" role="group" aria-label="Do more with these cars" onClick="{{ closeMore }}">
             <button type="button" class="btn btn--small" onClick="{{ toggleGarage }}" aria-pressed="{{ garagePressed }}" title="Show only the cars you marked as owned">{{ garageLabel }}</button>
             <button type="button" class="btn btn--small" onClick="{{ spin }}" disabled="{{ cannotSpin }}" title="Pick one car at random from every car that matches the filters">Spin</button>
             <button type="button" class="btn btn--small" onClick="{{ toggleMap }}" aria-pressed="{{ mapExpanded }}" title="Show or hide the graph of every car above the table">Graph</button>
             <sc-if value="{{ canStartChallenge }}" hint-placeholder-val="{{ false }}">
               <button type="button" class="btn btn--small" onClick="{{ startChallenge }}" title="Turn these filters into a link that lists every eligible car">Share as a challenge</button>
             </sc-if>
+          </div>
           </div>
         </div>
 
@@ -425,16 +473,29 @@
           <sc-if value="{{ showGroupToggle }}" hint-placeholder-val="{{ false }}">
             <button type="button" class="btn btn--small" onClick="{{ toggleGroup }}" aria-pressed="{{ groupPressed }}" title="On: each game's cars stay together, sorted within the game. Off: every game in one sorted list.">Group by game</button>
           </sc-if>
-          <button type="button" class="btn btn--small" onClick="{{ toggleColumns }}" aria-expanded="{{ columnsExpanded }}">Columns</button>
+          <button type="button" class="btn btn--small bar__columns" onClick="{{ toggleColumns }}" aria-expanded="{{ columnsExpanded }}">Columns</button>
+          <!-- Phones: the rows have no columns, so this sorts them instead. -->
+          <label class="sort-pick">
+            <span>Sort</span>
+            <select class="field" value="{{ sortValue }}" onChange="{{ onSortPick }}" aria-label="Sort the cars">
+              <sc-for list="{{ sortOptions }}" as="o" hint-placeholder-count="6"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
+            </select>
+          </label>
           <sc-if value="{{ chipsVisible }}" hint-placeholder-val="{{ false }}">
-            <button type="button" class="btn btn--small" onClick="{{ clearFilters }}">Clear filters</button>
+            <button type="button" class="btn btn--small bar__clear" onClick="{{ clearFilters }}">Clear filters</button>
           </sc-if>
         </div>
 
         <!-- With the filters open, they sit in a sidebar to the left of the table. -->
         <div class="{{ resultsBodyCls }}">
         <sc-if value="{{ filtersOpen }}" hint-placeholder-val="{{ false }}">
-          <aside class="panel filters" role="group" aria-label="Filters">
+          <aside class="panel filters" role="dialog" aria-label="Filters">
+            <!-- Phones: a full-screen sheet with a title bar and a fixed button. -->
+            <div class="sheet__head">
+              <h2>Filters</h2>
+              <button type="button" class="icon-btn" onClick="{{ closeSheet }}" aria-label="Close the filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+            </div>
+            <div class="sheet__body">
             <div class="picks">
               <sc-for list="{{ selectFilters }}" as="f" hint-placeholder-count="7">
                 <div class="pick">
@@ -482,13 +543,20 @@
                   <div class="range__boxes">
                     <sc-for list="{{ sl.boxes }}" as="b" hint-placeholder-count="2">
                       <div class="{{ b.cls }}">
-                        <input class="field" type="text" inputMode="numeric" value="{{ b.value }}" placeholder="{{ b.placeholder }}" onChange="{{ b.onChange }}" onFocus="{{ b.onFocus }}" onBlur="{{ b.onBlur }}" onKeyDown="{{ b.onKey }}" disabled="{{ b.disabled }}" aria-label="{{ b.aria }}">
+                        <input class="field" type="text" inputMode="numeric" pattern="[0-9]*" value="{{ b.value }}" placeholder="{{ b.placeholder }}" onChange="{{ b.onChange }}" onFocus="{{ b.onFocus }}" onBlur="{{ b.onBlur }}" onKeyDown="{{ b.onKey }}" disabled="{{ b.disabled }}" aria-label="{{ b.aria }}">
                         <sc-if value="{{ b.hasTip }}" hint-placeholder-val="{{ false }}"><div class="tip" role="alert">{{ b.tip }}</div></sc-if>
                       </div>
                     </sc-for>
                   </div>
                 </div>
               </sc-for>
+            </div>
+            </div>
+            <div class="sheet__foot">
+              <sc-if value="{{ chipsVisible }}" hint-placeholder-val="{{ false }}">
+                <button type="button" class="link" onClick="{{ clearFilters }}">Clear all</button>
+              </sc-if>
+              <button type="button" class="btn btn--primary" onClick="{{ closeSheet }}">{{ showCarsLabel }}</button>
             </div>
           </aside>
         </sc-if>
@@ -586,6 +654,25 @@
               </tbody>
             </table>
           </div>
+          <!-- Phones: the same cars as stacked rows instead of the table. -->
+          <ol class="carlist" aria-label="Cars">
+            <sc-for list="{{ rows }}" as="row" hint-placeholder-count="12">
+              <sc-if value="{{ row.isGroup }}" hint-placeholder-val="{{ false }}">
+                <li class="carlist__group"><b>{{ row.label }}</b> {{ row.count }}</li>
+              </sc-if>
+              <sc-if value="{{ row.isCar }}" hint-placeholder-val="{{ true }}">
+                <li class="{{ row.cardCls }}" onClick="{{ row.open }}">
+                  <h3><button type="button" onClick="{{ row.openKey }}">{{ row.card.name }}</button><sc-if value="{{ row.card.tag }}" hint-placeholder-val="{{ false }}"><small class="tag">{{ row.card.tag }}</small></sc-if></h3>
+                  <sc-if value="{{ row.card.hasBadge }}" hint-placeholder-val="{{ true }}"><span class="{{ row.card.badgeCls }}"><b>{{ row.card.letter }}</b><span>{{ row.card.pi }}</span></span></sc-if>
+                  <p>{{ row.card.line }}</p>
+                  <div class="carlist__acts" onClick="{{ row.stop }}">
+                    <button type="button" class="icon-btn" onClick="{{ row.toggle }}" aria-pressed="{{ row.cmpPressed }}" aria-label="{{ row.tickAria }}" title="Compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"></path></svg></button>
+                    <button type="button" class="icon-btn" onClick="{{ row.toggleOwned }}" aria-pressed="{{ row.ownPressed }}" aria-label="{{ row.ownAria }}" title="Owned"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></button>
+                  </div>
+                </li>
+              </sc-if>
+            </sc-for>
+          </ol>
           <div class="pager">
             <p>{{ pageLabel }}</p>
             <button type="button" class="btn btn--small" onClick="{{ prevPage }}" disabled="{{ noPrev }}">Previous</button>
@@ -653,9 +740,10 @@
           <h1>{{ detailName }}</h1>
           <p class="lead">{{ detailSub }}</p>
           <div class="car__acts">
-            <button type="button" class="btn btn--primary" onClick="{{ detailToggleCompare }}">{{ detailCompareLabel }}</button>
+            <!-- Lime only to add; once added it is an outline button. -->
+            <button type="button" class="{{ detailCompareCls }}" onClick="{{ detailToggleCompare }}">{{ detailCompareLabel }}</button>
             <button type="button" class="btn" onClick="{{ detailToggleOwned }}" aria-pressed="{{ detailOwnedPressed }}">{{ detailOwnedLabel }}</button>
-            <button type="button" class="btn" onClick="{{ detailFindSimilar }}" title="{{ detailSimilarText }}">Find similar with Car Finder</button>
+            <button type="button" class="btn car__similar" onClick="{{ detailFindSimilar }}" title="{{ detailSimilarText }}">Find similar with Car Finder</button>
             <button type="button" class="icon-btn icon-btn--big" onClick="{{ detailShare }}" aria-label="Copy the link to this car's page" title="Copy the link to this car's page">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"></path></svg>
             </button>
@@ -689,6 +777,10 @@
           <div><dt>{{ h.label }}</dt><dd class="{{ h.cls }}">{{ h.value }}</dd></div>
         </sc-for>
       </dl>
+      <!-- Phones: "Find similar" sits here, below the figures, not with the actions. -->
+      <div class="car__similar-low">
+        <button type="button" class="btn" onClick="{{ detailFindSimilar }}" title="{{ detailSimilarText }}">Find similar with Car Finder</button>
+      </div>
       <div class="car__cols">
         <div>
           <section>
@@ -733,17 +825,6 @@
             </sc-if>
           </section>
         </div>
-        <aside>
-          <div class="photo">Car photo coming soon</div>
-          <section>
-            <h2>Provenance</h2>
-            <dl class="facts">
-              <sc-for list="{{ detailProvenance }}" as="p" hint-placeholder-count="4">
-                <div><dt>{{ p.label }}</dt><dd>{{ p.value }}</dd></div>
-              </sc-for>
-            </dl>
-          </section>
-        </aside>
       </div>
     </main>
   </sc-if>
@@ -798,7 +879,7 @@
     <main class="container page races" id="fh6-main">
       <div class="chat__head">
         <div><h1>Race Picks</h1><p class="lead">Choose a race and a class to see the stock cars that suit it best.</p></div>
-        <sc-if value="{{ noRaceTour }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn--small" onClick="{{ startRaceTour }}">How it works</button></sc-if>
+        <sc-if value="{{ noRaceTour }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn--small how-btn" onClick="{{ startRaceTour }}" aria-label="How it works"><span class="how-btn__q" aria-hidden="true">?</span><span class="how-btn__text">How it works</span></button></sc-if>
       </div>
       <!-- One bar: race type and class as buttons, the number of cars as a menu.
            The walkthrough's steps are tooltips on the control each one explains. -->
@@ -930,18 +1011,18 @@
   </sc-if>
 
   <sc-if value="{{ isChat }}" hint-placeholder-val="{{ false }}">
-    <main class="container page chat" id="fh6-main">
+    <main class="{{ chatCls }}" id="fh6-main">
       <sc-if value="{{ hasSimilarBack }}" hint-placeholder-val="{{ false }}">
         <button type="button" class="link" onClick="{{ backToSimilar }}">{{ similarBackLabel }}</button>
       </sc-if>
       <div class="chat__head">
         <div><h1>Car Finder</h1><p class="lead">So, what type of car are you looking for?</p></div>
         <sc-if value="{{ hasChat }}" hint-placeholder-val="{{ false }}">
-          <button type="button" class="btn btn--small" onClick="{{ clearChat }}">Clear session</button>
+          <button type="button" class="link" onClick="{{ clearChat }}">Clear session</button>
         </sc-if>
       </div>
       <div class="chat__ask">
-        <input class="field" type="text" value="{{ chatDraft }}" onChange="{{ onChatInput }}" onKeyDown="{{ onChatKey }}" aria-label="Describe the car you want" autoComplete="off" placeholder="I need something from 2000+, AWD stock, under 90k CR, and around 450 HP.">
+        <input class="field" type="text" value="{{ chatDraft }}" onChange="{{ onChatInput }}" onKeyDown="{{ onChatKey }}" aria-label="Describe the car you want" autoComplete="off" enterKeyHint="send" placeholder="{{ chatPlaceholder }}">
         <button type="button" class="btn btn--primary" onClick="{{ sendChat }}">Send</button>
       </div>
       <!-- Before the first search: a few to try. -->
@@ -967,10 +1048,10 @@
                   <div class="chips" role="group" aria-label="Your request">
                     <sc-for list="{{ msg.chips }}" as="c" hint-placeholder-count="3">
                       <sc-if value="{{ c.canRemove }}" hint-placeholder-val="{{ false }}">
-                        <button type="button" class="{{ c.cls }}" onClick="{{ c.remove }}" aria-label="{{ c.aria }}" title="{{ c.title }}"><span>{{ c.label }}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"></path></svg></button>
+                        <button type="button" class="{{ c.cls }}" onClick="{{ c.remove }}" aria-label="{{ c.aria }}" title="{{ c.title }}"><span>{{ c.short }}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"></path></svg></button>
                       </sc-if>
                       <sc-if value="{{ c.fixed }}" hint-placeholder-val="{{ true }}">
-                        <span class="{{ c.cls }}" title="{{ c.title }}">{{ c.label }}</span>
+                        <span class="{{ c.cls }}" title="{{ c.title }}">{{ c.short }}</span>
                       </sc-if>
                     </sc-for>
                   </div>
@@ -1009,6 +1090,19 @@
                         </tbody>
                       </table>
                     </div>
+                    <ol class="carlist" aria-label="Matching cars">
+                      <sc-for list="{{ msg.matches }}" as="row" hint-placeholder-count="3">
+                        <li class="{{ row.cardCls }}" onClick="{{ row.open }}">
+                          <h3><button type="button" onClick="{{ row.openKey }}">{{ row.card.name }}</button><sc-if value="{{ row.card.tag }}" hint-placeholder-val="{{ false }}"><small class="tag">{{ row.card.tag }}</small></sc-if></h3>
+                          <sc-if value="{{ row.card.hasBadge }}" hint-placeholder-val="{{ true }}"><span class="{{ row.card.badgeCls }}"><b>{{ row.card.letter }}</b><span>{{ row.card.pi }}</span></span></sc-if>
+                          <p>{{ row.card.line }}</p>
+                          <div class="carlist__acts" onClick="{{ row.stop }}">
+                            <button type="button" class="icon-btn" onClick="{{ row.toggle }}" aria-pressed="{{ row.cmpPressed }}" aria-label="{{ row.tickAria }}" title="Compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"></path></svg></button>
+                            <button type="button" class="icon-btn" onClick="{{ row.toggleOwned }}" aria-pressed="{{ row.ownPressed }}" aria-label="{{ row.ownAria }}" title="Owned"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></button>
+                          </div>
+                        </li>
+                      </sc-for>
+                    </ol>
                   </div>
                 </sc-if>
                 <sc-if value="{{ msg.isEmpty }}" hint-placeholder-val="{{ false }}">
@@ -1327,6 +1421,20 @@ const RACE_TOUR = [
 const RACE_TOUR_SEEN = "fh6-race-tour";
 // A step as the walkthrough's bar shows it.
 const tourStep = (steps, i, text) => ({title: steps[i].title, at: (i + 1) + " of " + steps.length, text});
+const PHONE_MQ = "(max-width: 40rem)";
+// The browser bar's colour (Android), the header's own in each theme.
+const THEME_COLOR = {light: "#f8eace", dark: "#091509"};
+// The phone's bottom tabs. About / Data is in the menu instead.
+const TABS = [
+  ["explorer", "Home", "M3 11l9-7 9 7M5 9.5V20h14V9.5"],
+  ["cars", "Cars", "M3 17v-5l2.5-5h13L21 12v5H3zM3 12h18M6.5 17v2.5M17.5 17v2.5"],
+  ["races", "Race Picks", "M5 21V4M5 4h13l-2.5 4.5L18 13H5"],
+  ["chat", "Finder", "M10.5 17.5a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM15.5 15.5L21 21"]
+];
+// The phone's Sort menu: a column and a direction each.
+const SORTS = [["cls", -1, "PI, high first"], ["cls", 1, "PI, low first"], ["price", 1, "Cheapest first"], ["price", -1, "Dearest first"],
+  ["hp", -1, "Most power"], ["wt", 1, "Lightest first"], ["pw", -1, "Best hp/weight"],
+  ["year", -1, "Newest first"], ["year", 1, "Oldest first"], ["car", 1, "Name, A to Z"]];
 const MAP_AXES = [["hp","Power"],["price","Value"],["wt","Weight"],["pi","Performance Index"],["year","Year"]];
 
 class Component extends DCLogic {
@@ -1354,6 +1462,9 @@ class Component extends DCLogic {
     // A Custom race's weights: as dragged, and as last sent (after a short pause).
     raceMix: Object.assign({}, DEFAULT_MIX), raceMixSent: Object.assign({}, DEFAULT_MIX),
     games: DEFAULT_GAMES.slice(), groupByGame: true, gameCounts: {}, gameTotals: {}, cacheTick: 0,
+    // Phones (40rem and under) get their own layout: tabs, a menu, sheets.
+    phone: (() => { try { return matchMedia(PHONE_MQ).matches; } catch (e) { return false; } })(),
+    menuOpen: false, moreOpen: false,
     f: Object.assign({}, EMPTY_F)
   };
 
@@ -1363,7 +1474,28 @@ class Component extends DCLogic {
 
   applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", THEME_COLOR[theme] || THEME_COLOR.light);
   }
+
+  // ---- phone sheets ---------------------------------------------------------
+  // The menu, and on phones the filters, open as sheets. Each one adds a history
+  // entry, so Android's back button or gesture closes it instead of leaving.
+  openSheet(key) {
+    if (this.state[key]) return;
+    this.setState({[key]: true, moreOpen: false});
+    if (!this.state.phone) return;
+    try { history.pushState(Object.assign({}, history.state, {fh6Sheet: key}), "", location.href); this._sheet = key; } catch (e) {}
+  }
+
+  // `then` runs once the sheet's history entry is gone, so a page opened from
+  // the menu writes its address over the right entry.
+  closeSheet = (then) => {
+    const after = typeof then === "function" ? then : null;
+    if (this._sheet) { try { this._afterPop = after; history.back(); return; } catch (e) {} }
+    this.setState({menuOpen: false, filtersOpen: this.state.phone ? false : this.state.filtersOpen});
+    if (after) after();
+  };
 
   componentDidMount() {
     // Browsers restore the previous scroll offset on reload. Opt out, so the
@@ -1452,6 +1584,9 @@ class Component extends DCLogic {
     // An open multi-select checklist closes on a click outside it or Escape.
     // So does the hero's popup of example searches.
     this._multiClose = (e) => {
+      const outside = (sel) => e.type === "keydown" ? e.key === "Escape" : !(e.target && e.target.closest && e.target.closest(sel));
+      if (this.state.moreOpen && outside(".more")) this.setState({moreOpen: false});
+      if (e.type === "keydown" && e.key === "Escape" && !this.state.multiOpen && (this.state.menuOpen || (this.state.phone && this.state.filtersOpen))) { this.closeSheet(); return; }
       if (this.state.startsOpen && (e.type === "keydown" ? e.key === "Escape" : !(e.target && e.target.closest && e.target.closest(".starts")))) {
         this.setState({startsOpen: false});
         if (e.type === "keydown") document.getElementById("fh6-starts").focus();
@@ -1466,6 +1601,25 @@ class Component extends DCLogic {
     this.load();
     this.loadFacets();
     this.mountSmoothScroll();
+
+    try {
+      this._mq = matchMedia(PHONE_MQ);
+      this._onMq = (e) => this.setState(e.matches ? {phone: true} : {phone: false, menuOpen: false});
+      this._mq.addEventListener("change", this._onMq);
+    } catch (e) {}
+    // Back closes an open sheet.
+    this._onPop = () => {
+      if (!this._sheet) return;
+      const key = this._sheet, after = this._afterPop;
+      this._sheet = null; this._afterPop = null;
+      this.setState({[key]: false}, after || undefined);
+    };
+    window.addEventListener("popstate", this._onPop);
+    // While the keyboard is up, the bottom tabs step aside (html.kb-open).
+    const typing = (el) => !!el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit)$/.test(el.type)));
+    this._onFocus = () => setTimeout(() => document.documentElement.classList.toggle("kb-open", typing(document.activeElement)), 0);
+    document.addEventListener("focusin", this._onFocus);
+    document.addEventListener("focusout", this._onFocus);
 
     // Remembers where the Cars page was left, for the way back from a car,
     // and keeps the table's header row in view.
@@ -1656,6 +1810,9 @@ class Component extends DCLogic {
     if (this._onWheel) window.removeEventListener("wheel", this._onWheel);
     if (this._onScroll) { window.removeEventListener("scroll", this._onScroll); window.removeEventListener("resize", this._onScroll); }
     if (this._onStorage) window.removeEventListener("storage", this._onStorage);
+    if (this._mq && this._onMq) this._mq.removeEventListener("change", this._onMq);
+    if (this._onPop) window.removeEventListener("popstate", this._onPop);
+    if (this._onFocus) { document.removeEventListener("focusin", this._onFocus); document.removeEventListener("focusout", this._onFocus); }
     if (this.stopGlide) this.stopGlide();
     if (this._glideInterrupt) {
       window.removeEventListener("keydown", this._glideInterrupt, true);
@@ -1671,6 +1828,8 @@ class Component extends DCLogic {
   }
 
   componentDidUpdate() {
+    // A sheet holds the page still behind it.
+    document.documentElement.classList.toggle("has-sheet", this.state.menuOpen || (this.state.phone && this.state.filtersOpen));
     if (this.loadKey() !== this._loadKey) this.load();
     // Dropdowns and slider bounds describe the selected games only.
     if (this.state.games.join() !== this._facetGames) this.loadFacets();
@@ -1994,12 +2153,13 @@ class Component extends DCLogic {
   activeChips(f) {
     const out = [];
     // `patch` is what removing the chip sets; by default it clears the filter.
-    const push = (k, name, value, patch) => out.push({k, name, value, label: name + " " + value, patch: patch || {[k]: ""}});
+    // `short`: the chip as the Car Finder shows it, e.g. "AWD" or "≤ 100k Cr".
+    const push = (k, name, value, patch, short) => out.push({k, name, value, label: name + " " + value, short: short || value, patch: patch || {[k]: ""}});
     // A multi-select gives one chip per value, so each can be removed alone.
     const add = (k, name) => {
       if (!MULTI_F.includes(k)) { if (f[k]) push(k, name, f[k]); return; }
       const vals = listOf(f[k]);
-      vals.forEach(v => push(k, name, v, {[k]: vals.filter(x => x !== v)}));
+      vals.forEach(v => push(k, name, v, {[k]: vals.filter(x => x !== v)}, k === "cls" ? "Class " + v : v));
     };
     if (f.q) push("q", "Text", '"' + f.q + '"');
     add("make", "Make");
@@ -2012,15 +2172,16 @@ class Component extends DCLogic {
     const u = this.u();
     // Both ends of every range, so nothing the user asked for goes unlisted.
     // Years and PI are plain numbers; everything else reads better grouped.
-    const rng = (key, name, unit, fmt = num) => {
+    const rng = (key, name, unit, fmt = num, sfmt = fmt, pre = "") => {
       const lo = nn(f[key + "Min"]), hi = nn(f[key + "Max"]);
-      if (lo != null && hi != null) { push(key + "Min", name, fmt(lo) + "-" + fmt(hi) + unit); return; }
-      if (lo != null) push(key + "Min", name, ">= " + fmt(lo) + unit);
-      if (hi != null) push(key + "Max", name, "<= " + fmt(hi) + unit);
+      if (lo != null && hi != null) { push(key + "Min", name, fmt(lo) + "-" + fmt(hi) + unit, null, pre + sfmt(lo) + "–" + sfmt(hi) + unit); return; }
+      if (lo != null) push(key + "Min", name, ">= " + fmt(lo) + unit, null, pre + "≥ " + sfmt(lo) + unit);
+      if (hi != null) push(key + "Max", name, "<= " + fmt(hi) + unit, null, pre + "≤ " + sfmt(hi) + unit);
     };
-    rng("pi", "PI", "", String);
+    const kShort = (v) => v >= 1e6 ? +(v / 1e6).toFixed(2) + "M" : v >= 1000 ? +(v / 1000).toFixed(1) + "k" : num(v);
+    rng("pi", "PI", "", String, String, "PI ");
     rng("year", "Year", "", String);
-    rng("price", "Value", " Cr");
+    rng("price", "Value", " Cr", num, kShort);
     rng("hp", "Power", " hp");
     rng("wt", "Weight", " " + u.wt.unit);
     rng("tq", "Torque", " " + u.tq.unit);
@@ -2392,7 +2553,7 @@ class Component extends DCLogic {
         if (top !== RACE_TOPS[0]) p.set("top", top);
         if ((o.race || this.state.race) === "custom") p.set("mix", mixToText(o.raceMixSent || this.state.raceMixSent));
       }
-      history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : ""));
+      history.replaceState(history.state, "", location.pathname + (p.toString() ? "?" + p : ""));
     } catch (e) {}
   }
 
@@ -2794,7 +2955,15 @@ class Component extends DCLogic {
       toggle: () => this.toggleCompare(c.id),
       stop: (e) => e.stopPropagation(),
       selected: sel, tickAria: "Compare " + carName(c), cls: sel ? "row is-in" : "row",
-      owned: this.owns(c.id), ownAria: "Own " + carName(c), toggleOwned: () => this.toggleOwned(c.id)
+      owned: this.owns(c.id), ownAria: "Own " + carName(c), toggleOwned: () => this.toggleOwned(c.id),
+      // The same car as a stacked row, for phones.
+      cardCls: "carlist__car" + (sel ? " is-in" : ""), cmpPressed: String(sel), ownPressed: String(this.owns(c.id)),
+      card: {
+        name: carName(c), tag: opts && opts.tag ? gameOf(c.game).label : "",
+        hasBadge: c.cls != null || c.pi != null, badgeCls: badgeCls(c.cls),
+        letter: c.cls == null ? "?" : c.cls, pi: c.pi == null ? "n/a" : String(c.pi),
+        line: [c.hp != null && num(c.hp) + " hp", c.dt, c.price != null && num(c.price) + " Cr"].filter(Boolean).join(" · ")
+      }
     };
   }
 
@@ -2955,7 +3124,7 @@ class Component extends DCLogic {
         onMax: (e) => set("Max", e.target.value)
       };
     };
-    const kfmt = (v) => v >= 10000 ? Math.round(v / 1000) + "k" : num(v);
+    const kfmt = (v) => v >= 1e6 ? +(v / 1e6).toFixed(1) + "M" : v >= 10000 ? Math.round(v / 1000) + "k" : num(v);
 
     const chips = this.activeChips(f).map(p => ({k: p.k, label: p.label, aria: "Remove " + p.label, clear: () => this.setF(p.patch)}));
     const statusLabel = {loading: "Querying API", ok: "Connected", error: "Query failed"}[s.status];
@@ -3050,10 +3219,10 @@ class Component extends DCLogic {
       const fresh = this.activeChips(m.parsed.kept ? this.fromApiFilters(withoutFilters(m.parsed.api, m.parsed.kept)) : pf);
       const keptChips = m.parsed.kept ? this.activeChips(this.fromApiFilters(m.parsed.kept)) : [];
       const toChip = (c, kept) => ({
-        label: c.label, canRemove, fixed: !canRemove, cls: "chip" + (kept ? " chip--kept" : ""),
-        title: kept ? "Kept from your last search" : "", aria: "Remove " + c.label, remove: () => this.removeFilter(m, c)
+        label: c.label, short: c.short, canRemove, fixed: !canRemove, cls: "chip" + (kept ? " chip--kept" : ""),
+        title: c.label + (kept ? ", kept from your last search" : ""), aria: "Remove " + c.label, remove: () => this.removeFilter(m, c)
       });
-      const reqChips = [{label: gameList(mGames), canRemove: false, fixed: true, cls: "chip chip--fixed", title: "The games searched"}]
+      const reqChips = [{label: gameList(mGames), short: gameList(mGames), canRemove: false, fixed: true, cls: "chip chip--fixed", title: "The games searched"}]
         .concat(fresh.map(c => toChip(c, false)), keptChips.map(c => toChip(c, true)));
       return {
         isUser: false, isResult: true,
@@ -3222,7 +3391,29 @@ class Component extends DCLogic {
       })),
 
       filtersOpen: s.filtersOpen,
-      toggleFilters: () => this.setState({filtersOpen: !s.filtersOpen}),
+      // Phones: a full-screen sheet; otherwise the sidebar.
+      toggleFilters: () => s.phone ? (s.filtersOpen ? this.closeSheet() : this.openSheet("filtersOpen")) : this.setState({filtersOpen: !s.filtersOpen}),
+      showCarsLabel: s.status === "ok" ? (s.total ? "Show " + num(s.total) + (s.total === 1 ? " car" : " cars") : "No cars match") : "Show cars",
+      closeSheet: () => this.closeSheet(),
+      // The phone's header menu.
+      menuOpen: s.menuOpen, menuExpanded: String(s.menuOpen),
+      toggleMenu: () => s.menuOpen ? this.closeSheet() : this.openSheet("menuOpen"),
+      goAbout: () => this.closeSheet(() => this.go("about")), aboutCurrent: s.view === "about" ? "page" : null,
+      darkPressed: String(s.theme === "dark"), darkLabel: s.theme === "dark" ? "On" : "Off",
+      tabItems: TABS.map(([v, label, icon]) => ({label, icon, current: s.view === v ? "page" : null,
+        go: () => v === "cars" ? this.goCars() : this.go(v)})),
+      showCompareBar: s.compare.length > 0 && s.view !== "compare",
+      appCls: "app" + (s.compare.length > 0 && s.view !== "compare" ? " has-cmp" : ""),
+      compareBarText: s.compare.length === 1 ? "1 car picked" : s.compare.length + " cars picked",
+      // Garage, Spin and Graph: a "⋯" menu on phones.
+      moreExpanded: String(s.moreOpen), featsCls: "feats" + (s.moreOpen ? " is-open" : ""),
+      toggleMore: () => this.setState({moreOpen: !s.moreOpen}), closeMore: () => { if (s.moreOpen) this.setState({moreOpen: false}); },
+      // The phone's Sort menu, which stands in for the columns.
+      sortValue: s.sortKey + ":" + s.sortDir,
+      sortOptions: (s.sortKey === "fit" ? [["fit", -1, "Best fit"]] : []).concat(SORTS)
+        .concat(s.sortKey !== "fit" && !SORTS.some(([k, d]) => k === s.sortKey && d === s.sortDir) ? [[s.sortKey, s.sortDir, "As in the table"]] : [])
+        .map(([k, d, label]) => ({value: k + ":" + d, label})),
+      onSortPick: (e) => { const [k, d] = String(e.target.value).split(":"); this.setState({sortKey: k, sortDir: Number(d) || -1, page: 0}); },
       filtersExpanded: String(s.filtersOpen),
       filtersLabel: "Filters" + (chips.some(c => c.k !== "q") ? " (" + chips.filter(c => c.k !== "q").length + ")" : ""),
 
@@ -3317,17 +3508,10 @@ class Component extends DCLogic {
         {label: "Class", v: car.cls},
         {label: "Type", v: car.type}, {label: "Country", v: car.country}, {label: "Rarity", v: car.rarity},
         {label: "Drivetrain", v: car.dt},
-        {label: "Torque", v: this.tqOf(car) == null ? null : num(this.tqOf(car)) + " " + uCfg.tq.unit},
-        {label: "Weight", v: this.wtOf(car) == null ? null : num(this.wtOf(car)) + " " + uCfg.wt.unit},
-        {label: "Power-to-weight", v: this.pw(car) == null ? null : Number(this.pw(car)).toFixed(3) + " " + uCfg.pw.unit},
-        {label: "Value", v: car.price == null ? null : num(car.price) + " Cr"}
+        // Power, torque, weight, value and power-to-weight are the big figures
+        // above, so they are not repeated here.
+        {label: "Source", v: car.source}
       ].map(x => ({label: x.label, value: specVal(x.v), cls: specClass(x.v)})),
-      detailProvenance: [
-        {label: "Store", value: "ForzaHelper API, Supabase Postgres"},
-        {label: "Source", value: car.source || UNK},
-        {label: "Units shown", value: metric ? "Metric" : "Imperial"},
-        {label: "Row key", value: car.id ? String(car.id) : UNK}
-      ],
       detailToggleCompare: () => this.toggleCompare(car.id),
       detailFindSimilar: () => this.findSimilar(car),
       hasSimilarBack: !!s.similarFrom,
@@ -3335,6 +3519,7 @@ class Component extends DCLogic {
       backToSimilar: () => { if (s.similarFrom) this.openCar(s.similarFrom.id); },
       detailSimilarText: car.id ? "Opens the Car Finder with: " + this.similarText(car) : "",
       detailCompareLabel: s.compare.includes(car.id) ? "Remove from compare" : "Add to compare",
+      detailCompareCls: s.compare.includes(car.id) ? "btn" : "btn btn--primary",
       detailToggleOwned: () => this.toggleOwned(car.id),
       detailOwnedPressed: String(this.owns(car.id)),
       detailOwnedLabel: this.owns(car.id) ? "In my garage" : "Add to my garage",
@@ -3369,6 +3554,9 @@ class Component extends DCLogic {
       sendChat: this.send,
       clearChat: () => { this.conversation = null; this.setState({messages: []}); },
       hasChat: s.messages.length > 0, noChat: s.messages.length === 0,
+      homePlaceholder: s.phone ? "AWD, 500 hp, under 100k" : "AWD cars around 500 hp under 100k",
+      chatCls: "container page chat" + (s.messages.length ? " is-active" : ""),
+      chatPlaceholder: s.phone ? "AWD, 500 hp, under 100k" : "I need something from 2000+, AWD stock, under 90k CR, and around 450 HP.",
       chatExamples: CHAT_EXAMPLES.map(q => ({label: q, go: () => this.send(q)})),
       chatColumns: chatCols.map(k => { const c = COLS.find(x => x.key === k); return {label: colLabel(c), cls: c.align === "right" ? "num" : ""}; }),
 

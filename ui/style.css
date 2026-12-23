@@ -61,7 +61,12 @@ select.field, .multi { -webkit-appearance: none; appearance: none; padding-right
 .icon-btn:active { transform: translateY(1px); }
 .icon-btn--big { width: 52px; height: 52px; box-shadow: var(--shadow-card); }
 .icon-btn--big:active { transform: translate(3px, 3px); box-shadow: var(--shadow-press); }
+.icon-btn[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); }
 .theme-btn__sun, [data-theme="dark"] .theme-btn__moon { display: none; }
+/* Phone-only parts, hidden on wider screens (see the phone block at the end). */
+.mast__menu-btn, .menu, .scrim, .dock, .more__btn, .sort-pick, .carlist, .sheet__head, .sheet__foot, .type__go, .car__similar-low, .how-btn__q { display: none; }
+.more { position: relative; display: flex; }
+.how-btn { gap: var(--space-xs); }
 [data-theme="dark"] .theme-btn__sun { display: block; }
 /* A PI class and its PI, as one badge: "R | 998". The colours are the classes'
    own, the same in both themes. */
@@ -82,7 +87,7 @@ select.field, .multi { -webkit-appearance: none; appearance: none; padding-right
 .unk { font: 400 var(--text-sm)/1.4 var(--font-body) !important; color: var(--color-muted); }
 
 /* Masthead */
-.mast { position: sticky; top: 0; z-index: var(--z-sticky-nav); border-bottom: var(--rule-bar) solid var(--color-ink); background: var(--color-paper); }
+.mast { position: sticky; top: 0; z-index: var(--z-sticky-nav); padding-top: env(safe-area-inset-top); border-bottom: var(--rule-bar) solid var(--color-ink); background: var(--color-paper); }
 .mast__in { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "nav name right"; align-items: center; gap: 0 var(--space-md); min-height: 72px; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 .mast__right { grid-area: right; justify-self: end; display: flex; align-items: center; gap: var(--space-md); }
 .mast__sets { display: flex; align-items: center; gap: var(--space-md); }
@@ -140,6 +145,7 @@ select.field, .multi { -webkit-appearance: none; appearance: none; padding-right
 /* Typing it, right under the sentence */
 .type { display: flex; align-items: center; gap: var(--space-md); width: min(100%, 880px); padding-top: var(--space-lg); border-top: 1px solid var(--color-paper-3); }
 .type label { font: 800 var(--text-2xl)/1 var(--font-display); text-transform: uppercase; white-space: nowrap; }
+.type__field { position: relative; display: flex; flex: 1; min-width: 0; }
 .type .field { flex: 1; min-height: 60px; padding-inline: var(--space-md); font-size: var(--text-lg); }
 .type .btn { min-height: 60px; font-size: var(--text-xl); }
 .band :focus-visible { outline-color: var(--color-accent); }
@@ -335,7 +341,7 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 .car__big > div:first-child { padding-left: 0; border-left: 0; }
 .car__big dt { font-size: var(--text-sm); }
 .car__big dd { font: 800 var(--text-3xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.car__cols { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--space-2xl); }
+.car__cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); }
 .car__cols > * { display: grid; align-content: start; gap: var(--space-2xl); }
 .car__t { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-md); }
 .car__t p { color: var(--color-muted); font-size: var(--text-sm); }
@@ -579,11 +585,6 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
   .car__big > div, .car__big > div:first-child { padding: var(--space-md) 0; border-left: 0; }
 }
 @media (max-width: 40rem) {
-  :root { --mast-h: 46px; }
-  .mast { top: -100px; }
-  .mast__in { grid-template-rows: 48px 52px 44px; }
-  .mast__nav { gap: var(--space-sm); font-size: 0.8125rem; }
-  .mast__sets .toggle { padding-inline: var(--space-xs); font-size: var(--text-sm); }
   .nudge { order: 0; }
   .tour { display: grid; grid-template-columns: minmax(0, 1fr); }
   .tour__acts { justify-content: space-between; }
@@ -601,7 +602,6 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
   .cmp th, .cmp td { min-width: 160px; }
   .cmp tr > :first-child { min-width: 104px; max-width: 104px; padding-right: var(--space-xs); font-size: var(--text-sm); }
   .facts--two, .about__tiles { grid-template-columns: minmax(0, 1fr); }
-  .chat__ask { bottom: var(--space-sm); }
   .chat__ask .field { font-size: var(--text-md); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -616,3 +616,131 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 }
 @media (max-width: 26rem) { .mast__name { font-size: var(--text-xl); } }
 @media (max-width: 22rem) { .mast__name { font-size: var(--text-lg); } }
+
+/* ---- Phones -----------------------------------------------------------------
+   One header row (name, games, menu), the pages as tabs at the bottom, the
+   picked cars just above them, stacked rows instead of tables, and sheets for
+   the filters and the menu. One layout for Android and iOS. */
+@media (max-width: 40rem) {
+  :root { --mast-h: calc(56px + env(safe-area-inset-top)); }
+  /* Tap targets of at least 48px. */
+  .btn--small, .toggle, .link, .field, .chip { min-height: 48px; }
+  .icon-btn { width: 48px; height: 48px; }
+  /* iOS zooms into any text box under 16px. */
+  .range__box .field { font-size: 16px; }
+
+  /* Header: one 56px row. */
+  .mast { top: 0; }
+  .mast__in { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "name sets menu"; grid-template-rows: 56px; gap: 0 var(--space-xs); min-height: 56px; }
+  .mast__name { font-size: var(--text-lg); }
+  .mast__nav, .mast__acts, .mast__sets > .toggles + .toggles { display: none; }
+  .mast__sets { grid-area: sets; }
+  .mast__sets .toggle { min-height: 44px; padding-inline: var(--space-xs); font-size: var(--text-sm); }
+  .mast__menu-btn { display: inline-grid; grid-area: menu; }
+  .menu { position: fixed; left: 0; right: 0; top: var(--mast-h); display: grid; padding: var(--space-xs) var(--gutter) var(--space-md); border-bottom: var(--rule-bar) solid var(--color-ink); background: var(--color-paper); box-shadow: 0 12px 24px rgb(0 0 0 / 0.2); }
+  .menu__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 60px; border-bottom: 1px solid var(--color-paper-3); font-weight: 500; }
+  .menu__link { min-height: 60px; padding: 0; border: 0; background: none; font: 800 var(--text-xl)/1 var(--font-display); text-align: left; text-transform: uppercase; }
+  .menu__link[aria-current="page"] { color: var(--color-accent-2); }
+  .scrim { position: fixed; inset: 0; z-index: calc(var(--z-sticky-nav) - 10); display: block; background: rgb(0 0 0 / 0.35); }
+  html.has-sheet, html.has-sheet body { overflow: hidden; }
+
+  /* Bottom: the compare bar, then the tabs. Both step aside for the keyboard. */
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: calc(var(--z-sticky-nav) - 20); display: grid; border-top: var(--rule-bar) solid var(--color-ink); background: var(--color-paper); padding-bottom: env(safe-area-inset-bottom); }
+  .kb-open .dock { display: none; }
+  .app { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  .app.has-cmp { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  .dock__cmp { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 50px; padding: 0 var(--gutter); border: 0; border-bottom: var(--rule-bar) solid var(--color-ink); background: var(--color-accent); color: var(--color-accent-ink); font-weight: 500; }
+  .dock__cmp b { font: 800 var(--text-xl)/1 var(--font-display); text-transform: uppercase; }
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tabs__tab { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 58px; padding: 0; border: 0; background: none; color: var(--color-muted); font-size: 0.75rem; font-weight: 500; }
+  .tabs__tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tabs__tab[aria-current="page"] { color: var(--color-ink); box-shadow: inset 0 3px 0 var(--color-accent-2); }
+
+  /* Home: "Find cars" is an arrow inside the box. */
+  .type__btn { display: none; }
+  .type__go { position: absolute; top: 6px; right: 6px; bottom: 6px; display: grid; place-items: center; width: 48px; padding: 0; border: 0; background: var(--color-ink); color: var(--color-paper); }
+  .type__go svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .type .field { padding-right: 64px; }
+
+  /* Cars: the title with a "⋯" menu, then the search, Filters and Sort. */
+  .results__head { flex-wrap: nowrap; align-items: start; }
+  .results__title { flex: 1; }
+  .more__btn { display: inline-grid; }
+  .more__btn svg { stroke-width: 3.5; }
+  .feats { position: absolute; top: calc(100% + var(--space-2xs)); right: 0; z-index: var(--z-dropdown); display: none; flex-direction: column; align-items: stretch; min-width: 220px; padding: var(--space-xs); border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper); box-shadow: var(--shadow-card); }
+  .feats.is-open { display: flex; }
+  .bar__columns, .columns { display: none; }
+  .sort-pick { position: relative; display: flex; flex: 1 1 55%; }
+  .sort-pick > span { position: absolute; left: var(--space-sm); top: 50%; transform: translateY(-50%); font: 800 var(--text-lg)/1 var(--font-display); text-transform: uppercase; pointer-events: none; }
+  .sort-pick .field { padding-left: 3.6rem; font-size: 16px; }
+  .bar__clear { flex-basis: 100%; }
+
+  /* Stacked rows in place of the tables. */
+  .scroll--table, .chat__hits .scroll { display: none; }
+  .carlist { display: grid; margin: 0; padding: 0; border-top: var(--rule-bar) solid var(--color-ink); list-style: none; }
+  .carlist__car { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name badge" "line acts"; align-items: center; gap: var(--space-2xs) var(--space-sm); padding: var(--space-sm) var(--space-2xs); border-bottom: 1px solid var(--color-accent-2); cursor: pointer; }
+  .carlist__car.is-in { background: var(--color-paper-3); }
+  .carlist h3 { grid-area: name; font-size: var(--text-xl); line-height: 1.05; }
+  .carlist h3 button { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-align: left; text-transform: inherit; }
+  .carlist .badge { grid-area: badge; justify-self: end; font-size: var(--text-md); }
+  .carlist p { grid-area: line; color: var(--color-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+  .carlist__acts { grid-area: acts; display: flex; gap: var(--space-xs); }
+  .carlist__group { padding: var(--space-xs) var(--space-sm); background: var(--color-ink); color: var(--color-paper); font-size: var(--text-sm); }
+  .carlist__group b { padding-right: var(--space-xs); font: 800 var(--text-lg)/1 var(--font-display); text-transform: uppercase; }
+
+  /* Filters: a full-screen sheet with a fixed button at the bottom. */
+  .filters { position: fixed; inset: 0; z-index: calc(var(--z-sticky-nav) + 50); display: flex; flex-direction: column; max-height: none; margin: 0; padding: env(safe-area-inset-top) 0 0; border: 0; background: var(--color-paper); overflow: hidden; }
+  .sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 60px; padding: 0 var(--space-xs) 0 var(--gutter); border-bottom: var(--rule-bar) solid var(--color-ink); }
+  .sheet__head h2 { font-size: var(--text-2xl); }
+  .sheet__body { flex: 1; min-height: 0; padding: var(--space-md) var(--gutter); overflow-y: auto; overscroll-behavior: contain; }
+  .sheet__foot { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--gutter) calc(var(--space-sm) + env(safe-area-inset-bottom)); border-top: var(--rule-bar) solid var(--color-ink); background: var(--color-paper); }
+  .sheet__foot .btn { flex: 1; }
+  .filters .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters .ranges { grid-template-columns: minmax(0, 1fr); }
+  .filters .range__box { width: 7.5rem; }
+
+  /* Car Finder: after a search, the intro goes and the title shrinks. */
+  .chat__head { flex-wrap: nowrap; align-items: center; }
+  .chat.is-active .chat__head .lead { display: none; }
+  .chat.is-active h1 { padding-block: 0; font-size: var(--text-2xl); }
+  .chat__ask { margin-top: var(--space-md); }
+  .chat__ask .btn { padding-inline: var(--space-md); }
+  .chat__you { font-size: var(--text-xl); }
+  .chat__req .chips { flex-wrap: nowrap; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
+  .chat__req .chip { flex: none; white-space: nowrap; }
+  .chat__acts { width: 100%; flex-wrap: nowrap; }
+  .chat__acts .btn { flex: 1 1 0; padding-inline: var(--space-xs); font-size: var(--text-md); white-space: normal; text-align: center; }
+
+  /* Race Picks: "?" beside the title, one sideways row each for race and class. */
+  .races .chat__head { align-items: start; }
+  .how-btn { width: 48px; padding: 0; }
+  .how-btn__text { display: none; }
+  .how-btn__q { display: inline; font: 800 var(--text-2xl)/1 var(--font-display); }
+  .races__bar { display: grid; gap: var(--space-sm); padding: var(--space-sm); }
+  .races__ctl { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; }
+  .races__ctl > .pick__label { padding-top: 0; }
+  .races__bar .toggles--joined { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .races__bar .toggles--joined .toggle + .toggle { border-left: 0; }
+  .races__bar .toggle { flex: none; }
+  .races__count { display: grid; grid-template-columns: 3rem minmax(0, 1fr); }
+  .races__count .field { width: 100%; font-size: 16px; }
+
+  /* Car detail: Compare and Garage side by side with Share; Find similar lower down. */
+  .car__acts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-sm); }
+  .car__acts .btn { min-height: 52px; padding-inline: var(--space-sm); font-size: var(--text-md); white-space: normal; text-align: center; }
+  .car__acts .car__similar { display: none; }
+  .car__shared { grid-column: 1 / -1; }
+  .car__similar-low { display: block; margin: calc(-1 * var(--space-md)) 0 var(--space-xl); }
+  .car__rating { min-width: 0; margin-top: 0; padding: var(--space-md); }
+  .car__rating .badge--big { font-size: var(--text-2xl); }
+  .car__badge-row p { font-size: var(--text-lg); }
+  /* Race Picks: less above the list, so the best car shows on the first screen. */
+  .races .chat__head .lead { font-size: var(--text-md); }
+  .races__bar { margin-block: var(--space-md); }
+  .races__needs { font-size: var(--text-sm); }
+  .races > section { padding-top: var(--space-lg); }
+  .races h2 { font-size: var(--text-2xl); }
+  .races__list li.is-top { margin-top: var(--space-sm); }
+  .races__list li.is-top h3 { font-size: var(--text-2xl); }
+  .car__similar-low .btn { width: 100%; }
+}
