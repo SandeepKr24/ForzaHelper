@@ -167,6 +167,9 @@ svg { display: block; flex: none; fill: currentColor; }
 .results { padding-block: var(--space-xl) var(--section-gap-s); }
 .results__head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-sm) var(--space-2xl); padding-bottom: var(--space-lg); }
 .results__head p { color: var(--color-muted); }
+.typed-note { padding-bottom: var(--space-md); font-size: var(--text-sm); }
+.typed-note p { max-width: none; }
+.typed-note p + p { color: var(--color-accent-2); }
 .bar { display: flex; flex-wrap: wrap; gap: var(--space-xs); padding-bottom: var(--space-md); }
 .search { position: relative; flex: 1 1 260px; }
 .search .field { padding-right: 44px; }

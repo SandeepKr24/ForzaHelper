@@ -243,7 +243,7 @@
           <div class="hero__acts">
             <button type="button" class="btn btn--primary" onClick="{{ seeCars }}">{{ seeCarsLabel }}</button>
             <div class="guide">
-              <button type="button" class="{{ mapBtnCls }}" id="fh6-show-map" onClick="{{ toggleMap }}" aria-expanded="{{ mapExpanded }}">{{ mapLabel }}</button>
+              <button type="button" class="{{ mapBtnCls }}" id="fh6-show-map" onClick="{{ openMap }}">Show the map</button>
               <sc-if value="{{ mapInvite }}" hint-placeholder-val="{{ false }}">
                 <div class="nudge" role="note">
                   <p><b>See every car at once.</b></p>
@@ -275,6 +275,13 @@
         </div>
       </section>
 
+    </main>
+  </sc-if>
+
+  <!-- The Cars page: the map, the table and its tools, and the first cars side by side. -->
+  <sc-if value="{{ isCars }}" hint-placeholder-val="{{ false }}">
+    <main id="fh6-main" class="cars-page">
+      <h1 class="visually-hidden">Cars</h1>
       <sc-if value="{{ mapOpen }}" hint-placeholder-val="{{ false }}">
         <section class="map" id="fh6-map" aria-label="Map of the cars">
           <div class="container">
@@ -351,6 +358,14 @@
           <h2 role="status">{{ tally }}</h2>
           <p>{{ resultSummary }}. Stock values only.</p>
         </div>
+
+        <!-- A sentence from the home page's "Or type it", and how it was read. -->
+        <sc-if value="{{ hasTypedNote }}" hint-placeholder-val="{{ false }}">
+          <div class="typed-note">
+            <p>From what you typed: <b>"{{ typedNoteText }}"</b>. The filters below are what was applied.</p>
+            <sc-for list="{{ typedNotes }}" as="n" hint-placeholder-count="0"><p>{{ n.text }}</p></sc-for>
+          </div>
+        </sc-if>
 
         <!-- A challenge: a set of rules shared as a link, listing every eligible car. -->
         <sc-if value="{{ hasChallenge }}" hint-placeholder-val="{{ false }}">
@@ -1083,6 +1098,9 @@ const EMPTY_F = {make:"", model:"", cls:[], piMin:"", piMax:"", dt:[], type:"", 
 // Filters that take several values at once; the rest take one. Their values
 // are lists, never edited in place.
 const MULTI_F = ["cls", "dt", "country", "rarity"];
+// The pages a link can open. "explorer" is the home page.
+const VIEWS = ["explorer", "cars", "races", "about", "chat", "compare", "detail"];
+const BACK_LABEL = {explorer: "home page", cars: "cars", races: "race picks", chat: "Car Finder", about: "about page"};
 // What a challenge's "best fit" ranking can weigh: the backend's preferences.
 const RANKS = {handling: "handling stat", acceleration: "acceleration stat", speed: "speed stat", light: "lighter cars"};
 const listOf = (v) => Array.isArray(v) ? v.filter(Boolean) : (v ? [String(v)] : []);
@@ -1152,10 +1170,10 @@ const MAP_AXES = [["hp","Power"],["price","Value"],["wt","Weight"],["pi","Perfor
 
 class Component extends DCLogic {
   state = {
-    view: "explorer", detailId: null, upgradeView: null, similarFrom: null, atTable: false, compare: [], searchText: "", chatDraft: "", messages: [],
+    view: "explorer", detailId: null, upgradeView: null, similarFrom: null, compare: [], searchText: "", chatDraft: "", messages: [],
     columns: DEFAULT_COLS.slice(), columnsOpen: false, sortKey: "pi", sortDir: -1, page: 0,
     // A shared challenge: {name, rank}. `rank` is what "fit" sorts by.
-    challenge: null, challengeCopied: false,
+    challenge: null, challengeCopied: false, typedNote: null,
     rows: [], total: 0, status: "loading", statusNote: "Searching", diagnosis: undefined, relaxed: [], warnings: [], theme: "light",
     facets: {make:[], model:[], type:[], country:[], rarity:[], dt:[], cls:[]},
     bounds: {pi: [100, 999]}, filtersOpen: false, qDraft: "", units: "imperial",
@@ -1219,8 +1237,12 @@ class Component extends DCLogic {
           if (vals.length) { f[k] = vals; touched = true; }
         } else if (p.get(k)) { f[k] = p.get(k); touched = true; }
       });
-      const v = p.get("view");
-      if (touched || v) this.setState({f, view: v && v !== "detail" ? v : this.state.view});
+      // "home" is the home page; "cars" the Cars page. A link with filters
+      // and no page (or the old "explorer", where the table used to be) is
+      // a link to results, so it opens the Cars page.
+      const raw = p.get("view");
+      const v = raw === "home" ? "explorer" : raw === "explorer" || (!raw && touched) ? (touched ? "cars" : "explorer") : raw;
+      if (touched || v) this.setState({f, view: v && VIEWS.includes(v) && v !== "detail" ? v : this.state.view});
       if (v === "races") {
         if (RACES.some(([id]) => id === p.get("race"))) this.setState({race: p.get("race")});
         if (RACE_TOPS.includes(Number(p.get("top")))) this.setState({raceTop: Number(p.get("top"))});
@@ -1230,12 +1252,10 @@ class Component extends DCLogic {
       if (p.has("challenge")) {
         const rank = (p.get("rank") || "").split(",").filter(r => RANKS[r]);
         this.setState({challenge: {name: (p.get("challenge") || "").slice(0, 80), rank},
-                       view: "explorer", sortKey: rank.length ? "fit" : this.state.sortKey, sortDir: -1});
+                       view: "cars", sortKey: rank.length ? "fit" : this.state.sortKey, sortDir: -1});
         touched = true;
       }
-      // A link carrying filters is a link to results, so open on the table.
-      // A plain reload has no filters in the URL and still starts at the hero.
-      if (touched) this.jumpToTable();
+
       // /?car=<id>, from a car's own page (/cars/<id>): open its detail view.
       const carId = p.get("car");
       if (carId && /^[a-z0-9-]{1,120}$/.test(carId)) this.openCar(carId);
@@ -1258,17 +1278,10 @@ class Component extends DCLogic {
     this.loadFacets();
     this.mountSmoothScroll();
 
-    // Tracks whether the table is in view, which decides the Cars underline.
-    // "In view" means the table fills at least half the screen. Also remembers
-    // where the explorer was left, for the way back from a car.
+    // Remembers where the Cars page was left, for the way back from a car.
     this._onScroll = () => {
-      if (this.state.view !== "explorer" || !document.getElementById("fh6-table")) return;
-      const doc = document.scrollingElement || document.documentElement;
-      this._explorerY = doc.scrollTop;
-      const atTable = doc.scrollTop >= this.tableTop() - window.innerHeight / 2;
-      // A Cars click is still scrolling down; don't flip back mid-way.
-      if (!atTable && this._carsClickAt && Date.now() - this._carsClickAt < 1000) return;
-      if (atTable !== !!this.state.atTable) this.setState({atTable});
+      if (this.state.view !== "cars") return;
+      this._carsY = (document.scrollingElement || document.documentElement).scrollTop;
     };
     window.addEventListener("scroll", this._onScroll, {passive: true});
   }
@@ -1346,17 +1359,7 @@ class Component extends DCLogic {
       e.preventDefault();
 
       const base = g.raf ? g.target : doc.scrollTop;
-      let next = base + dy;
-      // Explorer: between the hero and the table, any wheel movement glides
-      // the whole way. Further wheel input keeps going; nothing is locked.
-      // Not with the map open between them, nor when the hero is taller than
-      // the screen: there would be something in between to read.
-      const tableTop = this.state.view === "explorer" && !this.state.mapOpen ? this.tableTop() : 0;
-      if (tableTop && tableTop <= doc.clientHeight) {
-        if (dy > 0 && base < tableTop - 4) next = tableTop;
-        else if (dy < 0 && base > 4 && base <= tableTop + 4) next = 0;
-      }
-      this.glideTo(next);
+      this.glideTo(base + dy);
     };
     window.addEventListener("wheel", this._onWheel, {passive: false});
   }
@@ -1374,12 +1377,23 @@ class Component extends DCLogic {
     }));
   }
 
-  // The Cars nav item: show the explorer with its table in view. Smooth when
-  // already on the page; instant when arriving from another view.
-  goCars = () => {
-    const already = this.state.view === "explorer";
-    this._carsClickAt = Date.now();
-    this.setState({view: "explorer", detailId: null, atTable: true, similarFrom: null}, () => this.jumpToTable(already ? "smooth" : "auto"));
+  // Opens the Cars page at its top: the Cars nav item, the home page's Show
+  // cars, and every other way to the table. `typed` is a sentence from the
+  // home page's "Or type it", shown with what the backend made of it.
+  goCars = (typed) => {
+    if (this.stopGlide) this.stopGlide();
+    this._carsY = 0;
+    this.setState({view: "cars", detailId: null, similarFrom: null, typedNote: typed || null},
+      () => { (document.scrollingElement || document.documentElement).scrollTop = 0; });
+  };
+
+  // The page a car or a comparison goes back to.
+  backView() { return BACK_LABEL[this._from] ? this._from : "cars"; }
+
+  // The home page's Show the map: the map lives on the Cars page, above the table.
+  openMap = () => {
+    this.goCars();
+    if (!this.state.mapOpen) this.toggleMap();
   };
 
   // Suggestions for the table search, for anyone unsure of the spelling: a
@@ -1456,14 +1470,15 @@ class Component extends DCLogic {
     const at = this.state.view + (this.state.view === "detail" ? this.state.detailId : "");
     if (at !== this._at) {
       const first = this._at === undefined, view = this.state.view;
-      // The race picks have a link of their own, so the address follows them.
-      if (!first && (view === "races" || this._at === "races")) this.syncUrl(this.state.f, view === "races" ? view : "");
-      // A car or a comparison opened from the race picks leads back to them.
-      if (view !== "detail" && view !== "compare") this._fromRaces = view === "races";
+      // The home page, the Cars page and the race picks each have a link of
+      // their own, so the address follows them.
+      if (!first && view !== "detail" && view !== "compare") this.syncUrl(this.state.f, ["explorer", "cars", "races"].includes(view) ? view : "");
+      // A car or a comparison leads back to the page it was opened from.
+      if (view !== "detail" && view !== "compare") this._from = view;
       if (view === "races" && this.raceInviteDue()) this.startRaceTour();
       else if (view !== "races" && this.state.raceTour >= 0) this.endRaceTour();
       this._at = at;
-      if (!first) (document.scrollingElement || document.documentElement).scrollTop = this.state.view === "explorer" ? this._explorerY || 0 : 0;
+      if (!first) (document.scrollingElement || document.documentElement).scrollTop = view === "cars" ? this._carsY || 0 : 0;
     }
   }
 
@@ -1473,7 +1488,7 @@ class Component extends DCLogic {
   // it is open: all cars once per game selection, matches once per filter change.
   syncMap() {
     const s = this.state;
-    const canvas = s.mapOpen && s.view === "explorer" ? document.getElementById("fh6-chart") : null;
+    const canvas = s.mapOpen && s.view === "cars" ? document.getElementById("fh6-chart") : null;
     if (this._map && (canvas !== this._mapCanvas || s.units !== this._mapUnits)) { this._map.destroy(); this._map = null; }
     if (!canvas) return;
     if (!this._map) {
@@ -1821,9 +1836,9 @@ class Component extends DCLogic {
   openChallenge(f, games, rank) {
     const challenge = {name: (this.state.challenge && this.state.challenge.name) || "", rank: (rank || []).filter(r => RANKS[r])};
     if (games) this.setGames(games);
-    this.setState({challenge, challengeCopied: false, view: "explorer", similarFrom: null,
+    this.setState({challenge, challengeCopied: false, view: "cars", similarFrom: null, typedNote: null,
                    sortKey: challenge.rank.length ? "fit" : this.state.sortKey, sortDir: -1, page: 0},
-      () => { this.setF(f || this.state.f); this.jumpToTable(); });
+      () => { this.setF(f || this.state.f); (document.scrollingElement || document.documentElement).scrollTop = 0; });
   }
 
   setChallenge(patch) {
@@ -1843,7 +1858,7 @@ class Component extends DCLogic {
 
   challengeProps(chips) {
     const s = this.state, ch = s.challenge;
-    if (!ch || s.view !== "explorer") return {hasChallenge: false, canStartChallenge: chips.length > 0 && s.view === "explorer"};
+    if (!ch || s.view !== "cars") return {hasChallenge: false, canStartChallenge: chips.length > 0 && s.view === "cars"};
     const rules = [gameList(s.games)].concat(chips.map(c => c.label));
     const n = s.status === "ok" ? s.total : null;
     return {
@@ -2034,7 +2049,7 @@ class Component extends DCLogic {
       });
       if (!sameGames(games, DEFAULT_GAMES)) p.set("games", games.join(","));
       if (!group) p.set("group", "0");
-      if (view) p.set("view", view);
+      if (view) p.set("view", view === "explorer" ? "home" : view);
       const ch = o.challenge !== undefined ? o.challenge : this.state.challenge;
       if (ch && view !== "races") {
         p.set("challenge", ch.name || "");
@@ -2108,6 +2123,9 @@ class Component extends DCLogic {
         if (res.ok && res.data) {
           this.conversation = res.data.conversation || null;
           this.followGames(res.data.filters);
+          const d = res.data;
+          if (this.state.typedNote && this.state.typedNote.text === q)
+            this.setState({typedNote: {text: q, notes: (d.interpretations || []).concat(d.clarification ? [d.clarification] : [])}});
         }
         // Clearing the cached key forces a reload even when the resolved
         // filters happen to equal the current ones -- otherwise the busy state
@@ -2118,7 +2136,7 @@ class Component extends DCLogic {
           : Object.assign({}, EMPTY_F, {q: q}));
       });
     }
-    this.jumpToTable("smooth");
+    this.goCars(q ? {text: q, notes: []} : null);
   };
 
   setUnits = (units) => {
@@ -2447,9 +2465,7 @@ class Component extends DCLogic {
     const pages = Math.max(1, Math.ceil(s.total / PAGE));
     const page = Math.min(s.page, pages - 1);
 
-    // Cars counts as current only once the table is in view, whether it was
-    // clicked or scrolled to. On first load the hero shows, so nothing is.
-    const navActive = (v) => v === "explorer" ? s.view === "explorer" && !!s.atTable : s.view === v;
+    const navActive = (v) => s.view === v;
     const mkSelect = (key, label, options) => ({
       label, value: f[key], single: true, multi: false,
       options: [{value: "", label: options.length ? "All" : "All (awaiting data)"}].concat(options.map(o => ({value: o, label: o}))),
@@ -2698,7 +2714,7 @@ class Component extends DCLogic {
           this.setState(prev => ({messages: prev.messages.concat([{kind: "result", id, parsed: {f: nf, games: prev.games.slice(), notes: ["Relaxed on request. The backend re-ran the search with one constraint changed."]}, status: "running", rows: []}])}));
           this.rerunMsg(id, nf);
         }),
-        editFilters: () => { this.setGames(mGames); this.setState({challenge: null}, () => this.setF(pf)); this.setState({view: "explorer", similarFrom: null}, () => this.jumpToTable()); },
+        editFilters: () => { this.setGames(mGames); this.setState({challenge: null}, () => this.setF(pf)); this.goCars(); },
         // The same filters as a shareable challenge, ranked the way the chat ranked them.
         shareChallenge: () => this.openChallenge(pf, mGames, (m.parsed.api || {}).prefer),
         cannotShare: m.status !== "ok"
@@ -2708,7 +2724,7 @@ class Component extends DCLogic {
     return {
       // Compare and Car Finder are omitted here: both have a dedicated button on
       // the right of the header, and Compare's also carries the selection count.
-      navItems: [["explorer","Cars"],["races","Race Picks"],["about","About / Data"]].map(([v, label]) => ({label, cls: v === "races" && s.view === "explorer" && this.raceInviteDue() ? "link is-lit" : "link", current: navActive(v) ? "page" : null, go: () => v === "explorer" ? this.goCars() : this.go(v)})),
+      navItems: [["explorer","Home"],["cars","Cars"],["races","Race Picks"],["about","About / Data"]].map(([v, label]) => ({label, cls: v === "races" && s.view === "explorer" && this.raceInviteDue() ? "link is-lit" : "link", current: navActive(v) ? "page" : null, go: () => v === "cars" ? this.goCars() : this.go(v)})),
       gameOptions: GAMES.map(g => {
         const on = s.games.includes(g.id), last = on && s.games.length === 1;
         const n = s.gameCounts[g.id];
@@ -2721,8 +2737,10 @@ class Component extends DCLogic {
 
       sayLines: this.sayLines(),
       seeCars: () => this.goCars(),
+      hasTypedNote: !!s.typedNote, typedNoteText: s.typedNote ? s.typedNote.text : "",
+      typedNotes: (s.typedNote ? s.typedNote.notes : []).map(text => ({text})),
       seeCarsLabel: s.status === "error" ? "See the cars" : s.status === "loading" && !s.total ? "Looking" : !s.total ? "No car fits" : s.total === 1 ? "See the one car" : "See all " + num(s.total) + " cars",
-      toggleMap: this.toggleMap, mapOpen: s.mapOpen, mapExpanded: String(s.mapOpen),
+      toggleMap: this.toggleMap, openMap: this.openMap, mapOpen: s.mapOpen, mapExpanded: String(s.mapOpen),
       mapLabel: s.mapError ? "Map failed, try again" : s.mapOpen ? "Hide the map" : "Show the map",
       // Filters make the sentence longer, into the space the pointer uses.
       mapInvite: s.mapInvite && !s.mapOpen && !chips.length, noMapInvite: this.noMapInvite,
@@ -2775,16 +2793,16 @@ class Component extends DCLogic {
         if (s.view !== "compare") this.compareFrom = s.view === "detail" && car.id ? {id: car.id, name: carName(car)} : null;
         this.go("compare");
       },
-      compareBack: () => this.compareFrom ? this.openCar(this.compareFrom.id) : this.go(this._fromRaces ? "races" : "explorer"),
-      detailBack: () => this.go(this._fromRaces ? "races" : "explorer"),
-      detailBackLabel: "Back to the " + (this._fromRaces ? "race picks" : "cars"),
-      compareBackLabel: "Back to the " + (this.compareFrom ? this.compareFrom.name : this._fromRaces ? "race picks" : "cars"),
+      compareBack: () => this.compareFrom ? this.openCar(this.compareFrom.id) : this.go(this.backView()),
+      detailBack: () => this.go(this.backView()),
+      detailBackLabel: "Back to the " + BACK_LABEL[this.backView()],
+      compareBackLabel: "Back to the " + (this.compareFrom ? this.compareFrom.name : BACK_LABEL[this.backView()]),
       goChat: () => this.go("chat"),
       compareCurrent: s.view === "compare" ? "page" : null, chatCurrent: s.view === "chat" ? "page" : null,
       themeLabel: s.theme === "light" ? "Dark" : "Light",
       themeAria: "Switch to " + (s.theme === "light" ? "dark" : "light") + " mode",
       toggleTheme: () => { const t = s.theme === "light" ? "dark" : "light"; this.applyTheme(t); this.setState({theme: t}); try { localStorage.setItem("fh6-theme", t); } catch (e) {} },
-      isExplorer: s.view === "explorer", isDetail: s.view === "detail", isCompare: s.view === "compare", isChat: s.view === "chat", isRaces: s.view === "races", ...this.raceProps(), isAbout: s.view === "about",
+      isExplorer: s.view === "explorer", isCars: s.view === "cars", isDetail: s.view === "detail", isCompare: s.view === "compare", isChat: s.view === "chat", isRaces: s.view === "races", ...this.raceProps(), isAbout: s.view === "about",
 
       searchText: s.searchText,
       onSearchInput: (e) => this.setState({searchText: e.target.value}),
