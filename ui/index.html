@@ -184,13 +184,12 @@
         <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="2">
           <button type="button" class="{{ item.cls }}" onClick="{{ item.go }}" aria-current="{{ item.current }}">{{ item.label }}</button>
         </sc-for>
-        <button type="button" class="link" onClick="{{ toggleTheme }}" aria-label="{{ themeAria }}">{{ themeLabel }}</button>
       </nav>
       <a class="mast__name" href="./" aria-label="Forza Helper, home"><svg class="logo" viewBox="6 6 52 52" aria-hidden="true"><path d="M17.2 50.8A21 21 0 0 1 43.7 18.6"></path><path class="logo__needle" d="M32 36L44 24"></path><path class="logo__red" d="M48.1 22.5A21 21 0 0 1 46.8 50.8"></path><circle cx="32" cy="36" r="6.5"></circle></svg>Forza Helper</a>
       <div class="mast__right">
         <div class="mast__sets">
           <!-- Any combination of FH6, FH5 and FH4; never none. -->
-          <div class="toggles" role="group" aria-label="Games to show">
+          <div class="toggles toggles--joined" role="group" aria-label="Games to show">
             <sc-for list="{{ gameOptions }}" as="g" hint-placeholder-count="3">
               <button type="button" class="toggle" onClick="{{ g.toggle }}" aria-pressed="{{ g.pressed }}" title="{{ g.title }}">{{ g.label }}</button>
             </sc-for>
@@ -202,8 +201,14 @@
           </div>
         </div>
         <div class="mast__acts">
-          <button type="button" class="btn btn--small" onClick="{{ goCompare }}" aria-current="{{ compareCurrent }}">Compare ({{ compareCount }})</button>
-          <button type="button" class="btn btn--small btn--primary" onClick="{{ goChat }}" aria-current="{{ chatCurrent }}">Car Finder</button>
+          <!-- Compare shows once a car is picked; the theme switch is always last. -->
+          <sc-if value="{{ showCompareBtn }}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="btn btn--small" onClick="{{ goCompare }}" aria-current="{{ compareCurrent }}">Compare ({{ compareCount }})</button>
+          </sc-if>
+          <button type="button" class="icon-btn theme-btn" onClick="{{ toggleTheme }}" aria-label="{{ themeAria }}" title="{{ themeAria }}">
+            <svg class="theme-btn__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg>
+            <svg class="theme-btn__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"></path></svg>
+          </button>
         </div>
       </div>
     </div>
@@ -227,7 +232,7 @@
             <sc-for list="{{ sayLines }}" as="line" hint-placeholder-count="4">
               <p>
                 <span>{{ line.before }}</span>
-                <label class="blank">
+                <label class="{{ line.cls }}">
                   <span aria-hidden="true">{{ line.text }}</span>
                   <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 2h10L5 9z"></path></svg>
                   <select value="{{ line.value }}" onChange="{{ line.onChange }}" aria-label="{{ line.label }}">
@@ -242,6 +247,7 @@
           </div>
           <div class="hero__acts">
             <button type="button" class="btn btn--primary" onClick="{{ seeCars }}">{{ seeCarsLabel }}</button>
+            <div class="hero__links">
             <div class="guide">
               <button type="button" class="{{ mapBtnCls }}" id="fh6-show-map" onClick="{{ openMap }}">Graph</button>
               <sc-if value="{{ mapInvite }}" hint-placeholder-val="{{ false }}">
@@ -253,9 +259,8 @@
                 </div>
               </sc-if>
             </div>
-            <button type="button" class="btn" onClick="{{ clearFilters }}" disabled="{{ nothingToClear }}">Clear filters</button>
             <div class="starts">
-              <button type="button" class="btn" id="fh6-starts" onClick="{{ toggleStarts }}" aria-expanded="{{ startsExpanded }}">Start with one of these</button>
+              <button type="button" class="link" id="fh6-starts" onClick="{{ toggleStarts }}" aria-expanded="{{ startsExpanded }}">Start with one of these</button>
               <sc-if value="{{ startsOpen }}" hint-placeholder-val="{{ false }}">
                 <div class="pop starts__pop" role="group" aria-label="Example searches">
                   <sc-for list="{{ examples }}" as="ex" hint-placeholder-count="3">
@@ -264,13 +269,15 @@
                 </div>
               </sc-if>
             </div>
+            <sc-if value="{{ chipsVisible }}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="link" onClick="{{ clearFilters }}">Clear filters</button>
+            </sc-if>
+            </div>
           </div>
-        </div>
-        <div class="type">
-          <div class="container type__in">
+          <div class="type">
             <label for="fh6-ask">Or type it</label>
             <input id="fh6-ask" class="field" type="text" value="{{ searchText }}" onChange="{{ onSearchInput }}" onKeyDown="{{ onSearchKey }}" autoComplete="off" placeholder="AWD cars around 500 hp under 100k">
-            <button type="button" class="btn btn--primary" onClick="{{ runSearch }}">Find cars</button>
+            <button type="button" class="btn" onClick="{{ runSearch }}">Find cars</button>
           </div>
         </div>
       </section>
@@ -355,8 +362,19 @@
 
       <section class="container results" id="fh6-table">
         <div class="results__head">
-          <h2 role="status">{{ tally }}</h2>
-          <p>{{ resultSummary }}. Stock values only.</p>
+          <div class="results__title">
+            <h2 role="status">{{ tally }}</h2>
+            <p>{{ resultSummary }}</p>
+          </div>
+          <!-- What to do with these cars, apart from the table's own tools below. -->
+          <div class="feats" role="group" aria-label="Do more with these cars">
+            <button type="button" class="btn btn--small" onClick="{{ toggleGarage }}" aria-pressed="{{ garagePressed }}" title="Show only the cars you marked as owned">{{ garageLabel }}</button>
+            <button type="button" class="btn btn--small" onClick="{{ spin }}" disabled="{{ cannotSpin }}" title="Pick one car at random from every car that matches the filters">Spin</button>
+            <button type="button" class="btn btn--small" onClick="{{ toggleMap }}" aria-pressed="{{ mapExpanded }}" title="Show or hide the graph of every car above the table">Graph</button>
+            <sc-if value="{{ canStartChallenge }}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="btn btn--small" onClick="{{ startChallenge }}" title="Turn these filters into a link that lists every eligible car">Share as a challenge</button>
+            </sc-if>
+          </div>
         </div>
 
         <!-- A sentence from the home page's "Or type it", and how it was read. -->
@@ -366,16 +384,6 @@
             <sc-for list="{{ typedNotes }}" as="n" hint-placeholder-count="0"><p>{{ n.text }}</p></sc-for>
           </div>
         </sc-if>
-
-        <!-- What to do with these cars, apart from the table's own tools below. -->
-        <div class="feats" role="group" aria-label="Do more with these cars">
-          <button type="button" class="feat" onClick="{{ toggleGarage }}" aria-pressed="{{ garagePressed }}" title="Show only the cars you marked as owned">{{ garageLabel }}</button>
-          <button type="button" class="feat" onClick="{{ spin }}" disabled="{{ cannotSpin }}" title="Pick one car at random from every car that matches the filters">Spin</button>
-          <button type="button" class="feat" onClick="{{ toggleMap }}" aria-pressed="{{ mapExpanded }}" title="Show or hide the graph of every car above the table">Graph</button>
-          <sc-if value="{{ canStartChallenge }}" hint-placeholder-val="{{ false }}">
-            <button type="button" class="feat" onClick="{{ startChallenge }}" title="Turn these filters into a link that lists every eligible car">Share as a challenge</button>
-          </sc-if>
-        </div>
 
         <!-- A challenge: a set of rules shared as a link, listing every eligible car. -->
         <sc-if value="{{ hasChallenge }}" hint-placeholder-val="{{ false }}">
@@ -418,11 +426,15 @@
             <button type="button" class="btn btn--small" onClick="{{ toggleGroup }}" aria-pressed="{{ groupPressed }}" title="On: each game's cars stay together, sorted within the game. Off: every game in one sorted list.">Group by game</button>
           </sc-if>
           <button type="button" class="btn btn--small" onClick="{{ toggleColumns }}" aria-expanded="{{ columnsExpanded }}">Columns</button>
-          <button type="button" class="btn btn--small" onClick="{{ clearFilters }}" disabled="{{ nothingToClear }}">Clear filters</button>
+          <sc-if value="{{ chipsVisible }}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="btn btn--small" onClick="{{ clearFilters }}">Clear filters</button>
+          </sc-if>
         </div>
 
+        <!-- With the filters open, they sit in a sidebar to the left of the table. -->
+        <div class="{{ resultsBodyCls }}">
         <sc-if value="{{ filtersOpen }}" hint-placeholder-val="{{ false }}">
-          <div class="panel" role="group" aria-label="Filters">
+          <aside class="panel filters" role="group" aria-label="Filters">
             <div class="picks">
               <sc-for list="{{ selectFilters }}" as="f" hint-placeholder-count="7">
                 <div class="pick">
@@ -439,7 +451,6 @@
                     <div class="fh6-multi">
                       <button type="button" class="field multi" onClick="{{ f.toggle }}" aria-haspopup="listbox" aria-expanded="{{ f.expanded }}" aria-label="{{ f.aria }}">
                         <span>{{ f.summary }}</span>
-                        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 2h10L5 9z"></path></svg>
                       </button>
                       <sc-if value="{{ f.open }}" hint-placeholder-val="{{ false }}">
                         <div class="pop pop--list" role="listbox" aria-multiselectable="true" aria-label="{{ f.label }}">
@@ -479,8 +490,9 @@
                 </div>
               </sc-for>
             </div>
-          </div>
+          </aside>
         </sc-if>
+        <div class="results__main">
 
         <sc-if value="{{ columnsOpen }}" hint-placeholder-val="{{ false }}">
           <div class="panel columns" role="group" aria-label="Columns to show">
@@ -535,7 +547,7 @@
         </sc-if>
 
         <sc-if value="{{ hasResults }}" hint-placeholder-val="{{ false }}">
-          <div class="scroll" tabIndex="0" role="region" aria-label="Cars table">
+          <div class="scroll scroll--table" tabIndex="0" role="region" aria-label="Cars table">
             <table class="cars">
               <caption class="visually-hidden">Forza Horizon cars, stock specifications</caption>
               <thead>
@@ -564,6 +576,7 @@
                         <td class="{{ cell.cls }}">
                           <sc-if value="{{ cell.isCar }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ row.openKey }}">{{ cell.text }}</button><sc-if value="{{ cell.tag }}" hint-placeholder-val="{{ false }}"><small class="tag">{{ cell.tag }}</small></sc-if></sc-if>
                           <sc-if value="{{ cell.isPlain }}" hint-placeholder-val="{{ true }}">{{ cell.text }}</sc-if>
+                          <sc-if value="{{ cell.isBadge }}" hint-placeholder-val="{{ false }}"><span class="{{ cell.badgeCls }}"><b>{{ cell.letter }}</b><span>{{ cell.pi }}</span></span></sc-if>
                           <sc-if value="{{ cell.isOwned }}" hint-placeholder-val="{{ false }}"><label onClick="{{ row.stop }}"><input type="checkbox" checked="{{ row.owned }}" onChange="{{ row.toggleOwned }}" aria-label="{{ row.ownAria }}"></label></sc-if>
                         </td>
                       </sc-for>
@@ -600,6 +613,8 @@
             </div>
           </div>
         </sc-if>
+        </div>
+        </div>
       </section>
 
       <sc-if value="{{ hasSide }}" hint-placeholder-val="{{ false }}">
@@ -632,22 +647,43 @@
 
   <sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
     <main class="container page car" id="fh6-main">
-      <button type="button" class="link" onClick="{{ detailBack }}">{{ detailBackLabel }}</button>
-      <h1>{{ detailName }}</h1>
-      <p class="lead">{{ detailSub }}</p>
-      <div class="car__acts">
-        <button type="button" class="btn btn--primary" onClick="{{ detailToggleCompare }}">{{ detailCompareLabel }}</button>
-        <button type="button" class="btn" onClick="{{ detailToggleOwned }}" aria-pressed="{{ detailOwnedPressed }}">{{ detailOwnedLabel }}</button>
-        <button type="button" class="btn" onClick="{{ detailFindSimilar }}" title="{{ detailSimilarText }}">Find similar with Car Finder</button>
-        <a class="link" href="{{ detailPageUrl }}">Car page and share link</a>
+      <div class="car__top">
+        <div class="car__intro">
+          <button type="button" class="link" onClick="{{ detailBack }}">{{ detailBackLabel }}</button>
+          <h1>{{ detailName }}</h1>
+          <p class="lead">{{ detailSub }}</p>
+          <div class="car__acts">
+            <button type="button" class="btn btn--primary" onClick="{{ detailToggleCompare }}">{{ detailCompareLabel }}</button>
+            <button type="button" class="btn" onClick="{{ detailToggleOwned }}" aria-pressed="{{ detailOwnedPressed }}">{{ detailOwnedLabel }}</button>
+            <button type="button" class="btn" onClick="{{ detailFindSimilar }}" title="{{ detailSimilarText }}">Find similar with Car Finder</button>
+            <button type="button" class="icon-btn icon-btn--big" onClick="{{ detailShare }}" aria-label="Copy the link to this car's page" title="Copy the link to this car's page">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"></path></svg>
+            </button>
+            <span class="car__shared" role="status">{{ detailShareNote }}</span>
+          </div>
+          <sc-if value="{{ hasAlsoIn }}" hint-placeholder-val="{{ false }}">
+            <p class="car__also"><span>Also in</span>
+              <sc-for list="{{ detailAlsoIn }}" as="o" hint-placeholder-count="2">
+                <button type="button" class="link" onClick="{{ o.open }}" title="{{ o.title }}">{{ o.label }}</button>
+              </sc-for>
+            </p>
+          </sc-if>
+        </div>
+        <!-- Class and PI, with the game's own performance ratings. -->
+        <section class="car__rating" aria-label="Class and performance">
+          <div class="car__badge-row">
+            <sc-if value="{{ detailHasBadge }}" hint-placeholder-val="{{ true }}">
+              <span class="{{ detailBadgeCls }}"><b>{{ detailBadgeClass }}</b><span>{{ detailBadgePi }}</span></span>
+            </sc-if>
+            <p>Performance<br><small>Stock, out of 10</small></p>
+          </div>
+          <dl class="stats">
+            <sc-for list="{{ detailStats }}" as="st" hint-placeholder-count="6">
+              <div><dt>{{ st.label }}</dt><dd>{{ st.value }}</dd><span class="stats__rail"><span style="{{ st.barStyle }}"></span></span></div>
+            </sc-for>
+          </dl>
+        </section>
       </div>
-      <sc-if value="{{ hasAlsoIn }}" hint-placeholder-val="{{ false }}">
-        <p class="car__also"><span>Also in</span>
-          <sc-for list="{{ detailAlsoIn }}" as="o" hint-placeholder-count="2">
-            <button type="button" class="link" onClick="{{ o.open }}" title="{{ o.title }}">{{ o.label }}</button>
-          </sc-for>
-        </p>
-      </sc-if>
       <dl class="car__big">
         <sc-for list="{{ detailHeadline }}" as="h" hint-placeholder-count="5">
           <div><dt>{{ h.label }}</dt><dd class="{{ h.cls }}">{{ h.value }}</dd></div>
@@ -699,14 +735,6 @@
         </div>
         <aside>
           <div class="photo">Car photo coming soon</div>
-          <section>
-            <div class="car__t"><h2>Performance</h2><p>Stock, out of 10</p></div>
-            <dl class="stats">
-              <sc-for list="{{ detailStats }}" as="st" hint-placeholder-count="6">
-                <div><dt>{{ st.label }}</dt><dd>{{ st.value }}</dd><span class="stats__rail"><span style="{{ st.barStyle }}"></span></span></div>
-              </sc-for>
-            </dl>
-          </section>
           <section>
             <h2>Provenance</h2>
             <dl class="facts">
@@ -772,40 +800,51 @@
         <div><h1>Race Picks</h1><p class="lead">Choose a race and a class to see the stock cars that suit it best.</p></div>
         <sc-if value="{{ noRaceTour }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn--small" onClick="{{ startRaceTour }}">How it works</button></sc-if>
       </div>
-      <sc-if value="{{ raceTour }}" hint-placeholder-val="{{ false }}">
-        <div class="tour" id="fh6-race-tour" role="group" aria-label="How Race Picks works">
-          <div role="status"><p><b>{{ raceTour.title }}</b> <span class="tour__at">{{ raceTour.at }}</span></p><p>{{ raceTour.text }}</p></div>
-          <div class="tour__acts">
-            <sc-if value="{{ raceTour.endLabel }}" hint-placeholder-val="{{ true }}"><button type="button" class="link" onClick="{{ raceTour.end }}">{{ raceTour.endLabel }}</button></sc-if>
-            <button type="button" class="{{ raceTour.nextCls }}" onClick="{{ raceTour.next }}">{{ raceTour.nextLabel }}</button>
-          </div>
-        </div>
-      </sc-if>
-      <div class="panel races__set">
+      <!-- One bar: race type and class as buttons, the number of cars as a menu.
+           The walkthrough's steps are tooltips on the control each one explains. -->
+      <div class="races__bar" role="group" aria-label="Race settings">
         <div class="{{ raceTypeCls }}">
-          <span class="pick__label" id="fh6-race-type">Race type</span>
-          <div class="toggles" role="group" aria-labelledby="fh6-race-type">
+          <span class="pick__label" id="fh6-race-type">Race</span>
+          <div class="toggles toggles--joined" role="group" aria-labelledby="fh6-race-type">
             <sc-for list="{{ raceTypes }}" as="r" hint-placeholder-count="6">
               <button type="button" class="toggle" onClick="{{ r.pick }}" aria-pressed="{{ r.pressed }}">{{ r.label }}</button>
             </sc-for>
           </div>
+          <sc-if value="{{ raceTipRace }}" hint-placeholder-val="{{ false }}">
+            <div class="tip-pop" role="group" aria-label="How Race Picks works">
+              <p><b>{{ raceTour.title }}</b> <span class="tour__at">{{ raceTour.at }}</span></p>
+              <p role="status">{{ raceTour.text }}</p>
+              <div class="tip-pop__acts">
+                <sc-if value="{{ raceTour.endLabel }}" hint-placeholder-val="{{ true }}"><button type="button" class="link" onClick="{{ raceTour.end }}">{{ raceTour.endLabel }}</button></sc-if>
+                <button type="button" class="{{ raceTour.nextCls }}" onClick="{{ raceTour.next }}">{{ raceTour.nextLabel }}</button>
+              </div>
+            </div>
+          </sc-if>
         </div>
         <div class="{{ raceClassCls }}">
           <span class="pick__label" id="fh6-race-class">Class</span>
-          <div class="toggles" role="group" aria-labelledby="fh6-race-class">
+          <div class="toggles toggles--joined" role="group" aria-labelledby="fh6-race-class">
             <sc-for list="{{ raceClasses }}" as="c" hint-placeholder-count="7">
               <button type="button" class="toggle" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}">{{ c.label }}</button>
             </sc-for>
           </div>
+          <sc-if value="{{ raceTipClass }}" hint-placeholder-val="{{ false }}">
+            <div class="tip-pop" role="group" aria-label="How Race Picks works">
+              <p><b>{{ raceTour.title }}</b> <span class="tour__at">{{ raceTour.at }}</span></p>
+              <p role="status">{{ raceTour.text }}</p>
+              <div class="tip-pop__acts">
+                <sc-if value="{{ raceTour.endLabel }}" hint-placeholder-val="{{ true }}"><button type="button" class="link" onClick="{{ raceTour.end }}">{{ raceTour.endLabel }}</button></sc-if>
+                <button type="button" class="{{ raceTour.nextCls }}" onClick="{{ raceTour.next }}">{{ raceTour.nextLabel }}</button>
+              </div>
+            </div>
+          </sc-if>
         </div>
-        <div class="pick races__top">
-          <span class="pick__label" id="fh6-race-top">Cars to show</span>
-          <div class="toggles" role="group" aria-labelledby="fh6-race-top">
-            <sc-for list="{{ raceTops }}" as="t" hint-placeholder-count="3">
-              <button type="button" class="toggle" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}">{{ t.label }}</button>
-            </sc-for>
-          </div>
-        </div>
+        <label class="races__ctl races__count">
+          <span class="pick__label">Show</span>
+          <select class="field" value="{{ raceTopValue }}" onChange="{{ onRaceTop }}">
+            <sc-for list="{{ raceTops }}" as="t" hint-placeholder-count="3"><option value="{{ t.value }}">{{ t.label }}</option></sc-for>
+          </select>
+        </label>
       </div>
       <!-- Custom race: the user's own stat weights. -->
       <sc-if value="{{ isCustomRace }}" hint-placeholder-val="{{ false }}">
@@ -842,11 +881,22 @@
       </sc-if>
       <sc-for list="{{ raceGames }}" as="g" hint-placeholder-count="1">
         <section>
-          <div class="car__t"><h2>{{ g.name }}</h2><p>{{ g.count }}</p></div>
+          <div class="car__t races__head"><h2>{{ g.name }}</h2><p>{{ g.count }}</p>
+            <sc-if value="{{ g.tip }}" hint-placeholder-val="{{ false }}">
+              <div class="tip-pop" role="group" aria-label="How Race Picks works">
+                <p><b>{{ raceTour.title }}</b> <span class="tour__at">{{ raceTour.at }}</span></p>
+                <p role="status">{{ raceTour.text }}</p>
+                <div class="tip-pop__acts">
+                  <sc-if value="{{ raceTour.endLabel }}" hint-placeholder-val="{{ true }}"><button type="button" class="link" onClick="{{ raceTour.end }}">{{ raceTour.endLabel }}</button></sc-if>
+                  <button type="button" class="{{ raceTour.nextCls }}" onClick="{{ raceTour.next }}">{{ raceTour.nextLabel }}</button>
+                </div>
+              </div>
+            </sc-if>
+          </div>
           <sc-for list="{{ g.notes }}" as="n" hint-placeholder-count="0"><p class="races__note">{{ n.text }}</p></sc-for>
           <ol class="races__list">
             <sc-for list="{{ g.picks }}" as="p" hint-placeholder-count="5">
-              <li>
+              <li class="{{ p.cls }}">
                 <b class="races__rank" aria-hidden="true">{{ p.rank }}</b>
                 <div class="races__car">
                   <h3><button type="button" onClick="{{ p.open }}">{{ p.name }}</button></h3>
@@ -858,7 +908,19 @@
                     <div><dt>{{ st.label }}</dt><dd>{{ st.value }}</dd><span class="stats__rail"><span style="{{ st.barStyle }}"></span></span></div>
                   </sc-for>
                 </dl>
-                <button type="button" class="{{ p.toggleCls }}" onClick="{{ p.toggle }}" aria-pressed="{{ p.pressed }}" aria-label="{{ p.toggleAria }}">{{ p.toggleLabel }}</button>
+                <div class="races__act">
+                  <button type="button" class="{{ p.toggleCls }}" onClick="{{ p.toggle }}" aria-pressed="{{ p.pressed }}" aria-label="{{ p.toggleAria }}">{{ p.toggleLabel }}</button>
+                  <sc-if value="{{ p.tip }}" hint-placeholder-val="{{ false }}">
+                    <div class="tip-pop tip-pop--end" role="group" aria-label="How Race Picks works">
+                      <p><b>{{ raceTour.title }}</b> <span class="tour__at">{{ raceTour.at }}</span></p>
+                      <p role="status">{{ raceTour.text }}</p>
+                      <div class="tip-pop__acts">
+                        <sc-if value="{{ raceTour.endLabel }}" hint-placeholder-val="{{ true }}"><button type="button" class="link" onClick="{{ raceTour.end }}">{{ raceTour.endLabel }}</button></sc-if>
+                        <button type="button" class="{{ raceTour.nextCls }}" onClick="{{ raceTour.next }}">{{ raceTour.nextLabel }}</button>
+                      </div>
+                    </div>
+                  </sc-if>
+                </div>
               </li>
             </sc-for>
           </ol>
@@ -874,8 +936,23 @@
       </sc-if>
       <div class="chat__head">
         <div><h1>Car Finder</h1><p class="lead">So, what type of car are you looking for?</p></div>
-        <button type="button" class="btn btn--small" onClick="{{ clearChat }}">Clear session</button>
+        <sc-if value="{{ hasChat }}" hint-placeholder-val="{{ false }}">
+          <button type="button" class="btn btn--small" onClick="{{ clearChat }}">Clear session</button>
+        </sc-if>
       </div>
+      <div class="chat__ask">
+        <input class="field" type="text" value="{{ chatDraft }}" onChange="{{ onChatInput }}" onKeyDown="{{ onChatKey }}" aria-label="Describe the car you want" autoComplete="off" placeholder="I need something from 2000+, AWD stock, under 90k CR, and around 450 HP.">
+        <button type="button" class="btn btn--primary" onClick="{{ sendChat }}">Send</button>
+      </div>
+      <!-- Before the first search: a few to try. -->
+      <sc-if value="{{ noChat }}" hint-placeholder-val="{{ true }}">
+        <div class="chat__tries" role="group" aria-label="Example searches">
+          <p>Try one of these</p>
+          <sc-for list="{{ chatExamples }}" as="ex" hint-placeholder-count="4">
+            <button type="button" class="btn btn--small" onClick="{{ ex.go }}">{{ ex.label }}</button>
+          </sc-for>
+        </div>
+      </sc-if>
       <div class="chat__log" role="log" aria-label="Your requests and the cars found">
         <sc-for list="{{ messages }}" as="msg" hint-placeholder-count="0">
           <div>
@@ -884,28 +961,20 @@
             </sc-if>
             <sc-if value="{{ msg.isResult }}" hint-placeholder-val="{{ false }}">
               <div class="chat__reply">
-                <div class="panel chat__req">
-                  <div>
-                    <h2>Your request</h2>
-                    <dl class="facts">
-                      <sc-for list="{{ msg.filters }}" as="f" hint-placeholder-count="3">
-                        <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
-                      </sc-for>
-                    </dl>
-                    <sc-if value="{{ msg.hasKept }}" hint-placeholder-val="{{ false }}">
-                      <h3>Kept from your last search</h3>
-                      <dl class="facts facts--kept">
-                        <sc-for list="{{ msg.kept }}" as="k" hint-placeholder-count="0">
-                          <div><dt>{{ k.label }}</dt><dd>{{ k.value }}<sc-if value="{{ k.canRemove }}" hint-placeholder-val="{{ false }}"><button type="button" class="link" onClick="{{ k.remove }}" aria-label="{{ k.aria }}">Remove</button></sc-if></dd></div>
-                        </sc-for>
-                      </dl>
-                    </sc-if>
-                    <sc-for list="{{ msg.notes }}" as="n" hint-placeholder-count="0"><p>{{ n.text }}</p></sc-for>
+                <!-- What the request was read as: one row of chips, each removable
+                     once the answer is in. Dashed ones were kept from the last search. -->
+                <div class="chat__req">
+                  <div class="chips" role="group" aria-label="Your request">
+                    <sc-for list="{{ msg.chips }}" as="c" hint-placeholder-count="3">
+                      <sc-if value="{{ c.canRemove }}" hint-placeholder-val="{{ false }}">
+                        <button type="button" class="{{ c.cls }}" onClick="{{ c.remove }}" aria-label="{{ c.aria }}" title="{{ c.title }}"><span>{{ c.label }}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"></path></svg></button>
+                      </sc-if>
+                      <sc-if value="{{ c.fixed }}" hint-placeholder-val="{{ true }}">
+                        <span class="{{ c.cls }}" title="{{ c.title }}">{{ c.label }}</span>
+                      </sc-if>
+                    </sc-for>
                   </div>
-                  <div class="chat__acts">
-                    <button type="button" class="btn btn--small" onClick="{{ msg.editFilters }}">Open in the table</button>
-                    <button type="button" class="btn btn--small" onClick="{{ msg.shareChallenge }}" disabled="{{ msg.cannotShare }}">Make a challenge link</button>
-                  </div>
+                  <sc-for list="{{ msg.notes }}" as="n" hint-placeholder-count="0"><p>{{ n.text }}</p></sc-for>
                 </div>
                 <sc-if value="{{ msg.isRunning }}" hint-placeholder-val="{{ false }}">
                   <div class="panel panel--wait" role="status">{{ msg.runningLabel }}</div>
@@ -917,9 +986,10 @@
                   <div class="chat__hits">
                     <div class="chat__hits-head">
                       <h3>{{ msg.matchCount }}</h3>
-                      <sc-if value="{{ msg.hasMore }}" hint-placeholder-val="{{ false }}">
+                      <div class="chat__acts">
                         <button type="button" class="btn btn--small" onClick="{{ msg.editFilters }}">{{ msg.seeAllLabel }}</button>
-                      </sc-if>
+                        <button type="button" class="btn btn--small" onClick="{{ msg.shareChallenge }}" disabled="{{ msg.cannotShare }}">Make a challenge link</button>
+                      </div>
                     </div>
                     <div class="scroll" tabIndex="0" role="region" aria-label="Matching cars">
                       <table class="cars cars--chat">
@@ -931,6 +1001,7 @@
                                 <td class="{{ cell.cls }}">
                                   <sc-if value="{{ cell.isCar }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ row.openKey }}">{{ cell.text }}</button><sc-if value="{{ cell.tag }}" hint-placeholder-val="{{ false }}"><small class="tag">{{ cell.tag }}</small></sc-if></sc-if>
                                   <sc-if value="{{ cell.isPlain }}" hint-placeholder-val="{{ true }}">{{ cell.text }}</sc-if>
+                                  <sc-if value="{{ cell.isBadge }}" hint-placeholder-val="{{ false }}"><span class="{{ cell.badgeCls }}"><b>{{ cell.letter }}</b><span>{{ cell.pi }}</span></span></sc-if>
                                 </td>
                               </sc-for>
                             </tr>
@@ -955,10 +1026,6 @@
             </sc-if>
           </div>
         </sc-for>
-      </div>
-      <div class="chat__ask">
-        <input class="field" type="text" value="{{ chatDraft }}" onChange="{{ onChatInput }}" onKeyDown="{{ onChatKey }}" aria-label="Describe the car you want" autoComplete="off" placeholder="I need something from 2000+, AWD stock, under 90k CR, and around 450 HP.">
-        <button type="button" class="btn btn--primary" onClick="{{ sendChat }}">Send</button>
       </div>
     </main>
   </sc-if>
@@ -1050,7 +1117,7 @@ const LB_PER_KG = 2.20462, LBFT_PER_NM = 0.737562;
 // Ports used by a standalone static dev server; anything else is same-origin.
 const DEV_STATIC_PORTS = ["3000", "5173", "5500", "8080"];
 const DEV_API = "http://localhost:8000";
-const PAGE = 12;
+const PAGE = 50;
 const num = (n) => n == null ? null : Number(n).toLocaleString("en-US");
 const UNK = "Unknown / Not verified";
 const nn = (v) => v === "" || v == null ? null : Number(String(v).replace(/[^0-9.]/g, ""));
@@ -1159,7 +1226,8 @@ const COLS = [
   {key:"car",label:"Car",align:"left",always:true},
   {key:"year",label:"Year",align:"right"},
   {key:"type",label:"Type",align:"left"},
-  {key:"cls",label:"Class",align:"left"},
+  // Class and PI together, as one badge ("R 998"); it sorts by PI, highest first.
+  {key:"cls",label:"Class",align:"left",sortDesc:true},
   {key:"pi",label:"PI",align:"right"},
   {key:"country",label:"Country",align:"left"},
   {key:"price",label:"Value",align:"right"},
@@ -1171,7 +1239,12 @@ const COLS = [
   {key:"pw",label:"Power/weight",align:"right"},
   {key:"source",label:"Source",align:"left"}
 ];
-const DEFAULT_COLS = ["car","year","type","cls","pi","price","hp","tq","wt","dt"];
+const DEFAULT_COLS = ["car","year","type","cls","price","hp","tq","wt","dt"];
+// Hidden while the filter sidebar takes room from the table, unless the
+// columns were changed by hand.
+const NARROW_HIDE = ["tq", "type"];
+// "badge badge--s1": the colour of a PI class.
+const badgeCls = (cls) => "badge badge--" + String(cls || "none").toLowerCase().replace(/[^a-z0-9]/g, "");
 const EMPTY_F = {make:"", model:"", cls:[], piMin:"", piMax:"", dt:[], type:"", country:[], rarity:[], yearMin:"", yearMax:"", priceMin:"", priceMax:"", hpMin:"", hpMax:"", wtMin:"", wtMax:"", tqMin:"", tqMax:"", q:""};
 // Filters that take several values at once; the rest take one. Their values
 // are lists, never edited in place.
@@ -1220,6 +1293,8 @@ const SAY_HP = [100, 200, 300, 400, 500, 700, 1000], SAY_PRICE = [25000, 50000, 
 // time it opens.
 const EXAMPLES = ["Cheap AWD cars", "Japanese cars under 100k", "Cars from the 90s with 300+ hp", "AWD cars around 500 hp", "Lightweight RWD cars",
   "FH5 and FH4 Italian cars", "German cars with 600+ hp", "FWD cars under 30k", "American RWD cars with 400+ hp", "S1 class British cars"];
+// The Car Finder's suggestions before its first search.
+const CHAT_EXAMPLES = ["AWD cars around 500 hp under 100k", "Japanese cars under 100k", "Cars from the 90s with 300+ hp", "Lightweight RWD cars"];
 const drawThree = () => {
   const left = EXAMPLES.slice();
   return [0, 1, 2].map(() => left.splice(Math.floor(Math.random() * left.length), 1)[0]);
@@ -1257,7 +1332,7 @@ const MAP_AXES = [["hp","Power"],["price","Value"],["wt","Weight"],["pi","Perfor
 class Component extends DCLogic {
   state = {
     view: "explorer", detailId: null, upgradeView: null, similarFrom: null, compare: [], searchText: "", chatDraft: "", messages: [],
-    columns: DEFAULT_COLS.slice(), columnsOpen: false, sortKey: "pi", sortDir: -1, page: 0,
+    columns: DEFAULT_COLS.slice(), columnsOpen: false, sortKey: "cls", sortDir: -1, page: 0,
     // A shared challenge: {name, rank}. `rank` is what "fit" sorts by.
     challenge: null, challengeCopied: false, typedNote: null,
     // The random car picker: null, or {status: "spinning" | "ok" | "error", car, flicker}.
@@ -1392,15 +1467,30 @@ class Component extends DCLogic {
     this.loadFacets();
     this.mountSmoothScroll();
 
-    // Remembers where the Cars page was left, for the way back from a car.
+    // Remembers where the Cars page was left, for the way back from a car,
+    // and keeps the table's header row in view.
     this._onScroll = () => {
       if (this.state.view !== "cars") return;
+      this.stickHead();
       this._carsY = (document.scrollingElement || document.documentElement).scrollTop;
     };
     window.addEventListener("scroll", this._onScroll, {passive: true});
+    window.addEventListener("resize", this._onScroll, {passive: true});
     // A car marked owned in another tab shows here too.
     this._onStorage = (e) => { if (e.key === GARAGE_KEY) this.setState({garage: readGarage()}); };
     window.addEventListener("storage", this._onStorage);
+  }
+
+  // The Cars table's header row stays just under the site header while the
+  // table scrolls past, and goes no lower than the table's last rows.
+  stickHead() {
+    const box = document.querySelector(".scroll--table"), head = box && box.querySelector("thead");
+    if (!head) return;
+    const mast = document.querySelector(".mast");
+    const under = mast ? Math.max(0, mast.getBoundingClientRect().bottom) : 0;
+    const r = box.getBoundingClientRect();
+    const y = Math.max(0, Math.min(under - r.top, r.height - head.offsetHeight * 2));
+    head.style.transform = y > 0 ? "translateY(" + Math.round(y) + "px)" : "";
   }
 
   // The scroll position that puts an element right under the sticky header. On
@@ -1556,6 +1646,7 @@ class Component extends DCLogic {
     clearTimeout(this._mixTimer);
     clearTimeout(this._sgTimer);
     clearTimeout(this._tipTimer);
+    clearTimeout(this._shareTimer);
     if (this._multiClose) {
       window.removeEventListener("pointerdown", this._multiClose, true);
       window.removeEventListener("keydown", this._multiClose, true);
@@ -1563,7 +1654,7 @@ class Component extends DCLogic {
     }
     if (this._map) this._map.destroy();
     if (this._onWheel) window.removeEventListener("wheel", this._onWheel);
-    if (this._onScroll) window.removeEventListener("scroll", this._onScroll);
+    if (this._onScroll) { window.removeEventListener("scroll", this._onScroll); window.removeEventListener("resize", this._onScroll); }
     if (this._onStorage) window.removeEventListener("storage", this._onStorage);
     if (this.stopGlide) this.stopGlide();
     if (this._glideInterrupt) {
@@ -1584,6 +1675,7 @@ class Component extends DCLogic {
     // Dropdowns and slider bounds describe the selected games only.
     if (this.state.games.join() !== this._facetGames) this.loadFacets();
     this.syncMap();
+    if (this.state.view === "cars") this.stickHead();
     if (this.state.view === "races" && this.raceKey() !== this._raceKey) this.loadRaces();
     // A new page opens at its top; going back to the explorer returns to where
     // it was left, unless a jump to the table is on its way.
@@ -1773,7 +1865,7 @@ class Component extends DCLogic {
       const list = [{value: "", label: options.any}].concat(options.list);
       if (value && !list.some(o => o.value === value)) list.push({value, label: options.extra});
       const on = list.find(o => o.value === value);
-      return {before, label, after: after || "", value, options: list,
+      return {before, label, after: after || "", value, options: list, cls: "blank" + (value ? " is-set" : ""),
               text: on.label, onChange: (e) => set(e.target.value)};
     };
     const range = (key, unit) => {
@@ -1937,7 +2029,7 @@ class Component extends DCLogic {
 
   sortPayload(key, dir) {
     const u = this.u();
-    const m = {car: "full_name", year: "year", type: "car_type", cls: "pi_class", pi: "pi",
+    const m = {car: "full_name", year: "year", type: "car_type", cls: "pi", pi: "pi",
       country: "country", price: "price_cr", rarity: "rarity", hp: "horsepower",
       dt: "drivetrain", source: "full_name", tq: u.tq.field, wt: u.wt.field, pw: "hp_per_tonne"};
     // "fit": the backend's relevance ranking, by the challenge's preferences.
@@ -2134,11 +2226,12 @@ class Component extends DCLogic {
 
   raceTourTo(i) {
     if (!RACE_TOUR[i]) return this.endRaceTour();
+    // Each step is a tooltip on its control: the bar's two at the top of the
+    // page, the last two by the first list of cars.
     this.setState({raceTour: i, raceTourDone: false}, () => requestAnimationFrame(() => {
-      // The bar stays under the header, so the cars stop below it.
-      const bar = document.getElementById("fh6-race-tour");
-      if (!bar || i === 0) return;
-      this.glideTo(RACE_TOUR[i].id === "compare" ? Math.max(0, this.topOf("fh6-race-picks") - bar.offsetHeight - 16) : 0);
+      if (i === 0 || !this.glideTo) return;
+      const id = RACE_TOUR[i].id;
+      this.glideTo(id === "compare" || id === "end" ? Math.max(0, this.topOf("fh6-race-picks") - 16) : 0);
     }));
   }
 
@@ -2176,10 +2269,13 @@ class Component extends DCLogic {
         nextLabel: last ? "Done" : "Next", nextCls: "btn btn--small" + (s.raceTourDone || last ? " btn--primary" : ""),
         end: this.endRaceTour, endLabel: last ? "" : "Skip"
       }),
-      raceTypeCls: lit("race", "pick"), raceClassCls: lit("class", "pick"),
+      raceTypeCls: lit("race", "races__ctl"), raceClassCls: lit("class", "races__ctl"),
+      raceTipRace: !!step && step.id === "race", raceTipClass: !!step && step.id === "class",
       raceTypes: RACES.map(([id, label]) => ({label, pressed: String(id === s.race), pick: () => { this.setRace({race: id}); this.raceTourDid("race"); }})),
       raceClasses: classes.map(c => ({label: c, pressed: String(c === s.raceClass), pick: () => { this.setRace({raceClass: c}); this.raceTourDid("class"); }})),
-      raceTops: RACE_TOPS.map(n => ({label: "Top " + n, pressed: String(n === s.raceTop), pick: () => this.setRace({raceTop: n})})),
+      raceTops: RACE_TOPS.map(n => ({label: "Top " + n, value: String(n)})),
+      raceTopValue: String(s.raceTop),
+      onRaceTop: (e) => { const n = Number(e.target.value); if (RACE_TOPS.includes(n)) this.setRace({raceTop: n}); },
       raceLoading: s.raceStatus === "loading", raceFailed: s.raceStatus === "error",
       isCustomRace: s.race === "custom", raceNoMix: s.race === "custom" && s.raceStatus === "nomix",
       raceMixSliders: MIX_STATS.map(([k, label]) => ({
@@ -2194,6 +2290,7 @@ class Component extends DCLogic {
         name: g.game_name,
         count: g.picks.length ? "Top " + Math.min(s.raceTop, g.picks.length) + " of " + num(g.pool) + (s.race === "drift" ? " RWD" : "") + " cars, stock class " + d.pi_class : "",
         notes: g.notes.map(text => ({text})),
+        tip: gi === 0 && !!step && step.id === "end",
         picks: g.picks.slice(0, s.raceTop).map(p => {
           const c = this.cache[p.car.id], on = s.compare.includes(c.id);
           return {
@@ -2207,6 +2304,9 @@ class Component extends DCLogic {
             })),
             open: () => this.openCar(c.id), toggle: () => { this.toggleCompare(c.id); if (!on) this.raceTourDid("compare"); },
             toggleCls: gi === 0 && p.rank === 1 ? lit("compare", "btn btn--small") : "btn btn--small",
+            // The best car gets a bigger card than the rest.
+            cls: p.rank === 1 ? "is-top" : "",
+            tip: gi === 0 && p.rank === 1 && !!step && step.id === "compare",
             pressed: String(on), toggleLabel: on ? "In compare" : "Compare", toggleAria: "Compare " + carName(c)
           };
         })
@@ -2501,6 +2601,24 @@ class Component extends DCLogic {
     this.setState({chatDraft: text, similarFrom: {id: car.id, name: carName(car)}});
   };
 
+  // Copies the link to a car's own page. On a phone, the system's share sheet.
+  shareCar(car) {
+    if (!car || !car.id) return;
+    const url = location.origin + "/cars/" + encodeURIComponent(car.id);
+    const done = () => {
+      clearTimeout(this._shareTimer);
+      this.setState({sharedId: car.id});
+      this._shareTimer = setTimeout(() => this.setState({sharedId: null}), 2500);
+    };
+    const fallback = () => { window.prompt("Copy this link:", url); };
+    try {
+      const coarse = matchMedia("(pointer: coarse)").matches;
+      if (coarse && navigator.share) { navigator.share({title: carName(car), url}).catch(() => {}); return; }
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+
   openCar = (id) => {
     this.setState({view: "detail", detailId: id, upgradeView: null, similarFrom: null});
     this.ensureCar(id).then(c => {
@@ -2535,8 +2653,9 @@ class Component extends DCLogic {
   // The in-browser parser is gone: constraint extraction, the tolerance
   // policy, ranking and no-result relaxation all live in the backend.
 
-  send = () => {
-    const text = this.state.chatDraft.trim();
+  // `preset`: an example search, sent as if typed. A click passes an event.
+  send = (preset) => {
+    const text = (typeof preset === "string" ? preset : this.state.chatDraft).trim();
     if (!text) return;
     const id = "m" + (++this.msgId);
     // Each request replaces the last answer on screen. The conversation keeps
@@ -2590,13 +2709,14 @@ class Component extends DCLogic {
     });
   }
 
-  // Drops one kept filter from the conversation and searches again in place.
-  // Works on the backend's own values, so nothing is rounded on metric.
-  removeKept(m, chip) {
+  // Drops one filter, this message's own or one kept from the last search,
+  // from the conversation and searches again in place. Works on the backend's
+  // own values, so nothing is rounded on metric.
+  removeFilter(m, chip) {
     const p = m.parsed, stem = API_RANGE[chip.k.replace(/(Min|Max)$/, "")], drop = {};
-    Object.keys(p.kept).forEach(k => {
+    Object.keys(p.api).forEach(k => {
       if (stem ? k === stem + "_min" || k === stem + "_max" : k === API_FIELD[chip.k])
-        drop[k] = MULTI_F.includes(chip.k) ? [chip.value] : p.kept[k];
+        drop[k] = MULTI_F.includes(chip.k) ? [chip.value] : p.api[k];
     });
     // The rough target would bring the power range back on the next message.
     if (stem === "horsepower") drop.horsepower_target = true;
@@ -2648,8 +2768,13 @@ class Component extends DCLogic {
       pw: () => or(this.pw(c), v => Number(v).toFixed(3))
     }[key]();
     const col = COLS.find(x => x.key === key), isCar = key === "car";
+    // Class: a coloured badge with the PI beside the class, when either is known.
+    if (key === "cls" && (c.cls != null || c.pi != null)) {
+      return {cls: "badge-cell", isBadge: true, isCar: false, isPlain: false, tag: "",
+              badgeCls: badgeCls(c.cls), letter: c.cls == null ? "?" : c.cls, pi: c.pi == null ? "n/a" : String(c.pi)};
+    }
     const cls = text == null ? "unk" : isCar ? "name" : (col.align === "right" || key === "cls" || key === "dt" ? "fig" : "");
-    return {cls: cls + (col.align === "right" ? " num" : ""), text: text == null ? UNK : text, isCar, isPlain: !isCar,
+    return {cls: cls + (col.align === "right" ? " num" : ""), text: text == null ? UNK : text, isCar, isPlain: !isCar, isBadge: false,
             tag: isCar && opts && opts.tag ? gameOf(c.game).label : ""};
   }
 
@@ -2686,8 +2811,12 @@ class Component extends DCLogic {
     const colLabel = (c) => c.key === "tq" ? "Torque (" + uCfg.tq.unit + ")"
       : c.key === "wt" ? "Weight (" + uCfg.wt.unit + ")"
       : c.key === "pw" ? "Power/weight (" + uCfg.pw.unit + ")"
-      : c.key === "price" ? "Value (Cr)" : c.key === "hp" ? "Power (hp)" : c.label;
-    const cols = COLS.filter(c => s.columns.includes(c.key));
+      : c.key === "price" ? "Value (Cr)" : c.key === "hp" ? "Power (hp)" : c.key === "cls" ? "Class / PI" : c.label;
+    // The filter sidebar narrows the table, so the default columns lose Torque
+    // and Type while it is open. Columns picked by hand are left as they are.
+    const shownKeys = s.filtersOpen && s.columns.join() === DEFAULT_COLS.join()
+      ? s.columns.filter(k => !NARROW_HIDE.includes(k)) : s.columns;
+    const cols = COLS.filter(c => shownKeys.includes(c.key));
     const rows = s.rows;
     // Several games: grouped, each game's cars open with a header row; mixed,
     // each car carries its game beside its name.
@@ -2909,24 +3038,28 @@ class Component extends DCLogic {
     const ghostOn = !!step && ready && !s.tourDone && (step.id === "point" ? !!s.ghost : step.id === "zoom" || step.id === "box");
     const axisKeys = [s.mapX, s.mapY].reduce((out, k) => out.concat([k + "Min", k + "Max"]), []);
 
-    const chatCols = ["car","year","price","pi","cls","hp","tq","wt","dt"];
+    const chatCols = ["car","year","price","cls","hp","tq","wt","dt"];
     const messages = s.messages.map((m, i) => {
       if (m.kind === "user") return {isUser: true, isResult: false, text: m.text};
       const pf = m.parsed.f, matched = m.rows || [];
       const mGames = m.parsed.games || s.games;
-      const filters = [{label: "Games", value: gameList(mGames)}]
-        .concat(this.activeChips(m.parsed.kept ? this.fromApiFilters(withoutFilters(m.parsed.api, m.parsed.kept)) : pf)
-          .map(c => ({label: c.name, value: c.value})));
       // Only the latest answer can be changed: later ones already built on it.
       const canRemove = m.status === "ok" && i === s.messages.length - 1 && !!m.parsed.conv && m.parsed.conv === this.conversation;
-      const kept = this.activeChips(this.fromApiFilters(m.parsed.kept)).map(c => ({
-        label: c.name, value: c.value, canRemove, aria: "Remove " + c.label, remove: () => this.removeKept(m, c)
-      }));
+      // The request as chips: this message's own filters, then those kept from
+      // the last search. Any of them can be removed, which searches again.
+      const fresh = this.activeChips(m.parsed.kept ? this.fromApiFilters(withoutFilters(m.parsed.api, m.parsed.kept)) : pf);
+      const keptChips = m.parsed.kept ? this.activeChips(this.fromApiFilters(m.parsed.kept)) : [];
+      const toChip = (c, kept) => ({
+        label: c.label, canRemove, fixed: !canRemove, cls: "chip" + (kept ? " chip--kept" : ""),
+        title: kept ? "Kept from your last search" : "", aria: "Remove " + c.label, remove: () => this.removeFilter(m, c)
+      });
+      const reqChips = [{label: gameList(mGames), canRemove: false, fixed: true, cls: "chip chip--fixed", title: "The games searched"}]
+        .concat(fresh.map(c => toChip(c, false)), keptChips.map(c => toChip(c, true)));
       return {
         isUser: false, isResult: true,
         // What the backend interpreted, and why a selection changed. Counts of
         // rows lacking a figure are left out: they read as noise here.
-        filters, kept, hasKept: kept.length > 0, notes: m.parsed.notes.filter(t => !/were excluded/.test(t)).map(t => ({text: t})),
+        chips: reqChips, notes: m.parsed.notes.filter(t => !/were excluded/.test(t)).map(t => ({text: t})),
         isRunning: m.status === "running",
         runningLabel: (matched.length ? "Searching" : "Interpreting your request"),
         isFailed: m.status === "error",
@@ -2940,8 +3073,7 @@ class Component extends DCLogic {
         matchCount: (m.total || 0) > matched.length
           ? "Top " + num(matched.length) + " of " + num(m.total) + " matches"
           : num(matched.length) + (matched.length === 1 ? " match" : " matches"),
-        hasMore: (m.total || 0) > matched.length,
-        seeAllLabel: "See all " + num(m.total || 0) + " in the table",
+        seeAllLabel: (m.total || 0) > matched.length ? "See all " + num(m.total || 0) + " in the table" : "Open in the table",
         matches: matched.map(c => this.rowFor(c, chatCols, {tag: mGames.length > 1})),
         bottleneck: bottleneckText(m.diagnosis),
         relax: this.relaxations(m, (nf) => {
@@ -2957,9 +3089,9 @@ class Component extends DCLogic {
     });
 
     return {
-      // Compare and Car Finder are omitted here: both have a dedicated button on
-      // the right of the header, and Compare's also carries the selection count.
-      navItems: [["explorer","Home"],["cars","Cars"],["races","Race Picks"],["about","About / Data"]].map(([v, label]) => ({label, cls: v === "races" && s.view === "explorer" && this.raceInviteDue() ? "link is-lit" : "link", current: navActive(v) ? "page" : null, go: () => v === "cars" ? this.goCars() : this.go(v)})),
+      // Compare is omitted here: it has its own button on the right of the
+      // header, shown once a car is picked, with the selection count.
+      navItems: [["explorer","Home"],["cars","Cars"],["races","Race Picks"],["chat","Car Finder"],["about","About / Data"]].map(([v, label]) => ({label, cls: v === "races" && s.view === "explorer" && this.raceInviteDue() ? "link is-lit" : "link", current: navActive(v) ? "page" : null, go: () => v === "cars" ? this.goCars() : this.go(v)})),
       gameOptions: GAMES.map(g => {
         const on = s.games.includes(g.id), last = on && s.games.length === 1;
         const n = s.gameCounts[g.id];
@@ -2979,7 +3111,7 @@ class Component extends DCLogic {
       mapLabel: s.mapError ? "Graph failed, try again" : s.mapOpen ? "Hide the graph" : "Graph",
       // Filters make the sentence longer, into the space the pointer uses.
       mapInvite: s.mapInvite && !s.mapOpen && !chips.length, noMapInvite: this.noMapInvite,
-      mapBtnCls: s.mapInvite && !s.mapOpen && !chips.length ? "btn is-lit" : "btn",
+      mapBtnCls: s.mapInvite && !s.mapOpen && !chips.length ? "link is-lit" : "link",
       noTour: !step, startTour: this.startTour,
       tour: step && {
         ...tourStep(steps, s.tour, s.tourDone ? coarse && step.touchDone || step.done : coarse && step.touch || step.text),
@@ -3022,7 +3154,7 @@ class Component extends DCLogic {
       groupPressed: String(!!s.groupByGame),
       toggleGroup: () => this.setGroup(!s.groupByGame),
       hasPiNote: !!piNote, piNote,
-      compareCount: String(s.compare.length),
+      compareCount: String(s.compare.length), showCompareBtn: s.compare.length > 0,
       goCompare: () => {
         // Compare leads back to the car it was opened from, or to the table.
         if (s.view !== "compare") this.compareFrom = s.view === "detail" && car.id ? {id: car.id, name: carName(car)} : null;
@@ -3032,9 +3164,7 @@ class Component extends DCLogic {
       detailBack: () => this.go(this.backView()),
       detailBackLabel: "Back to the " + BACK_LABEL[this.backView()],
       compareBackLabel: "Back to the " + (this.compareFrom ? this.compareFrom.name : BACK_LABEL[this.backView()]),
-      goChat: () => this.go("chat"),
-      compareCurrent: s.view === "compare" ? "page" : null, chatCurrent: s.view === "chat" ? "page" : null,
-      themeLabel: s.theme === "light" ? "Dark" : "Light",
+      compareCurrent: s.view === "compare" ? "page" : null,
       themeAria: "Switch to " + (s.theme === "light" ? "dark" : "light") + " mode",
       toggleTheme: () => { const t = s.theme === "light" ? "dark" : "light"; this.applyTheme(t); this.setState({theme: t}); try { localStorage.setItem("fh6-theme", t); } catch (e) {} },
       isExplorer: s.view === "explorer", isCars: s.view === "cars", isDetail: s.view === "detail", isCompare: s.view === "compare", isChat: s.view === "chat", isRaces: s.view === "races", ...this.raceProps(), isAbout: s.view === "about",
@@ -3118,8 +3248,8 @@ class Component extends DCLogic {
       columnsOpen: s.columnsOpen, columnsExpanded: String(s.columnsOpen),
       allColumns: COLS.map(c => ({
         label: colLabel(c),
-        pressed: String(s.columns.includes(c.key)), always: !!c.always,
-        toggle: () => { if (c.always) return; this.setState({columns: s.columns.includes(c.key) ? s.columns.filter(k => k !== c.key) : COLS.filter(x => s.columns.includes(x.key) || x.key === c.key).map(x => x.key)}); }
+        pressed: String(shownKeys.includes(c.key)), always: !!c.always,
+        toggle: () => { if (c.always) return; this.setState({columns: shownKeys.includes(c.key) ? shownKeys.filter(k => k !== c.key) : COLS.filter(x => shownKeys.includes(x.key) || x.key === c.key).map(x => x.key)}); }
       })),
       resetColumns: () => this.setState({columns: DEFAULT_COLS.slice()}),
       activeChips: chips, chipsVisible: chips.length > 0,
@@ -3128,9 +3258,8 @@ class Component extends DCLogic {
       ...this.garageProps(),
       startChallenge: () => this.openChallenge(null, null, []),
 
-      resultSummary: s.status === "ok"
-        ? num(s.total) + (s.total === 1 ? " car matches" : " cars match") + (chips.length ? " " + chips.length + " constraint" + (chips.length === 1 ? "" : "s") : " the current view") + " in " + gameList(s.games)
-        : s.status === "loading" ? s.statusNote : "No result",
+      resultSummary: gameList(s.games) + ", stock values",
+      resultsBodyCls: "results__body" + (s.filtersOpen ? " has-side" : ""),
       isLoading: s.status === "loading",
       loadingLabel: s.statusNote,
       hasResults: s.status === "ok" && rows.length > 0,
@@ -3148,7 +3277,7 @@ class Component extends DCLogic {
           sortable: true, isOwned: false,
           label: colLabel(c), cls: c.align === "right" ? "num" : "",
           ariaSort: s.sortKey === c.key ? (s.sortDir === 1 ? "ascending" : "descending") : "none",
-          onSort: () => this.setState({sortKey: c.key, sortDir: s.sortKey === c.key ? -s.sortDir : (c.align === "left" ? 1 : -1), page: 0})
+          onSort: () => this.setState({sortKey: c.key, sortDir: s.sortKey === c.key ? -s.sortDir : (c.align === "left" && !c.sortDesc ? 1 : -1), page: 0})
         });
         // Owned sits right after Car, matching the rows.
         if (c.key === "car") out.push({sortable: false, isOwned: true});
@@ -3161,7 +3290,12 @@ class Component extends DCLogic {
       noPrev: page === 0, noNext: page >= pages - 1,
 
       detailName: carName(car),
-      detailPageUrl: car.id ? "/cars/" + encodeURIComponent(car.id) : "/cars",
+      detailHasBadge: car.cls != null || car.pi != null,
+      detailBadgeCls: badgeCls(car.cls) + " badge--big",
+      detailBadgeClass: car.cls == null ? "?" : car.cls, detailBadgePi: car.pi == null ? "n/a" : String(car.pi),
+      // The car's own page (/cars/<id>) is the link worth sharing.
+      detailShare: () => this.shareCar(car),
+      detailShareNote: s.sharedId && s.sharedId === car.id ? "Link copied" : "",
       detailSub: [car.game && gameOf(car.game).name, car.year == null ? "Year unknown" : car.year, car.cls && "class " + car.cls + (car.pi == null ? "" : " " + car.pi), car.dt && car.dt + " from stock"].filter(Boolean).join(", "),
       hasAlsoIn: !!(car.alsoIn && car.alsoIn.length),
       detailAlsoIn: (car.alsoIn || []).map(o => ({
@@ -3234,6 +3368,8 @@ class Component extends DCLogic {
       onChatKey: (e) => { if (e.key === "Enter") this.send(); },
       sendChat: this.send,
       clearChat: () => { this.conversation = null; this.setState({messages: []}); },
+      hasChat: s.messages.length > 0, noChat: s.messages.length === 0,
+      chatExamples: CHAT_EXAMPLES.map(q => ({label: q, go: () => this.send(q)})),
       chatColumns: chatCols.map(k => { const c = COLS.find(x => x.key === k); return {label: colLabel(c), cls: c.align === "right" ? "num" : ""}; }),
 
       dataSourceText: this.dataSourceText(s.gameCounts),
