@@ -62,14 +62,21 @@ def test_include_unknown_keeps_null_rows():
     assert clauses == ["(horsepower IS NULL OR horsepower >= %(horsepower_min)s)"]
 
 
-def test_relevance_sort_ranks_by_horsepower_distance_then_budget():
+def test_relevance_sort_ranks_by_horsepower_distance_then_fit():
     order = build_order_by(
         Sort(field="relevance", group_by_game=False),
-        CarFilters(horsepower_target=450, price_cr_max=90000),
+        CarFilters(horsepower_target=450, price_cr_max=90000, prefer=["handling", "light"]),
     )
     assert order.startswith("abs(horsepower - %(horsepower_target)s) ASC")
-    assert "(%(price_cr_max)s - price_cr) ASC" in order
+    assert "stat_handling" in order and "weight_lb" in order
+    assert order.index("stat_handling") < order.index("pi DESC")
     assert order.endswith("id ASC")  # deterministic tiebreak for stable paging
+
+
+def test_a_budget_is_a_ceiling_not_a_ranking():
+    # Ranking towards the ceiling put the most expensive cars first.
+    order = build_order_by(Sort(field="relevance"), CarFilters(price_cr_max=35000))
+    assert "price_cr" not in order
 
 
 def test_explicit_sort_puts_nulls_last_in_both_directions():

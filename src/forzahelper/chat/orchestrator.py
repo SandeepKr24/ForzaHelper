@@ -12,6 +12,8 @@ need to parse the prose to know what matched.
 
 from __future__ import annotations
 
+import re
+
 from ..config import Settings, get_settings
 from ..games import GAME_IDS, games_named, labels
 from ..interpret import apply_tolerance, find_relaxations
@@ -23,8 +25,10 @@ from ..models import (
     SearchRequest,
 )
 from ..search import describe_unknown, search_cars, unknown_filter_values
+from .descriptors import apply_descriptors, unused_terms
 from .extraction import (
     ConstraintExtractor,
+    RuleBasedExtractor,
     approximate_ranges,
     get_extractor,
     kept_filters,
@@ -40,20 +44,24 @@ _VAGUE_TERMS = {
     "fast": "a target horsepower, top PI, or a PI class",
     "quick": "a target horsepower or a PI class",
     "powerful": "a target or minimum horsepower",
-    "light": "a maximum weight in lb",
     "good": "which quality matters -- power, price, or PI",
     "best": "which quality matters -- power, price, or PI",
 }
+
+
+def _vague_term(message: str) -> str | None:
+    text = message.lower()
+    return next((t for t in _VAGUE_TERMS if re.search(rf"\b{t}\b", text)), None)
 
 
 def _clarification_for(message: str, filters: CarFilters) -> str | None:
     """Ask about vague wording, but only when it left the search unconstrained."""
     if filters.constraints():
         return None
-    text = message.lower()
-    need = next((need for term, need in _VAGUE_TERMS.items() if term in text), None)
-    if need is None:
+    term = _vague_term(message)
+    if term is None:
         return None
+    need = _VAGUE_TERMS[term]
     return (
         "I did not apply a filter for that, because it depends on what you mean. "
         f"Could you give me {need}?"
@@ -113,6 +121,17 @@ def chat(
     # 2. Re-validate: the extractor's output is untrusted input either way.
     filters = CarFilters.model_validate(raw_filters.model_dump())
 
+    # 2a. Ranking preferences carry over like any other constraint, whether
+    #     or not the model echoed them back.
+    reset = RuleBasedExtractor._RESET_PATTERN.search(request.message)
+    if not filters.prefer and state.active_filters.prefer and not reset:
+        filters = filters.model_copy(update={"prefer": state.active_filters.prefer})
+    #     Descriptive words with a fixed meaning: "lightweight" -> under
+    #     2,600 lb, "touge" -> ranked by handling. Each one is announced.
+    filters, descriptor_notes = apply_descriptors(
+        request.message, filters, state.active_filters
+    )
+
     # 2b. Which games to search is decided here, not by the extractor: the
     #     games the message names, and otherwise the selection already in
     #     place. A model can therefore never switch the selector on a guess.
@@ -137,7 +156,7 @@ def chat(
     banded, band_notes = approximate_ranges(request.message, settings, bare=True)
     if banded and all(getattr(filters, k) == v for k, v in banded.items()):
         interpretations += band_notes
-    interpretations = switched + interpretations
+    interpretations = switched + interpretations + descriptor_notes
 
     # 4. Deterministic search.
     search_request = SearchRequest(
@@ -152,6 +171,15 @@ def chat(
     unknown_reasons = describe_unknown(
         unknown_filter_values(filters, settings), filters.games
     )
+    # Words nothing could use are reported, never dropped without notice.
+    asked_about = {_vague_term(request.message)} if clarification else set()
+    unused = unused_terms(request.message, filters, skip=asked_about - {None})
+    if unused:
+        interpretations.append(
+            f"Couldn't use: {', '.join(unused)}. No filter or ranking rule matches "
+            f"{'that word' if len(unused) == 1 else 'those words'}, so "
+            f"{'it was' if len(unused) == 1 else 'they were'} left out of the search."
+        )
 
     return ChatResponse(
         message=_summarise(
@@ -160,6 +188,7 @@ def chat(
         filters=filters.active(),
         kept_filters=kept_filters(request.message, state.active_filters, filters),
         interpretations=interpretations + unknown_reasons,
+        unused_terms=unused,
         count=response.count,
         total=response.total,
         game_totals=response.game_totals,

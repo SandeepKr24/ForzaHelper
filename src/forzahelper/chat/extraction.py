@@ -376,8 +376,10 @@ def kept_filters(message: str, previous: CarFilters, current: CarFilters) -> dic
     extractor ran, so this costs no model call. Display only: the search uses
     `current` either way.
     """
+    from .descriptors import apply_descriptors
+
     text = message.lower()
-    asked = RuleBasedExtractor().extract(message, CarFilters())
+    asked, _ = apply_descriptors(message, RuleBasedExtractor().extract(message, CarFilters()))
     before = previous.constraints()
     numbers = {n.replace(",", "") for n in re.findall(r"\d[\d,]*", text)}
 
@@ -449,6 +451,10 @@ Rules:
   drivetrain ["AWD", "RWD"]. Never keep only the first.
 - Vague words such as "cheap", "fast" or "good" have no numeric meaning. Do NOT
   guess a threshold for them -- leave the relevant field null.
+- Descriptive words such as "lightweight", "touge", "drag" or "top speed" are
+  handled by the app after you: do not set a weight, query or any other field
+  for them, and copy `prefer` unchanged from the active filters. Never put a
+  descriptive or unknown word into `query`; `query` is only for a car name.
 - If the user names a country, make, type or class that is NOT in the lists
   below, record it anyway, exactly as they wrote it. Never drop a constraint
   because its value is unfamiliar: returning no cars is the correct answer to a

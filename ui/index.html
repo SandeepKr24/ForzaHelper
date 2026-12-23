@@ -2262,7 +2262,7 @@ class Component extends DCLogic {
     const conv = Object.assign({}, p.conv, {active_filters: filters});
     this.conversation = conv;
     const api = withoutFilters(p.api, drop);
-    const notes = p.notes.filter(t => /interpreted as|^Searching/.test(t) && !(stem === "horsepower" && / HP /.test(t)));
+    const notes = p.notes.filter(t => /interpreted as|was read as|are ranked by|^Couldn't use|^Searching/.test(t) &&!(stem === "horsepower" && / HP /.test(t)));
     const parsed = Object.assign({}, p, {f: this.fromApiFilters(api), api, kept: withoutFilters(p.kept, drop), conv, notes});
     this.patchMsg(m.id, {parsed, status: "running", rows: [], summary: "", relaxed: []});
     this.api("/api/cars/search", {method: "POST", body: {filters, sort: conv.sort, limit: 10}}).then(res => {

@@ -203,11 +203,24 @@ def _where_sql(clauses: list[str]) -> str:
     return f"WHERE {' AND '.join(clauses)}" if clauses else ""
 
 
+# Each preference's share of the fit score, from 0 to 1. Stat bars run 1-10;
+# a lighter car scores higher, reaching 0 at 5,000 lb. Fixed SQL only: the
+# preference names are a Literal, never text from the request.
+_FIT_TERMS = {
+    "handling": "coalesce(stat_handling, 0) / 10.0",
+    "acceleration": "coalesce(stat_acceleration, 0) / 10.0",
+    "speed": "coalesce(stat_speed, 0) / 10.0",
+    "light": "greatest(0, 1 - coalesce(weight_lb, 5000) / 5000.0)",
+}
+
+
 def build_order_by(sort: Sort, filters: CarFilters) -> str:
     """Build ORDER BY from whitelisted columns only.
 
-    "relevance" ranks by distance from the requested horsepower first, then
-    closeness to the budget ceiling without exceeding it, then PI.
+    "relevance" ranks by distance from the requested horsepower first, then by
+    fit to the preferences the request implied ("touge" -> handling,
+    "lightweight" -> low weight), then PI. A budget is a ceiling, not a
+    target: it never pushes the most expensive cars to the top.
 
     With group_by_game the game's display order comes first, so each game's
     cars stay together (FH6, then FH5, then FH4) and the sort applies within
@@ -218,8 +231,9 @@ def build_order_by(sort: Sort, filters: CarFilters) -> str:
         terms: list[str] = []
         if filters.horsepower_target is not None:
             terms.append("abs(horsepower - %(horsepower_target)s) ASC NULLS LAST")
-        if filters.price_cr_max is not None:
-            terms.append("(%(price_cr_max)s - price_cr) ASC NULLS LAST")
+        if filters.prefer:
+            fit = " + ".join(_FIT_TERMS[p] for p in dict.fromkeys(filters.prefer))
+            terms.append(f"({fit}) DESC")
         terms += ["pi DESC NULLS LAST", "id ASC"]
         return group + ", ".join(terms)
 
@@ -231,8 +245,8 @@ def build_order_by(sort: Sort, filters: CarFilters) -> str:
 
 def _relevance_params(filters: CarFilters) -> dict[str, Any]:
     """Values the relevance ordering refers to."""
-    values = {k: getattr(filters, k) for k in ("horsepower_target", "price_cr_max")}
-    return {k: v for k, v in values.items() if v is not None}
+    target = filters.horsepower_target
+    return {"horsepower_target": target} if target is not None else {}
 
 
 def build_search_sql(

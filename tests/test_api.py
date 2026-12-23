@@ -198,6 +198,33 @@ def test_chat_preserves_constraints_across_turns():
     }
 
 
+def test_chat_uses_or_reports_every_word_of_the_about_example():
+    extractor = RuleBasedExtractor()
+    first = chat(
+        ChatRequest(
+            message="lightweight realistic Japanese car under 35K credits for a touge"
+        ),
+        extractor,
+    )
+    assert first.unused_terms == ["realistic"]
+    assert any(n.startswith("Couldn't use: realistic") for n in first.interpretations)
+    assert first.results
+    for car in first.results:
+        assert car.weight_lb <= 2600 and car.price_cr <= 35000
+    # Ranked by fit, not by closeness to the budget ceiling.
+    prices = [car.price_cr for car in first.results]
+    assert prices != sorted(prices, reverse=True)
+
+    second = chat(
+        ChatRequest(message="only RWD ones under 2500 lb", conversation=first.conversation),
+        extractor,
+    )
+    assert second.filters["weight_lb_max"] == 2500
+    assert second.filters["prefer"] == first.filters["prefer"]
+    assert second.unused_terms == []
+    assert all(car.drivetrain == "RWD" for car in second.results)
+
+
 def test_chat_asks_rather_than_guessing_a_threshold():
     response = chat(
         ChatRequest(message="I want something cheap"), RuleBasedExtractor()

@@ -38,6 +38,7 @@ SortField = Literal[
 ]
 SortDirection = Literal["asc", "desc"]
 RaceType = Literal["road", "dirt", "cross_country", "drag", "drift", "street"]
+Preference = Literal["handling", "acceleration", "speed", "light"]
 
 
 class Sort(BaseModel):
@@ -96,6 +97,10 @@ class CarFilters(BaseModel):
     acquisition_methods: list[str] | None = None
 
     query: str | None = Field(default=None, max_length=120)
+
+    # What "relevance" ranks by, from descriptive words such as "touge"
+    # (handling) or "lightweight" (light). Orders the results, never filters.
+    prefer: list[Preference] | None = None
 
     include_unknown: bool = False
 
@@ -350,6 +355,9 @@ class ChatResponse(BaseModel):
     # this message. For a list filter, only the values that were carried over.
     kept_filters: dict[str, Any] = Field(default_factory=dict)
     interpretations: list[str] = Field(default_factory=list)
+    # Words in the message that no filter or ranking rule could use, so the
+    # user knows they were not applied.
+    unused_terms: list[str] = Field(default_factory=list)
     count: int
     total: int
     game_totals: dict[str, int] = Field(default_factory=dict)
