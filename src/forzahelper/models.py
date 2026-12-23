@@ -98,6 +98,12 @@ class CarFilters(BaseModel):
 
     query: str | None = Field(default=None, max_length=120)
 
+    # Only these car ids: the user's garage, kept in their browser. Never set
+    # from a chat message.
+    ids: list[Annotated[str, Field(pattern=r"^[a-z0-9-]{1,120}$")]] | None = Field(
+        default=None, max_length=5000
+    )
+
     # What "relevance" ranks by, from descriptive words such as "touge"
     # (handling) or "lightweight" (light). Orders the results, never filters.
     prefer: list[Preference] | None = None

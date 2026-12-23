@@ -240,6 +240,22 @@ def test_a_challenge_link_search_ranks_by_fit(client):
     assert client.post("/api/cars/search", json=body).status_code == 422
 
 
+def test_the_garage_filter_returns_only_owned_cars(client):
+    owned = [row["id"] for row in client.post(
+        "/api/cars/search", json={"filters": {"games": ["fh6"]}, "limit": 3}
+    ).json()["results"]]
+    body = {"filters": {"ids": owned, "country": None}, "limit": 50}
+    response = client.post("/api/cars/search", json=body).json()
+    assert sorted(car["id"] for car in response["results"]) == sorted(owned)
+    assert response["total"] == len(owned)
+    assert client.post("/api/cars/search", json={"filters": {"ids": []}}).json()["total"] == 0
+
+
+def test_chat_never_sets_the_garage_filter():
+    response = chat(ChatRequest(message="Japanese cars"), RuleBasedExtractor())
+    assert "ids" not in response.filters
+
+
 def test_chat_asks_rather_than_guessing_a_threshold():
     response = chat(
         ChatRequest(message="I want something cheap"), RuleBasedExtractor()

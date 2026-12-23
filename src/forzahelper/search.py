@@ -163,6 +163,11 @@ def build_where(filters: CarFilters) -> tuple[list[str], dict[str, Any]]:
         params["games"] = list(filters.games)
         clauses.append("game = ANY(%(games)s)")
 
+    # An empty list is a garage with nothing in it: it matches no car.
+    if filters.ids is not None:
+        params["ids"] = list(filters.ids)
+        clauses.append("id = ANY(%(ids)s)")
+
     for field, (column, op) in _RANGE_FILTERS.items():
         value = getattr(filters, field)
         if value is not None:

@@ -168,6 +168,8 @@ svg { display: block; flex: none; fill: currentColor; }
 .results__head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: var(--space-sm) var(--space-2xl); padding-bottom: var(--space-lg); }
 .results__head p { color: var(--color-muted); }
 .typed-note { padding-bottom: var(--space-md); font-size: var(--text-sm); }
+.garage-note { max-width: none; padding-bottom: var(--space-md); color: var(--color-accent-2); font-size: var(--text-sm); }
+.garage-note .link { margin-left: var(--space-xs); }
 .typed-note p { max-width: none; }
 .typed-note p + p { color: var(--color-accent-2); }
 .bar { display: flex; flex-wrap: wrap; gap: var(--space-xs); padding-bottom: var(--space-md); }

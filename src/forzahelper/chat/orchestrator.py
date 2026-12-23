@@ -120,6 +120,9 @@ def chat(
 
     # 2. Re-validate: the extractor's output is untrusted input either way.
     filters = CarFilters.model_validate(raw_filters.model_dump())
+    # The garage filter belongs to the Cars page, never to a chat message.
+    if filters.ids is not None:
+        filters = filters.model_copy(update={"ids": None})
 
     # 2a. Ranking preferences carry over like any other constraint, whether
     #     or not the model echoed them back.

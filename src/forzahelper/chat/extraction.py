@@ -423,7 +423,7 @@ COMPLETE updated filter set: keep constraints the user has not changed, apply
 the ones they just asked for, and drop only what they explicitly removed.
 
 Rules:
-- Only use the fields in the schema. Never write SQL.
+- Only use the fields in the schema. Never write SQL. Never set `ids`.
 - Copy `games` unchanged from the active filters. The app decides which games
   to search; a game named in the message (FH4, FH5, FH6) is handled for you and
   is not a make, model or any other filter value.

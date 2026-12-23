@@ -231,3 +231,23 @@ def test_grouping_puts_the_game_first_in_every_sort():
 def test_the_game_selection_is_not_a_constraint():
     assert CarFilters(games=["fh6"]).constraints() == {}
     assert CarFilters(games=["fh6"]).active() == {"games": ["fh6"]}
+
+
+def test_garage_ids_filter_matches_only_those_cars():
+    clauses, params = build_where(CarFilters(ids=["fh6-mazda-mx-5-2016"]))
+    assert "id = ANY(%(ids)s)" in clauses
+    assert params["ids"] == ["fh6-mazda-mx-5-2016"]
+
+
+def test_an_empty_garage_still_filters():
+    # No owned cars means no car matches, not every car.
+    clauses, params = build_where(CarFilters(ids=[]))
+    assert "id = ANY(%(ids)s)" in clauses and params["ids"] == []
+
+
+def test_garage_ids_are_validated():
+    import pytest
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        CarFilters(ids=["x'; DROP TABLE cars; --"])
