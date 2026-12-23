@@ -225,6 +225,21 @@ def test_chat_uses_or_reports_every_word_of_the_about_example():
     assert all(car.drivetrain == "RWD" for car in second.results)
 
 
+def test_a_challenge_link_search_ranks_by_fit(client):
+    # What a challenge link posts: its filters, ranked by its preferences.
+    body = {
+        "filters": {"games": ["fh6"], "weight_lb_max": 2600, "prefer": ["light"]},
+        "sort": {"field": "relevance", "group_by_game": False},
+        "limit": 20,
+    }
+    response = client.post("/api/cars/search", json=body)
+    assert response.status_code == 200
+    weights = [car["weight_lb"] for car in response.json()["results"]]
+    assert weights and weights == sorted(weights)
+    body["filters"]["prefer"] = ["realism"]
+    assert client.post("/api/cars/search", json=body).status_code == 422
+
+
 def test_chat_asks_rather_than_guessing_a_threshold():
     response = chat(
         ChatRequest(message="I want something cheap"), RuleBasedExtractor()

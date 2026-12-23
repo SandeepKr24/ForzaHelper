@@ -352,6 +352,25 @@
           <p>{{ resultSummary }}. Stock values only.</p>
         </div>
 
+        <!-- A challenge: a set of rules shared as a link, listing every eligible car. -->
+        <sc-if value="{{ hasChallenge }}" hint-placeholder-val="{{ false }}">
+          <div class="panel challenge" role="region" aria-label="Challenge">
+            <div class="challenge__body">
+              <label class="challenge__name">
+                <span class="visually-hidden">Challenge name</span>
+                <input class="field" type="text" maxLength="80" value="{{ challengeName }}" onChange="{{ onChallengeName }}" placeholder="Name this challenge, e.g. Touge Week 12" autoComplete="off">
+              </label>
+              <p class="challenge__rules"><b>Rules:</b> {{ challengeRules }}</p>
+              <sc-if value="{{ challengeRanked }}" hint-placeholder-val="{{ false }}"><p class="challenge__rank">{{ challengeRankText }}<sc-if value="{{ challengeCanRefit }}" hint-placeholder-val="{{ false }}"> <button type="button" class="link" onClick="{{ challengeRefit }}">Sort by fit again</button></sc-if></p></sc-if>
+              <p class="challenge__count">{{ challengeCount }}</p>
+            </div>
+            <div class="challenge__acts">
+              <button type="button" class="btn btn--primary btn--small" onClick="{{ copyChallenge }}">{{ copyChallengeLabel }}</button>
+              <button type="button" class="btn btn--small" onClick="{{ endChallenge }}">End challenge</button>
+            </div>
+          </div>
+        </sc-if>
+
         <div class="bar">
           <div class="search">
             <input class="field" type="text" value="{{ tableQuery }}" onChange="{{ onTableQuery }}" onKeyDown="{{ onTableQueryKey }}" onFocus="{{ onTableQueryFocus }}" onBlur="{{ onTableQueryBlur }}" role="combobox" aria-label="Search the table" aria-autoComplete="list" aria-expanded="{{ suggestOpen }}" aria-controls="fh6-suggest" autoComplete="off" placeholder="Search make, model or car type">
@@ -375,6 +394,9 @@
           </sc-if>
           <button type="button" class="btn btn--small" onClick="{{ toggleColumns }}" aria-expanded="{{ columnsExpanded }}">Columns</button>
           <button type="button" class="btn btn--small" onClick="{{ clearFilters }}" disabled="{{ nothingToClear }}">Clear filters</button>
+          <sc-if value="{{ canStartChallenge }}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="btn btn--small" onClick="{{ startChallenge }}" title="Turn these filters into a link that lists every eligible car">Share as a challenge</button>
+          </sc-if>
         </div>
 
         <sc-if value="{{ filtersOpen }}" hint-placeholder-val="{{ false }}">
@@ -801,7 +823,10 @@
                     </sc-if>
                     <sc-for list="{{ msg.notes }}" as="n" hint-placeholder-count="0"><p>{{ n.text }}</p></sc-for>
                   </div>
-                  <button type="button" class="btn btn--small" onClick="{{ msg.editFilters }}">Open in the table</button>
+                  <div class="chat__acts">
+                    <button type="button" class="btn btn--small" onClick="{{ msg.editFilters }}">Open in the table</button>
+                    <button type="button" class="btn btn--small" onClick="{{ msg.shareChallenge }}" disabled="{{ msg.cannotShare }}">Make a challenge link</button>
+                  </div>
                 </div>
                 <sc-if value="{{ msg.isRunning }}" hint-placeholder-val="{{ false }}">
                   <div class="panel panel--wait" role="status">{{ msg.runningLabel }}</div>
@@ -1058,6 +1083,8 @@ const EMPTY_F = {make:"", model:"", cls:[], piMin:"", piMax:"", dt:[], type:"", 
 // Filters that take several values at once; the rest take one. Their values
 // are lists, never edited in place.
 const MULTI_F = ["cls", "dt", "country", "rarity"];
+// What a challenge's "best fit" ranking can weigh: the backend's preferences.
+const RANKS = {handling: "handling stat", acceleration: "acceleration stat", speed: "speed stat", light: "lighter cars"};
 const listOf = (v) => Array.isArray(v) ? v.filter(Boolean) : (v ? [String(v)] : []);
 const isSet = (v) => Array.isArray(v) ? v.length > 0 : !!v;
 // Backend filter names for the chips of activeChips(); a range is named by its
@@ -1127,6 +1154,8 @@ class Component extends DCLogic {
   state = {
     view: "explorer", detailId: null, upgradeView: null, similarFrom: null, atTable: false, compare: [], searchText: "", chatDraft: "", messages: [],
     columns: DEFAULT_COLS.slice(), columnsOpen: false, sortKey: "pi", sortDir: -1, page: 0,
+    // A shared challenge: {name, rank}. `rank` is what "fit" sorts by.
+    challenge: null, challengeCopied: false,
     rows: [], total: 0, status: "loading", statusNote: "Searching", diagnosis: undefined, relaxed: [], warnings: [], theme: "light",
     facets: {make:[], model:[], type:[], country:[], rarity:[], dt:[], cls:[]},
     bounds: {pi: [100, 999]}, filtersOpen: false, qDraft: "", units: "imperial",
@@ -1196,6 +1225,13 @@ class Component extends DCLogic {
         if (RACES.some(([id]) => id === p.get("race"))) this.setState({race: p.get("race")});
         if (RACE_TOPS.includes(Number(p.get("top")))) this.setState({raceTop: Number(p.get("top"))});
         if (CLASSES.includes(p.get("class"))) this.setState({raceClass: p.get("class")});
+      }
+      // A challenge link: its name, and what its list is ranked by.
+      if (p.has("challenge")) {
+        const rank = (p.get("rank") || "").split(",").filter(r => RANKS[r]);
+        this.setState({challenge: {name: (p.get("challenge") || "").slice(0, 80), rank},
+                       view: "explorer", sortKey: rank.length ? "fit" : this.state.sortKey, sortDir: -1});
+        touched = true;
       }
       // A link carrying filters is a link to results, so open on the table.
       // A plain reload has no filters in the URL and still starts at the hero.
@@ -1406,7 +1442,7 @@ class Component extends DCLogic {
 
   loadKey() {
     const s = this.state;
-    return JSON.stringify([s.f, s.sortKey, s.sortDir, s.page, s.units, s.games, s.groupByGame, this.cfg("apiBaseUrl")]);
+    return JSON.stringify([s.f, s.sortKey, s.sortDir, s.page, s.units, s.games, s.groupByGame, s.challenge && s.challenge.rank, this.cfg("apiBaseUrl")]);
   }
 
   componentDidUpdate() {
@@ -1767,17 +1803,67 @@ class Component extends DCLogic {
     const m = {car: "full_name", year: "year", type: "car_type", cls: "pi_class", pi: "pi",
       country: "country", price: "price_cr", rarity: "rarity", hp: "horsepower",
       dt: "drivetrain", source: "full_name", tq: u.tq.field, wt: u.wt.field, pw: "hp_per_tonne"};
+    // "fit": the backend's relevance ranking, by the challenge's preferences.
+    if (key === "fit") return {field: "relevance", direction: "asc", group_by_game: !!this.state.groupByGame};
     return {field: m[key] || "pi", direction: dir === 1 ? "asc" : "desc", group_by_game: !!this.state.groupByGame};
   }
 
   searchBody(f, o) {
-    return {filters: this.apiFilters(f), sort: this.sortPayload(o.sortKey, o.dir),
+    const filters = this.apiFilters(f), ch = o.challenge;
+    if (ch && ch.rank.length) filters.prefer = ch.rank.slice();
+    return {filters, sort: this.sortPayload(o.sortKey, o.dir),
             limit: o.limit, offset: o.offset};
+  }
+
+  // ---- challenges -----------------------------------------------------------
+  // A challenge is the table's own filters plus a name and a ranking, all in
+  // the URL, so the link alone shows every eligible car.
+  openChallenge(f, games, rank) {
+    const challenge = {name: (this.state.challenge && this.state.challenge.name) || "", rank: (rank || []).filter(r => RANKS[r])};
+    if (games) this.setGames(games);
+    this.setState({challenge, challengeCopied: false, view: "explorer", similarFrom: null,
+                   sortKey: challenge.rank.length ? "fit" : this.state.sortKey, sortDir: -1, page: 0},
+      () => { this.setF(f || this.state.f); this.jumpToTable(); });
+  }
+
+  setChallenge(patch) {
+    const challenge = patch && Object.assign({}, this.state.challenge, patch);
+    this.setState({challenge, challengeCopied: false});
+    this.syncUrl(this.state.f, this.state.view, {challenge});
+  }
+
+  copyChallenge = () => {
+    const url = location.href, done = () => this.setState({challengeCopied: true});
+    const fallback = () => { window.prompt("Copy this challenge link:", url); };
+    try {
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  };
+
+  challengeProps(chips) {
+    const s = this.state, ch = s.challenge;
+    if (!ch || s.view !== "explorer") return {hasChallenge: false, canStartChallenge: chips.length > 0 && s.view === "explorer"};
+    const rules = [gameList(s.games)].concat(chips.map(c => c.label));
+    const n = s.status === "ok" ? s.total : null;
+    return {
+      hasChallenge: true, canStartChallenge: false,
+      challengeName: ch.name, onChallengeName: (e) => this.setChallenge({name: e.target.value.slice(0, 80)}),
+      challengeRules: chips.length ? rules.join(" · ") : rules[0] + " · no filters yet",
+      challengeRanked: ch.rank.length > 0,
+      challengeRankText: "Best fit first: " + ch.rank.map(r => RANKS[r]).join(", ") + ".",
+      challengeCanRefit: ch.rank.length > 0 && s.sortKey !== "fit",
+      challengeRefit: () => this.setState({sortKey: "fit", sortDir: -1, page: 0}),
+      challengeCount: n == null ? "Counting eligible cars" : n === 0 ? "No car meets every rule." : "Every eligible car is listed below: " + num(n) + (n === 1 ? " car." : " cars."),
+      copyChallengeLabel: s.challengeCopied ? "Link copied" : "Copy challenge link",
+      copyChallenge: this.copyChallenge,
+      endChallenge: () => this.setChallenge(null),
+    };
   }
 
   load() {
     const s = this.state, f = s.f;
-    const body = this.searchBody(f, {sortKey: s.sortKey, dir: s.sortDir, limit: PAGE, offset: s.page * PAGE});
+    const body = this.searchBody(f, {sortKey: s.sortKey, dir: s.sortDir, limit: PAGE, offset: s.page * PAGE, challenge: s.challenge});
     const token = ++this.reqToken;
     this._loadKey = this.loadKey();
     this.setState({status: "loading", statusNote: "Searching", diagnosis: undefined, relaxed: [], warnings: []});
@@ -1949,6 +2035,11 @@ class Component extends DCLogic {
       if (!sameGames(games, DEFAULT_GAMES)) p.set("games", games.join(","));
       if (!group) p.set("group", "0");
       if (view) p.set("view", view);
+      const ch = o.challenge !== undefined ? o.challenge : this.state.challenge;
+      if (ch && view !== "races") {
+        p.set("challenge", ch.name || "");
+        if (ch.rank.length) p.set("rank", ch.rank.join(","));
+      }
       if (view === "races") {
         p.set("race", o.race || this.state.race);
         p.set("class", o.raceClass || this.state.raceClass);
@@ -2607,7 +2698,10 @@ class Component extends DCLogic {
           this.setState(prev => ({messages: prev.messages.concat([{kind: "result", id, parsed: {f: nf, games: prev.games.slice(), notes: ["Relaxed on request. The backend re-ran the search with one constraint changed."]}, status: "running", rows: []}])}));
           this.rerunMsg(id, nf);
         }),
-        editFilters: () => { this.setGames(mGames); this.setF(pf); this.setState({view: "explorer", similarFrom: null}, () => this.jumpToTable()); }
+        editFilters: () => { this.setGames(mGames); this.setState({challenge: null}, () => this.setF(pf)); this.setState({view: "explorer", similarFrom: null}, () => this.jumpToTable()); },
+        // The same filters as a shareable challenge, ranked the way the chat ranked them.
+        shareChallenge: () => this.openChallenge(pf, mGames, (m.parsed.api || {}).prefer),
+        cannotShare: m.status !== "ok"
       };
     });
 
@@ -2776,6 +2870,8 @@ class Component extends DCLogic {
       })),
       resetColumns: () => this.setState({columns: DEFAULT_COLS.slice()}),
       activeChips: chips, chipsVisible: chips.length > 0,
+      ...this.challengeProps(chips),
+      startChallenge: () => this.openChallenge(null, null, []),
 
       resultSummary: s.status === "ok"
         ? num(s.total) + (s.total === 1 ? " car matches" : " cars match") + (chips.length ? " " + chips.length + " constraint" + (chips.length === 1 ? "" : "s") : " the current view") + " in " + gameList(s.games)

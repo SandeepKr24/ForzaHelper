@@ -351,6 +351,15 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 .facts--kept > div { align-items: center; }
 .facts--kept .link { margin-left: var(--space-md); }
 .chat__req p { padding-top: var(--space-sm); font-size: var(--text-sm); }
+.chat__req > .chat__acts { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+
+/* A shared challenge: its name and rules above the table of eligible cars. */
+.challenge { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--space-lg); }
+.challenge__body { display: grid; gap: var(--space-sm); flex: 1 1 420px; min-width: 0; }
+.challenge__name .field { font: 800 var(--text-xl)/1.2 var(--font-display); text-transform: uppercase; }
+.challenge__rules, .challenge__rank, .challenge__count { max-width: none; font-size: var(--text-sm); }
+.challenge__count { color: var(--color-muted); }
+.challenge__acts { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .chat__hits { display: grid; gap: var(--space-md); }
 .chat__hits > * { min-width: 0; }
 .chat__ask { position: sticky; bottom: var(--space-lg); z-index: var(--z-raised); display: flex; gap: var(--space-xs); margin-top: auto; }
