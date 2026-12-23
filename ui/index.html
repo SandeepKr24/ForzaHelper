@@ -407,6 +407,7 @@
           <sc-if value="{{ showGroupToggle }}" hint-placeholder-val="{{ false }}">
             <button type="button" class="btn btn--small" onClick="{{ toggleGroup }}" aria-pressed="{{ groupPressed }}" title="On: each game's cars stay together, sorted within the game. Off: every game in one sorted list.">Group by game</button>
           </sc-if>
+          <button type="button" class="btn btn--small" onClick="{{ spin }}" disabled="{{ cannotSpin }}" title="Pick one car at random from every car that matches the filters">Spin</button>
           <button type="button" class="btn btn--small" onClick="{{ toggleMap }}" aria-pressed="{{ mapExpanded }}" title="Show or hide the graph of every car above the table">Graph</button>
           <button type="button" class="btn btn--small" onClick="{{ toggleColumns }}" aria-expanded="{{ columnsExpanded }}">Columns</button>
           <button type="button" class="btn btn--small" onClick="{{ clearFilters }}" disabled="{{ nothingToClear }}">Clear filters</button>
@@ -490,6 +491,31 @@
             <sc-for list="{{ activeChips }}" as="chip" hint-placeholder-count="2">
               <button type="button" class="chip" onClick="{{ chip.clear }}" aria-label="{{ chip.aria }}"><span>{{ chip.label }}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"></path></svg></button>
             </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- Random car picker: one car drawn from every match, not just this page. -->
+        <sc-if value="{{ hasSpin }}" hint-placeholder-val="{{ false }}">
+          <div class="panel spin" role="status" aria-live="polite">
+            <div class="spin__car">
+              <p class="spin__label">{{ spinLabel }}</p>
+              <h2 class="{{ spinNameCls }}">{{ spinName }}</h2>
+              <sc-if value="{{ spinDone }}" hint-placeholder-val="{{ false }}">
+                <p>{{ spinSub }}</p>
+                <dl>
+                  <sc-for list="{{ spinFigures }}" as="fig" hint-placeholder-count="4">
+                    <div><dt>{{ fig.label }}</dt><dd>{{ fig.value }}</dd></div>
+                  </sc-for>
+                </dl>
+              </sc-if>
+            </div>
+            <div class="spin__acts">
+              <sc-if value="{{ spinDone }}" hint-placeholder-val="{{ false }}">
+                <button type="button" class="btn btn--primary btn--small" onClick="{{ spinOpen }}">Open the car</button>
+              </sc-if>
+              <button type="button" class="btn btn--small" onClick="{{ spin }}" disabled="{{ spinBusy }}">Spin again</button>
+              <button type="button" class="btn btn--small" onClick="{{ spinClose }}">Close</button>
+            </div>
           </div>
         </sc-if>
 
@@ -1175,6 +1201,8 @@ class Component extends DCLogic {
     columns: DEFAULT_COLS.slice(), columnsOpen: false, sortKey: "pi", sortDir: -1, page: 0,
     // A shared challenge: {name, rank}. `rank` is what "fit" sorts by.
     challenge: null, challengeCopied: false, typedNote: null,
+    // The random car picker: null, or {status: "spinning" | "ok" | "error", car, flicker}.
+    spinPick: null,
     rows: [], total: 0, status: "loading", statusNote: "Searching", diagnosis: undefined, relaxed: [], warnings: [], theme: "light",
     facets: {make:[], model:[], type:[], country:[], rarity:[], dt:[], cls:[]},
     bounds: {pi: [100, 999]}, filtersOpen: false, qDraft: "", units: "imperial",
@@ -1454,6 +1482,7 @@ class Component extends DCLogic {
   }
 
   componentWillUnmount() {
+    this.stopSpin();
     clearTimeout(this._sgTimer);
     clearTimeout(this._tipTimer);
     if (this._multiClose) {
@@ -1849,6 +1878,61 @@ class Component extends DCLogic {
             limit: o.limit, offset: o.offset};
   }
 
+  // ---- random car picker ----------------------------------------------------
+  // Draws one car uniformly from every match: a random position in the full
+  // result list, fetched on its own. While it loads, names from the page flick
+  // past for a moment, unless reduced motion is set.
+  spin = () => {
+    const s = this.state, total = Math.min(s.total || 0, 10001);
+    if (!total || (s.spinPick && s.spinPick.status === "spinning")) return;
+    this.stopSpin();
+    const token = this._spinToken = (this._spinToken || 0) + 1;
+    const offset = Math.floor(Math.random() * total);
+    const body = this.searchBody(s.f, {sortKey: s.sortKey, dir: s.sortDir, limit: 1, offset, challenge: s.challenge});
+    let reduce = false;
+    try { reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    const names = (s.rows || []).map(carName).filter(Boolean);
+    this.setState({spinPick: {status: "spinning", flicker: names[0] || "Spinning"}});
+    if (!reduce && names.length > 1) {
+      let i = 0;
+      this._spinTimer = setInterval(() => {
+        i = (i + 1 + Math.floor(Math.random() * (names.length - 1))) % names.length;
+        this.setState({spinPick: {status: "spinning", flicker: names[i]}});
+      }, 70);
+    }
+    const started = Date.now();
+    this.api("/api/cars/search", {method: "POST", body}).then(res => {
+      const car = res.ok && res.data && res.data.results && res.data.results[0];
+      const land = () => {
+        if (token !== this._spinToken) return;
+        this.stopSpin();
+        this.setState({spinPick: car ? {status: "ok", car: this.takeRows({results: [car]})[0]} : {status: "error"}});
+      };
+      // Long enough to read as a spin, never longer than the request itself.
+      setTimeout(land, reduce ? 0 : Math.max(0, 900 - (Date.now() - started)));
+    });
+  };
+
+  stopSpin() { clearInterval(this._spinTimer); this._spinTimer = 0; }
+
+  spinProps() {
+    const s = this.state, pick = s.spinPick, u = this.u(), metric = this.metric();
+    const base = {spin: this.spin, cannotSpin: s.status !== "ok" || !s.total, hasSpin: !!pick};
+    if (!pick) return base;
+    const c = pick.car, done = pick.status === "ok";
+    return Object.assign(base, {
+      spinDone: done, spinBusy: pick.status === "spinning",
+      spinLabel: pick.status === "spinning" ? "Spinning" : done ? "Your spin, from " + num(s.total) + (s.total === 1 ? " car" : " cars") : "The spin failed",
+      spinName: done ? carName(c) : pick.status === "spinning" ? pick.flicker : "Try again",
+      spinNameCls: pick.status === "spinning" ? "spin__name is-spinning" : "spin__name",
+      spinSub: done ? [c.year, c.type, c.country, gameOf(c.game).label].filter(Boolean).join(", ") : "",
+      spinFigures: done ? [["Value", c.price, " Cr"], ["Power", c.hp, " hp"], ["Weight", c[u.wt.key], " " + u.wt.unit], ["PI" + (c.cls ? ", class " + c.cls : ""), c.pi, ""]]
+        .map(([label, v, unit]) => ({label, value: v == null ? "n/a" : num(metric && label === "Weight" ? Math.round(v) : v) + unit})) : [],
+      spinOpen: () => done && this.openCar(c.id),
+      spinClose: () => { this._spinToken = (this._spinToken || 0) + 1; this.stopSpin(); this.setState({spinPick: null}); },
+    });
+  }
+
   // ---- challenges -----------------------------------------------------------
   // A challenge is the table's own filters plus a name and a ranking, all in
   // the URL, so the link alone shows every eligible car.
@@ -1900,7 +1984,8 @@ class Component extends DCLogic {
     const body = this.searchBody(f, {sortKey: s.sortKey, dir: s.sortDir, limit: PAGE, offset: s.page * PAGE, challenge: s.challenge});
     const token = ++this.reqToken;
     this._loadKey = this.loadKey();
-    this.setState({status: "loading", statusNote: "Searching", diagnosis: undefined, relaxed: [], warnings: []});
+    this.stopSpin();
+    this.setState({status: "loading", statusNote: "Searching", diagnosis: undefined, relaxed: [], warnings: [], spinPick: null});
     this.api("/api/cars/search", {method: "POST", body}).then(res => {
       if (token !== this.reqToken) return;
       if (!res.ok) {
@@ -2909,6 +2994,7 @@ class Component extends DCLogic {
       resetColumns: () => this.setState({columns: DEFAULT_COLS.slice()}),
       activeChips: chips, chipsVisible: chips.length > 0,
       ...this.challengeProps(chips),
+      ...this.spinProps(),
       startChallenge: () => this.openChallenge(null, null, []),
 
       resultSummary: s.status === "ok"

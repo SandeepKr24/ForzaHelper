@@ -363,6 +363,19 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 .challenge__rules, .challenge__rank, .challenge__count { max-width: none; font-size: var(--text-sm); }
 .challenge__count { color: var(--color-muted); }
 .challenge__acts { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+
+/* Random car picker: the drawn car above the table. */
+.spin { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-lg); }
+.spin__car { display: grid; gap: var(--space-xs); flex: 1 1 420px; min-width: 0; }
+.spin__label { color: var(--color-accent-2); font-size: var(--text-sm); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.spin__name { font: 800 var(--text-3xl)/1 var(--font-display); text-transform: uppercase; }
+.spin__name.is-spinning { color: var(--color-muted); }
+.spin__car p { max-width: none; font-size: var(--text-sm); }
+.spin__car dl { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-xl); padding-top: var(--space-xs); }
+.spin__car dl div { display: flex; flex-direction: column-reverse; gap: var(--space-3xs); }
+.spin__car dt { font-size: var(--text-sm); }
+.spin__car dd { font: 800 var(--text-2xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.spin__acts { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .chat__hits { display: grid; gap: var(--space-md); }
 .chat__hits > * { min-width: 0; }
 .chat__hits-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-lg); }
