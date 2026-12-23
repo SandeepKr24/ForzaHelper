@@ -1238,13 +1238,17 @@ class Component extends DCLogic {
           if (vals.length) { f[k] = vals; touched = true; }
         } else if (p.get(k)) { f[k] = p.get(k); touched = true; }
       });
-      // Weight and torque are written in the units of whoever made the link
-      // ("units=metric": kg and Nm; none: lb and lb-ft). Shown here in the
-      // reader's own units, rounded outwards so a range never shrinks.
+      // A link carries its units, like its games: it opens in them, so weight
+      // and torque read exactly as they did for whoever made it. Only for
+      // this visit: the reader's own saved choice is left alone.
       let mine = this.state.units;
       try { const un = localStorage.getItem("fh6-units"); if (un === "metric" || un === "imperial") mine = un; } catch (e) {}
-      const theirs = p.get("units") === "metric" ? "metric" : "imperial";
-      if (theirs !== mine) {
+      const linked = p.get("units");
+      if (linked === "metric" || linked === "imperial") {
+        if (linked !== mine) this.setState({units: linked});
+      } else if (mine === "metric") {
+        // An older link without units was written in lb and lb-ft: shown in
+        // kg and Nm, rounded outwards so a range never shrinks.
         const toMine = (v, perMetric, round) => {
           if (!v || isNaN(Number(v))) return v;
           return String(round(mine === "metric" ? Number(v) / perMetric : Number(v) * perMetric));
@@ -2066,7 +2070,7 @@ class Component extends DCLogic {
       if (!group) p.set("group", "0");
       // Weight and torque above are in these units; a reader on the other
       // system gets them converted.
-      if (this.state.units === "metric") p.set("units", "metric");
+      p.set("units", this.state.units === "metric" ? "metric" : "imperial");
       if (view) p.set("view", view === "explorer" ? "home" : view);
       const ch = o.challenge !== undefined ? o.challenge : this.state.challenge;
       if (ch && view !== "races") {
