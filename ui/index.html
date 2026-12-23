@@ -1238,6 +1238,20 @@ class Component extends DCLogic {
           if (vals.length) { f[k] = vals; touched = true; }
         } else if (p.get(k)) { f[k] = p.get(k); touched = true; }
       });
+      // Weight and torque are written in the units of whoever made the link
+      // ("units=metric": kg and Nm; none: lb and lb-ft). Shown here in the
+      // reader's own units, rounded outwards so a range never shrinks.
+      let mine = this.state.units;
+      try { const un = localStorage.getItem("fh6-units"); if (un === "metric" || un === "imperial") mine = un; } catch (e) {}
+      const theirs = p.get("units") === "metric" ? "metric" : "imperial";
+      if (theirs !== mine) {
+        const toMine = (v, perMetric, round) => {
+          if (!v || isNaN(Number(v))) return v;
+          return String(round(mine === "metric" ? Number(v) / perMetric : Number(v) * perMetric));
+        };
+        f.wtMin = toMine(f.wtMin, LB_PER_KG, Math.floor); f.wtMax = toMine(f.wtMax, LB_PER_KG, Math.ceil);
+        f.tqMin = toMine(f.tqMin, LBFT_PER_NM, Math.floor); f.tqMax = toMine(f.tqMax, LBFT_PER_NM, Math.ceil);
+      }
       // "home" is the home page; "cars" the Cars page. A link with filters
       // and no page (or the old "explorer", where the table used to be) is
       // a link to results, so it opens the Cars page.
@@ -2050,6 +2064,9 @@ class Component extends DCLogic {
       });
       if (!sameGames(games, DEFAULT_GAMES)) p.set("games", games.join(","));
       if (!group) p.set("group", "0");
+      // Weight and torque above are in these units; a reader on the other
+      // system gets them converted.
+      if (this.state.units === "metric") p.set("units", "metric");
       if (view) p.set("view", view === "explorer" ? "home" : view);
       const ch = o.challenge !== undefined ? o.challenge : this.state.challenge;
       if (ch && view !== "races") {
@@ -2143,7 +2160,7 @@ class Component extends DCLogic {
   setUnits = (units) => {
     if (units === this.state.units) return;
     const f = Object.assign({}, this.state.f, {wtMin: "", wtMax: "", tqMin: "", tqMax: ""});
-    this.setState({units, f, page: 0}, () => this.loadFacets());
+    this.setState({units, f, page: 0}, () => { this.loadFacets(); this.syncUrl(f, this.state.view); });
     try { localStorage.setItem("fh6-units", units); } catch (e) {}
   };
 
