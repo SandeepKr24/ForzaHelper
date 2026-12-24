@@ -277,6 +277,10 @@ button.chip:active { transform: translateY(1px); }
 .note { max-width: none; padding-bottom: var(--space-md); color: var(--color-accent-2); font-size: var(--text-sm); }
 
 .scroll { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
+/* The Cars table's second scrollbar, above it. Its inner block is as wide as the table. */
+.scroll-top { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+.scroll-top[hidden] { display: none; }
+.scroll-top__in { height: 1px; }
 /* The Cars table's header row follows the page down, just under the site header.
    The script moves it (stickHead in index.html): CSS sticky cannot, as the table
    scrolls sideways in its own box. */
@@ -326,21 +330,30 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 /* One car */
 .car h2 { font-size: var(--text-3xl); max-width: none; }
 /* The name and actions on the left; class, PI and the ratings on the right. */
-.car__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); align-items: start; gap: var(--space-xl) var(--space-2xl); }
-.car__rating { display: grid; gap: var(--space-md); margin-top: var(--space-xl); padding: var(--space-lg); border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-2); }
+.car__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); align-items: stretch; gap: var(--space-xl) var(--space-2xl); margin-bottom: var(--space-2xl); }
+/* The left column is as tall as the ratings box: heading and actions at the top,
+   the big figures at the bottom, level with the box's lower edge. */
+.car__intro { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-xl); min-width: 0; }
+.car__rating { display: grid; grid-template-rows: auto 1fr; gap: var(--space-md); padding: var(--space-lg); border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-2); }
 .car__badge-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
 .car__badge-row p { font: 800 var(--text-xl)/1 var(--font-display); text-transform: uppercase; text-align: right; }
 .car__badge-row small { color: var(--color-muted); font: 400 var(--text-sm)/1.4 var(--font-body); text-transform: none; }
-.car__rating .stats { margin-top: 0; }
+.car__rating .stats { margin-top: 0; display: flex; flex-direction: column; justify-content: space-between; }
+/* Spare height in the box goes between the ratings, not above or below them. */
+.car__rating .stats > div { padding-block: var(--space-sm); }
+.car__rating .stats dd { font-size: var(--text-xl); }
+.car__rating .stats__rail { height: 12px; }
 .car__shared { color: var(--color-accent-2); font-size: var(--text-sm); font-weight: 500; }
 .car__shared:empty { display: none; }
 .car__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); padding-top: var(--space-lg); }
 .car__also { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-md); padding-top: var(--space-sm); }
-.car__big { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-block: var(--space-xl) var(--space-2xl); border-block: var(--rule-bar) solid var(--color-ink); }
-.car__big > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-2xs); padding: var(--space-lg) var(--space-md); border-left: var(--rule-bar) solid var(--color-ink); }
+.car__big { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: var(--rule-bar) solid var(--color-ink); }
+.car__big > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-xs); padding: var(--space-xl) var(--space-md) var(--space-lg); border-left: var(--rule-bar) solid var(--color-ink); }
 .car__big > div:first-child { padding-left: 0; border-left: 0; }
-.car__big dt { font-size: var(--text-sm); }
-.car__big dd { font: 800 var(--text-3xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.car__big dt { font-size: var(--text-md); }
+/* Sized from the row's own width, so a value like "20,000,000 Cr" stays on one line. */
+.car__big { container-type: inline-size; }
+.car__big dd { font: 800 clamp(1.5rem, 5.5cqi, 3.5rem)/1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .car__cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); }
 .car__cols > * { display: grid; align-content: start; gap: var(--space-2xl); }
 .car__t { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-md); }
@@ -565,6 +578,12 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
   .type label { width: 100%; text-align: center; }
   .map__well, .car__cols, .car__top { grid-template-columns: minmax(0, 1fr); }
   .car__rating { margin-top: 0; }
+  .car__big dd { font-size: clamp(1.5rem, 6cqi, var(--text-3xl)); }
+  /* One column here, so the ratings box no longer needs to fill extra height. */
+  .car__rating .stats > div { padding-block: var(--space-xs); }
+  .car__rating .stats dd { font-size: var(--text-lg); }
+  .car__rating .stats__rail { height: 10px; }
+  .car__big > div { padding-block: var(--space-lg); }
   /* The sidebar goes back above the table. */
   .results__body.has-side { grid-template-columns: minmax(0, 1fr); }
   .filters { position: static; max-height: none; overflow: visible; }
@@ -581,8 +600,6 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
   .tip-pop--end { left: 0; right: auto; }
   .tip-pop--end::before { left: 28px; right: auto; }
   .map__car { border-left: 0; border-top: var(--rule-bar) solid var(--color-ink); }
-  .car__big { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .car__big > div, .car__big > div:first-child { padding: var(--space-md) 0; border-left: 0; }
 }
 @media (max-width: 40rem) {
   .nudge { order: 0; }
@@ -676,7 +693,7 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
   .bar__clear { flex-basis: 100%; }
 
   /* Stacked rows in place of the tables. */
-  .scroll--table, .chat__hits .scroll { display: none; }
+  .scroll--table, .scroll-top, .chat__hits .scroll { display: none; }
   .carlist { display: grid; margin: 0; padding: 0; border-top: var(--rule-bar) solid var(--color-ink); list-style: none; }
   .carlist__car { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name badge" "line acts"; align-items: center; gap: var(--space-2xs) var(--space-sm); padding: var(--space-sm) var(--space-2xs); border-bottom: 1px solid var(--color-accent-2); cursor: pointer; }
   .carlist__car.is-in { background: var(--color-paper-3); }
@@ -730,7 +747,11 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
   .car__acts .btn { min-height: 52px; padding-inline: var(--space-sm); font-size: var(--text-md); white-space: normal; text-align: center; }
   .car__acts .car__similar { display: none; }
   .car__shared { grid-column: 1 / -1; }
-  .car__similar-low { display: block; margin: calc(-1 * var(--space-md)) 0 var(--space-xl); }
+  .car__top { row-gap: var(--space-lg); margin-bottom: var(--space-lg); }
+  .car__intro { gap: var(--space-lg); }
+  .car__big > div { padding: var(--space-md) var(--space-xs); }
+  .car__big dd { font-size: clamp(1rem, 5.5cqi, var(--text-xl)); }
+  .car__similar-low { display: block; margin: 0 0 var(--space-xl); }
   .car__rating { min-width: 0; margin-top: 0; padding: var(--space-md); }
   .car__rating .badge--big { font-size: var(--text-2xl); }
   .car__badge-row p { font-size: var(--text-lg); }
